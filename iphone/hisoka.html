@@ -47,6 +47,10 @@
       2026-11-27 v0.7.0 ゆきちゃん「(ジオイド高は)アプリが地理院に聞く」:Android アプリ(1.34.0 の KurukuruAndroid.geoidGet)が国土地理院のジオイド高の計算を読み、
         window.__geoid で返す。Android の端末 GPS のとき、ジオイド高が無いか、前に取った所から 1 km 以上動いたら自動で聞いて入れる(現場ごと。取った所・日時を出す)。
         失敗(圏外など)は前の値・手入力のまま ⚠。手で入れた値は、1 km 以上動くまで自動で上書きしない。⚙「ジオイド高を自動で国土地理院に聞く」で切れる。古いアプリ(geoidGet なし)は今までどおり手で。
+      2026-11-30 v0.8.0 ゆきちゃん「(しおりちゃんが解析した)外部アプリ(i76 用の測量アプリ)の機能を取り込んで」(LandStar解析メモ_i76.md)。考え方だけ取り込み、作りはこのアプリのもの:
+        ② ローカライゼーション:点校正ファイルの読み込み(.loc の XML・.cot の文字・.gc3 のバイナリ)と .cot の書き出し、水平の合わせ方(回転+平行移動/4 パラメータ=縮尺も)、
+        高さの合わせ方(なし=📏 のオフセット/固定差 1 点〜/平面 3 点〜)、点ごとの使い方(水平と高さ/水平だけ/高さだけ/使わない)、点ごとの残差と許容値を超えた印。
+        AR:近づいたら自動で AR を開く(⚙ の距離)、i76 FIX で 0.5 m より近いと狙いの輪、杭打ちの許容値の中で「許容内」、カメラの画角を ⚙ で。
     -->
     <style>
       :root {
@@ -302,7 +306,7 @@
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
     <script src="vendor/ipx/common_57beade42c.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
-    <script>window.IPPATSU_OPENING = { name: "ひそかに調べ太郎", ver: "v0.7.0", girl: "vendor/opening/hisoka_opening_cfd53982.jpg", nologo: true, key: "ipx.op.hisoka" };
+    <script>window.IPPATSU_OPENING = { name: "ひそかに調べ太郎", ver: "v0.8.0", girl: "vendor/opening/hisoka_opening_cfd53982.jpg", nologo: true, key: "ipx.op.hisoka" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1021,7 +1025,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>ひそかに調べ太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.7.0</small></h1>
+      <h1>ひそかに調べ太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.8.0</small></h1>
       <button type="button" class="hbtn" id="helpBtn" aria-label="使い方">？</button>
     </header>
     <!-- 今の目的の点と距離(どこまで下へ動かしても見える) -->
@@ -1229,12 +1233,24 @@ canvas.xs-3d { background: #0b0c0e !important; }
       <details class="box" id="locBox">
         <summary>📐 ② 簡易ローカライゼーション(任意)</summary>
         <div>
-          <p class="step-note" style="margin-top:0">座標のわかっている点(既知点・杭)の上に立って GPS を何秒か平均し、GPS と現場の座標の<b>ずれ</b>を合わせます。1 点で平行移動、2 点以上で回転も合わせます(縮尺は 1 のまま)。GPS のばらつき(数 m)は残ります。</p>
+          <p class="step-note" style="margin-top:0">座標のわかっている点(既知点・杭)の上に立って GPS を何秒か平均し、GPS と現場の座標の<b>ずれ</b>を合わせます。1 点で平行移動、2 点以上で回転も(「4 パラメータ」なら縮尺も)合わせます。高さも合わせられます(下の「高さの合わせ方」)。点の「使い方」を押すと 水平と高さ→水平だけ→高さだけ→使わない と変わります。GPS のばらつき(数 m)は残ります。</p>
           <div class="row" style="margin-top:6px">
             <button type="button" class="big" id="locAdd">➕ 既知点の上で合わせる</button>
           </div>
           <div class="prog" id="locProg" hidden><i></i></div>
+          <div class="row" style="margin-top:6px">
+            <button type="button" class="big" id="locImp">📂 点校正ファイルを読む</button>
+            <button type="button" class="big" id="locExp" style="flex:0 0 34%">⬇ .cot</button>
+          </div>
+          <input type="file" id="locFile" accept=".loc,.cot,.gc3,.txt,.csv,.xml" hidden />
+          <p class="step-note" style="margin-top:4px">読めるファイル:.loc(XML・緯度・経度・楕円体高と現場の X・Y・Z)・.cot(点名,N,E,H,緯度,経度,楕円体高,…。度.分秒/度 は自動で見分けます)・.gc3(バイナリ。実物での確認はまだです)。</p>
           <div class="pairs" id="locPairs"></div>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <div style="flex:1 1 45%;min-width:0"><label class="f" for="locMode">水平の合わせ方</label><select id="locMode"><option value="rot">回転・平行移動(縮尺 1)</option><option value="4p">4 パラメータ(縮尺も)</option></select></div>
+            <div style="flex:1 1 45%;min-width:0"><label class="f" for="locHMode">高さの合わせ方</label><select id="locHMode"><option value="off">合わせない(📏 のオフセット)</option><option value="const">固定差(1 点〜)</option><option value="plane">平面(3 点〜)</option></select></div>
+            <div style="flex:1 1 45%;min-width:0"><label class="f" for="locTolH">許容値 水平(m)</label><input type="number" id="locTolH" min="0.001" step="0.01" inputmode="decimal" /></div>
+            <div style="flex:1 1 45%;min-width:0"><label class="f" for="locTolV">許容値 高さ(m)</label><input type="number" id="locTolV" min="0.001" step="0.01" inputmode="decimal" /></div>
+          </div>
           <div class="row" style="margin-top:8px">
             <button type="button" class="big" id="locToggle">ローカライゼーションを使う</button>
             <button type="button" class="big" id="locClear">全部消す</button>
@@ -1270,7 +1286,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           </div>
           <div class="prog" id="hoProg" hidden><i></i></div>
           <p class="step-note" id="hoInfo"></p>
-          <p class="step-note">「既知点で合わせる」:標高のわかっている点(杭・ベンチマーク)の上に立って押すと、⚙ の秒数だけ平均した標高との差をオフセットにします。i76 は FIX の回だけで平均します。端末の GPS の標高は ±数 m〜10 m ばらつくので、合わせても参考値です。② ローカライゼーションは平面だけなので、標高はここで合わせます。</p>
+          <p class="step-note">「既知点で合わせる」:標高のわかっている点(杭・ベンチマーク)の上に立って押すと、⚙ の秒数だけ平均した標高との差をオフセットにします。i76 は FIX の回だけで平均します。端末の GPS の標高は ±数 m〜10 m ばらつくので、合わせても参考値です。② ローカライゼーションの「高さの合わせ方」を使っているときは、こちらのオフセットの代わりにそちらで合わせます。</p>
         </div>
       </details>
 
@@ -1298,6 +1314,12 @@ canvas.xs-3d { background: #0b0c0e !important; }
           <select id="cGeoAuto"><option value="1">自動で国土地理院に聞く(アプリ 1.34.0 以上・電波が要る)</option><option value="0">聞かない(手で入れる)</option></select>
           <label class="f" for="cEye">AR:スマホを持つ高さ(m)</label>
           <input type="number" id="cEye" min="0.5" max="2.5" step="0.1" />
+          <label class="f" for="cArAuto">AR:目的の点にこの距離まで近づいたら自動で AR を開く</label>
+          <select id="cArAuto"><option value="0">開かない</option><option value="5">5 m</option><option value="10">10 m</option><option value="20">20 m</option><option value="30">30 m</option></select>
+          <label class="f" for="cArFov">AR:カメラの画角(縦持ちの横の角度 °。旗の位置がずれるときに直す)</label>
+          <input type="number" id="cArFov" min="20" max="120" step="1" />
+          <label class="f" for="cTol">AR:杭打ちの許容値(m。i76 FIX のとき、この中で「許容内」)</label>
+          <input type="number" id="cTol" min="0.001" max="1" step="0.005" />
         </div>
       </details>
     </main>
@@ -1421,7 +1443,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
 
         // ---------------------------------------------------------------- 設定(端末ごと)
-        const CFG_DEF = { geoAuto: true, warn: 5, near: 3, avg: 10, saveH: "0", unit: "auto", declMode: "auto", decl: 7.5, eye: 1.4, zone: "", src: "phone", btAddr: "", btName: "", gnOn: false, corr: "app" };   // corr:補正の受け方(app=アプリの NTRIP / rx=i76 が自分で)   // v0.3.0 src:位置の入力元(phone/i76)
+        const CFG_DEF = { arAuto: "0", arFov: 48, tol: 0.05, geoAuto: true, warn: 5, near: 3, avg: 10, saveH: "0", unit: "auto", declMode: "auto", decl: 7.5, eye: 1.4, zone: "", src: "phone", btAddr: "", btName: "", gnOn: false, corr: "app" };   // corr:補正の受け方(app=アプリの NTRIP / rx=i76 が自分で)   // v0.3.0 src:位置の入力元(phone/i76)
         let cfg = { ...CFG_DEF }; try { cfg = { ...CFG_DEF, ...JSON.parse(ls.get("hisoka.cfg") || "{}") }; } catch (e) { /* */ }
         const saveCfg = () => ls.set("hisoka.cfg", JSON.stringify(cfg));
 
@@ -1486,24 +1508,58 @@ canvas.xs-3d { background: #0b0c0e !important; }
         }
 
         // ---------------------------------------------------------------- ② 簡易ローカライゼーション(GPS の平面座標 → 現場の座標。平行移動 + 回転、縮尺 1)
-        function solveLoc(pairs) {
-          const n = pairs.length; if (!n) return null;
+        // v0.8.0 点ごとの使い方 use:hv 水平と高さ・h 水平だけ・v 高さだけ・off 使わない。opt = { mode: rot|4p, hmode: off|const|plane }
+        const useH = (p) => (p.use || "hv") === "hv" || p.use === "h", useV = (p) => ((p.use || "hv") === "hv" || p.use === "v") && isFinite(p.gH) && isFinite(p.kH) && p.gH != null && p.kH != null;
+        function solveLoc(all, opt) {
+          opt = opt || {};
+          const pairs = all.filter(useH), vp = all.filter(useV), n = pairs.length;
+          if (!n && !vp.length) return null;
           const gc = { X: 0, Y: 0 }, kc = { X: 0, Y: 0 };
           for (const p of pairs) { gc.X += p.gX / n; gc.Y += p.gY / n; kc.X += p.kX / n; kc.Y += p.kY / n; }
           let a = 0, b = 0, gg = 0;
           for (const p of pairs) { const gx = p.gX - gc.X, gy = p.gY - gc.Y, kx = p.kX - kc.X, ky = p.kY - kc.Y; a += gx * kx + gy * ky; b += gx * ky - gy * kx; gg += gx * gx + gy * gy; }
           const th = n >= 2 && gg > 1e-6 ? Math.atan2(b, a) : 0, s = n >= 2 && gg > 1e-6 ? Math.hypot(a, b) / gg : 1;
-          const T = { gc, kc, th, s, n };
-          T.res = pairs.map((p) => { const q = applyT(T, p.gX, p.gY); return Math.hypot(q.X - p.kX, q.Y - p.kY); });
+          const T = { gc, kc, th, s, sc: opt.mode === "4p" && n >= 2 && gg > 1e-6 ? s : 1, n, mode: opt.mode || "rot" };   // sc:使う縮尺(4 パラメータのときだけ。ヘルマート変換の最小二乗)
+          // 高さ:差 dh = 現場の H − GPS の高さ を、固定差(平均)か平面(dh = c0 + c1·(X−Xc) + c2·(Y−Yc)、現場の座標で)で合わせる
+          const hm = opt.hmode || "off";
+          if (hm !== "off" && vp.length) {
+            const dh = vp.map((p) => p.kH - p.gH), c = { X: vp.reduce((s1, p) => s1 + p.kX, 0) / vp.length, Y: vp.reduce((s1, p) => s1 + p.kY, 0) / vp.length };
+            let f = null;
+            if (hm === "plane" && vp.length >= 3) {
+              const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0];
+              vp.forEach((p, i) => { const r0 = [1, p.kX - c.X, p.kY - c.Y]; for (let j = 0; j < 3; j++) { v[j] += r0[j] * dh[i]; for (let k = 0; k < 3; k++) M[j][k] += r0[j] * r0[k]; } });
+              const x = solve3(M, v);
+              if (x) { f = (X, Y) => x[0] + x[1] * (X - c.X) + x[2] * (Y - c.Y); T.hk = { kind: "plane", c0: x[0], sN: x[1] * 1000, sE: x[2] * 1000 }; }   // 傾き mm/m
+            }
+            if (!f) { const m = dh.reduce((s1, v1) => s1 + v1, 0) / dh.length; f = () => m; T.hk = { kind: "const", c0: m, short: hm === "plane" }; }
+            T.hfit = f; T.nv = vp.length;
+          }
+          T.res = all.map((p) => {
+            const q = applyT(T, p.gX, p.gY), o = { dN: q.X - p.kX, dE: q.Y - p.kY };
+            o.h = Math.hypot(o.dN, o.dE);
+            if (T.hfit && isFinite(p.gH) && isFinite(p.kH) && p.gH != null && p.kH != null) o.v = p.gH + T.hfit(p.kX, p.kY) - p.kH;
+            return o;
+          });
           return T;
         }
+        function solve3(M, v) {   // 3×3 の連立(ガウスの消去)
+          const A = M.map((row, i) => [...row, v[i]]);
+          for (let i = 0; i < 3; i++) {
+            let piv = i; for (let k = i + 1; k < 3; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
+            if (Math.abs(A[piv][i]) < 1e-9) return null;
+            [A[i], A[piv]] = [A[piv], A[i]];
+            for (let k = 0; k < 3; k++) if (k !== i) { const f = A[k][i] / A[i][i]; for (let j = i; j < 4; j++) A[k][j] -= f * A[i][j]; }
+          }
+          return [A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]];
+        }
         function applyT(T, X, Y) {
-          const c = Math.cos(T.th), s = Math.sin(T.th), dx = X - T.gc.X, dy = Y - T.gc.Y;
+          if (!T.n) return { X, Y };   // 高さだけ合わせているとき
+          const k = T.sc || 1, c = Math.cos(T.th) * k, s = Math.sin(T.th) * k, dx = X - T.gc.X, dy = Y - T.gc.Y;
           return { X: T.kc.X + dx * c - dy * s, Y: T.kc.Y + dx * s + dy * c };
         }
         let locT = null;
         const locOn = () => !!(work.loc && work.loc.on && locT);
-        function refreshLoc() { locT = solveLoc((work.loc && work.loc.pairs) || []); }
+        function refreshLoc() { locT = solveLoc((work.loc && work.loc.pairs) || [], { mode: work.loc && work.loc.mode, hmode: work.loc && work.loc.hmode }); }
 
         // ---------------------------------------------------------------- GPS
         let gps = null, gpsWatch = null, gpsErr = "";
@@ -1550,9 +1606,11 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const z = zone(), q = z ? llToXY(d.lat, d.lon, z) : null;
           gps = { ...d, rX: q ? q.X : null, rY: q ? q.Y : null, gam: q ? q.gam : 0 };
           if (q) { const r = locOn() ? applyT(locT, q.X, q.Y) : { X: q.X, Y: q.Y }; gps.X = r.X; gps.Y = r.Y; }
+          if (q && locOn() && locT.hfit && d.altRaw != null) { gps.alt = d.altRaw + locT.hfit(gps.X, gps.Y); gps.hLoc = true; }   // v0.8.0 高さもローカライゼーションで(📏 のオフセットの代わり)
           gpsErr = "";
           if (sampling) sampling.push({ ...gps });
           showPos(); dirtySoft();
+          try { arAutoCheck(); } catch (e) { /* */ }
         }
         const isI76 = () => cfg.src === "i76";
         const srcName = () => (isI76() ? "i76" : "GPS");
@@ -2175,27 +2233,144 @@ canvas.xs-3d { background: #0b0c0e !important; }
         });
 
         // ---------------------------------------------------------------- ② ローカライゼーションの画面
+        const USEN = { hv: "水平と高さ", h: "水平だけ", v: "高さだけ", off: "使わない" };
+        const locTol = () => ({ h: Number(work.loc.tolH) > 0 ? Number(work.loc.tolH) : 0.05, v: Number(work.loc.tolV) > 0 ? Number(work.loc.tolV) : 0.05 });
         function showLoc() {
-          const p = (work.loc && work.loc.pairs) || [], T = locT;
-          $("locPairs").innerHTML = p.map((x, i) => "<div><span>📌 <b>" + esc(x.name) + "</b> ずれ 北 " + (x.kX - x.gX).toFixed(2) + "・東 " + (x.kY - x.gY).toFixed(2) + " m" + (T && T.n >= 2 ? "・残り " + T.res[i].toFixed(2) + " m" : "") + " <small>(±" + fa(x.acc) + ")</small></span><button type=\"button\" class=\"chip\" data-li=\"" + i + "\">消す</button></div>").join("");
+          const p = (work.loc && work.loc.pairs) || [], T = locT, tl = locTol();
+          $("locMode").value = work.loc.mode || "rot"; $("locHMode").value = work.loc.hmode || "off"; $("locTolH").value = tl.h; $("locTolV").value = tl.v;
+          $("locPairs").innerHTML = p.map((x, i) => {
+            const rs = T && T.res ? T.res[i] : null, u = x.use || "hv";
+            const ovH = rs && useH(x) && T.n >= 2 && rs.h > tl.h, ovV = rs && rs.v != null && useV(x) && Math.abs(rs.v) > tl.v;
+            const hs = rs && T.n >= 2 ? "残差 北 " + rs.dN.toFixed(3) + "・東 " + rs.dE.toFixed(3) + " m" : "ずれ 北 " + (x.kX - x.gX).toFixed(2) + "・東 " + (x.kY - x.gY).toFixed(2) + " m";
+            return "<div><span>" + (ovH || ovV ? "⚠ " : "📌 ") + "<b>" + esc(x.name) + "</b>" + (x.src === "file" ? " <small>(ファイル)</small>" : "") + " " + hs +
+              (rs && rs.v != null ? "・高さ " + (rs.v >= 0 ? "+" : "") + rs.v.toFixed(3) + " m" : "") + (ovH || ovV ? " <b style=\"color:var(--ng)\">許容値を超えています</b>" : "") +
+              (x.acc != null ? " <small>(±" + fa(x.acc) + ")</small>" : "") + "</span><button type=\"button\" class=\"chip" + (u === "off" ? "" : " ok") + "\" data-lu=\"" + i + "\">" + USEN[u] + "</button><button type=\"button\" class=\"chip\" data-li=\"" + i + "\">消す</button></div>";
+          }).join("");
           $("locToggle").textContent = work.loc.on ? "✓ 使っている(押すと切る)" : "使っていない(押すと使う)";
           $("locToggle").classList.toggle("pri", !!work.loc.on);
           let info = "";
           if (!p.length) info = "まだ合わせていません。GPS の値をそのまま使います。";
+          else if (!T) info = "使う点がありません(点の「使い方」を確かめてください)。";
+          else if (!T.n) info = "水平に使う点がありません(高さだけ合わせています)。";
           else if (T.n === 1) info = "1 点で平行移動だけ合わせています(北 " + (T.kc.X - T.gc.X).toFixed(2) + " m・東 " + (T.kc.Y - T.gc.Y).toFixed(2) + " m)。2 点目を離れた所(20 m 以上)で合わせると回転も合います。";
           else {
-            const mx = Math.max(...T.res), rot = T.th / D;
-            info = T.n + " 点で平行移動と回転(" + rot.toFixed(2) + "°)を合わせています。点の残りのずれ 最大 " + mx.toFixed(2) + " m(GPS の縮尺の目安 " + T.s.toFixed(4) + ")。";
+            const rot = T.th / D;
+            const mh = Math.max(...T.res.filter((x, i) => useH(p[i])).map((x) => x.h));
+            info = T.n + " 点で平行移動と回転(" + rot.toFixed(4) + "°)" + (T.mode === "4p" ? "と縮尺(" + T.sc.toFixed(6) + ")" : "") + "を合わせています。水平の残差 最大 " + mh.toFixed(3) + " m" + (T.mode === "4p" ? "" : "(縮尺の目安 " + T.s.toFixed(6) + "。4 パラメータにすると縮尺も合わせます)") + "。";
+            const mx = mh;
             if (Math.abs(rot) > 5 || mx > 5) info += " ⚠ 回転かずれが大きいです。既知点の名前・系・GPS の精度を確かめてください。";
           }
+          if (T && T.hk) info += " 高さ:" + (T.hk.kind === "plane" ? T.nv + " 点で平面(真ん中で " + (T.hk.c0 >= 0 ? "+" : "") + T.hk.c0.toFixed(3) + " m・傾き 北 " + T.hk.sN.toFixed(2) + "・東 " + T.hk.sE.toFixed(2) + " mm/m)" : T.nv + " 点で固定差 " + (T.hk.c0 >= 0 ? "+" : "") + T.hk.c0.toFixed(3) + " m" + (T.hk.short ? "(平面は 3 点から)" : "")) + "。📏 のオフセットの代わりにこれを使います。";
+          else if ((work.loc.hmode || "off") !== "off") info += " 高さ:高さを持つ点がありません(GPS の高さを測った点・ファイルの点で合わせます)。";
           $("locInfo").textContent = info;
         }
-        $("locPairs").addEventListener("click", (e) => { const b = e.target.closest("[data-li]"); if (!b) return; work.loc.pairs.splice(Number(b.getAttribute("data-li")), 1); saveWork(); refreshLoc(); showLoc(); reproject(); });
+        $("locPairs").addEventListener("click", (e) => {
+          const u = e.target.closest("[data-lu]");
+          if (u) { const x = work.loc.pairs[Number(u.getAttribute("data-lu"))]; const o = ["hv", "h", "v", "off"]; x.use = o[(o.indexOf(x.use || "hv") + 1) % 4]; saveWork(); refreshLoc(); showLoc(); reproject(); return; }
+          const b = e.target.closest("[data-li]"); if (!b) return; work.loc.pairs.splice(Number(b.getAttribute("data-li")), 1); saveWork(); refreshLoc(); showLoc(); reproject(); });
         $("locToggle").addEventListener("click", () => { work.loc.on = !work.loc.on; saveWork(); refreshLoc(); showLoc(); reproject(); });
         $("locClear").addEventListener("click", () => {
           if (!(work.loc.pairs || []).length) return;
           dlg("ローカライゼーションを全部消す", "", [{ label: "やめる" }, { label: "消す", ok: true, run: () => { work.loc.pairs = []; saveWork(); refreshLoc(); showLoc(); reproject(); } }], "合わせた " + work.loc.pairs.length + " 点を消して、GPS の値をそのまま使います。");
         });
+        for (const [id, k] of [["locMode", "mode"], ["locHMode", "hmode"], ["locTolH", "tolH"], ["locTolV", "tolV"]]) $(id).addEventListener("change", () => { const v = $(id).value; if ($(id).type === "number" && !(Number(v) > 0)) { showLoc(); return; } work.loc[k] = $(id).type === "number" ? Number(v) : v; saveWork(); refreshLoc(); showLoc(); reproject(); });
+        // ---- v0.8.0 点校正ファイル(.loc・.cot・.gc3)。ファイルの形の考え方は LandStar解析メモ_i76.md(しおりちゃん側の解析)
+        const truthy = (s) => s == null || s === "" ? true : /^(1|true|yes|y|t|on)$/i.test(String(s).trim());
+        function dmsDeg(v) {   // 度.分秒(dd.mmssss)→ 度。分・秒が 60 以上なら null
+          const s = String(v).trim(), neg = /^-/.test(s), a = Math.abs(Number(s)); if (!isFinite(a)) return null;
+          const d = Math.floor(a + 1e-12), mm = Math.floor((a - d) * 100 + 1e-9), ss = ((a - d) * 100 - mm) * 100;
+          if (mm >= 60 || ss >= 60.0000001) return null;
+          return (neg ? -1 : 1) * (d + mm / 60 + ss / 3600);
+        }
+        function parseLocXml(text) {
+          const doc = new DOMParser().parseFromString(text, "application/xml"), out = [];
+          if (doc.getElementsByTagName("parsererror").length) throw new Error("XML として読めません");
+          for (const rec of Array.from(doc.getElementsByTagName("*")).filter((e) => e.localName.toLowerCase() === "record")) {
+            const v = {};
+            for (const e of Array.from(rec.children)) { const nm = e.getAttribute("name") || e.getAttribute("Name") || e.getAttribute("NAME"); if (nm) v[nm.toLowerCase()] = e.getAttribute("value") ?? e.getAttribute("Value") ?? e.getAttribute("VALUE") ?? e.textContent; }
+            const lat = Number(v.lat), lon = Number(v.lon), x = Number(v.local_x), y = Number(v.local_y);
+            if (!isFinite(lat) || !isFinite(lon) || !isFinite(x) || !isFinite(y) || v.lat == null || v.local_x == null) continue;
+            const N = v.geoid_separation != null && v.geoid_separation !== "" && isFinite(Number(v.geoid_separation)) ? Number(v.geoid_separation) : null;
+            out.push({ name: String(v.description || "").trim() || "LOC-" + (out.length + 1), lat, lon, eh: v.ellipsoid_elv != null ? Number(v.ellipsoid_elv) : null, N,
+              kX: y, kY: x, kH: v.local_z != null && v.local_z !== "" ? Number(v.local_z) : null, uh: truthy(v.use_horizontal), uv: truthy(v.use_vertical) });   // Local_X が東・Local_Y が北
+          }
+          return out;
+        }
+        function parseCot(text) {
+          const out = []; let local = 0;
+          for (const ln of text.split(/\r\n|\r|\n/)) {
+            const s = ln.trim(); if (!s || /^[#;]/.test(s)) continue;
+            const c = s.includes(",") ? s.split(",") : s.includes("\t") ? s.split("\t") : s.split(/\s+/);
+            if (c.length < 7 || !isFinite(Number(c[1])) || !isFinite(Number(c[4]))) continue;
+            if ((c[11] || "").trim() === "1") { local++; continue; }   // 4〜6 列が現場座標の行(元の座標系が要るので読まない)
+            out.push({ name: c[0].trim(), kX: Number(c[1]), kY: Number(c[2]), kH: c[3] !== "" && isFinite(Number(c[3])) ? Number(c[3]) : null, la: c[4], lo: c[5], eh: isFinite(Number(c[6])) ? Number(c[6]) : null,
+              uh: c.length > 9 ? truthy(c[9]) : true, uv: c.length > 10 ? truthy(c[10]) : true });
+          }
+          return { pts: out, local };
+        }
+        function parseGc3(buf) {
+          const dv = new DataView(buf), u8 = new Uint8Array(buf), out = [], f = (o) => (o + 8 <= buf.byteLength ? dv.getFloat64(o, true) : NaN);
+          for (let i = 0; i + 278 <= u8.length; i++) {
+            if (u8[i] !== 1 || u8[i + 1] !== 0 || u8[i + 2] !== 0x16 || u8[i + 3] !== 1 || u8[i + 4] !== 0 || u8[i + 5] !== 0) continue;
+            if (!(u8[i + 10] === 0xfe && u8[i + 11] === 0xff && u8[i + 12] === 0xff && u8[i + 13] === 0xff)) continue;
+            let b = i + 10; if (Math.abs(f(b + 200)) < 1e-12 && Math.abs(f(b + 208)) > 0.1 && Math.abs(f(b + 208)) < 1.6) b += 8;   // 拡張版は 8 バイト後ろ
+            const lat = f(b + 200) / D, lon = f(b + 208) / D;
+            if (!(lat > 15 && lat < 50 && lon > 120 && lon < 160)) continue;
+            const fl = u8[b + 264] || 0;
+            out.push({ name: "GC3-" + (out.length + 1), lat, lon, eh: f(b + 216), N: null, kX: f(b + 224), kY: f(b + 232), kH: f(b + 240), uh: !!(fl & 1) || !fl, uv: !!(fl & 2) || !fl });
+            i += 277;
+          }
+          return out;
+        }
+        function toPairs(raw, z) {   // 緯度経度 → 平面直角座標(この系)。高さは 楕円体高 − ジオイド高(ファイルにあればそれ、無ければ 📏 のジオイド高)
+          return raw.map((q) => {
+            const g = llToXY(q.lat, q.lon, z); if (!g) return null;
+            const N = q.N != null ? q.N : geoidN() != null ? geoidN() : null;
+            return { name: q.name, gX: g.X, gY: g.Y, kX: q.kX, kY: q.kY, gH: q.eh != null && isFinite(q.eh) ? q.eh - (N || 0) : null, kH: q.kH, lat: q.lat, lon: q.lon, eh: q.eh, nNote: N == null && q.eh != null, use: q.uh && q.uv ? "hv" : q.uh ? "h" : q.uv ? "v" : "off", acc: null, t: Date.now(), src: "file" };
+          }).filter(Boolean);
+        }
+        function maxRes(pairs) { const T = solveLoc(pairs.map((p) => ({ ...p, use: "h" })), { mode: "4p" }); return T && T.n >= 2 ? Math.max(...T.res.map((x) => x.h)) : null; }
+        async function importLocFile(f) {
+          const z = zone(); if (!z) throw new Error("⚙ 設定で平面直角座標の系を選んでから読んでください");
+          const nm = (f.name || "").toLowerCase(), buf = await f.arrayBuffer();
+          let raw = [], note = "";
+          if (/\.gc3$/.test(nm)) { raw = parseGc3(buf); note = "(.gc3 は実物のファイルでの確認がまだです。値を確かめてください)"; }
+          else {
+            let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder("shift_jis").decode(buf); }
+            if (/^\s*</.test(text)) raw = parseLocXml(text);
+            else {
+              const c = parseCot(text);
+              const asD = c.pts.map((q) => ({ ...q, lat: Number(q.la), lon: Number(q.lo) })), asM = c.pts.map((q) => ({ ...q, lat: dmsDeg(q.la), lon: dmsDeg(q.lo) }));
+              const okM = asM.every((q) => q.lat != null && q.lon != null);
+              let useM = okM;
+              if (okM && c.pts.length >= 2) { const rD = maxRes(toPairs(asD, z)), rM = maxRes(toPairs(asM, z)); if (rD != null && rM != null) useM = rM <= rD; }
+              else if (okM && gps && gps.lat != null) useM = kmBetween(asM[0].lat, asM[0].lon, gps.lat, gps.lon) <= kmBetween(asD[0].lat, asD[0].lon, gps.lat, gps.lon);
+              raw = useM ? asM : asD;
+              note = "(緯度経度は " + (useM ? "度.分秒" : "度(10 進)") + " と読みました" + (c.local ? "。現場座標どうしの行 " + c.local + " 行は読みません" : "") + ")";
+            }
+          }
+          const add = toPairs(raw, z);
+          if (!add.length) throw new Error("点が読めませんでした(" + esc(f.name) + ")");
+          return { add, note: note + (add.some((p) => p.nNote) ? "。ジオイド高が無いので、高さは楕円体高のまま(📏 でジオイド高を入れてから読み直すと標高になります)" : "") };
+        }
+        $("locImp").addEventListener("click", () => { $("locFile").value = ""; $("locFile").click(); });
+        $("locFile").addEventListener("change", async () => {
+          const f = $("locFile").files && $("locFile").files[0]; if (!f) return;
+          try {
+            const { add, note } = await importLocFile(f);
+            const put = (rep) => { const have = rep ? [] : (work.loc.pairs || []).filter((x) => !add.some((y) => y.name === x.name)); work.loc.pairs = have.concat(add); work.loc.on = true; saveWork(); refreshLoc(); showLoc(); reproject(); toast("📂 " + add.length + " 点を読みました" + note); };
+            if ((work.loc.pairs || []).length) dlg("点校正ファイルを読む", "", [{ label: "やめる" }, { label: "今の点に足す", run: () => put(false) }, { label: "置きかえる", ok: true, run: () => put(true) }], esc(f.name) + " から " + add.length + " 点(" + add.map((p) => esc(p.name)).slice(0, 8).join("・") + (add.length > 8 ? " …" : "") + ")。今の " + work.loc.pairs.length + " 点に足しますか、置きかえますか?" + note);
+            else put(true);
+          } catch (e) { dlg("読めません", "", [{ label: "閉じる" }], esc(e.message)); }
+        });
+        $("locExp").addEventListener("click", () => {   // .cot(点名,N,E,H,緯度,経度,楕円体高,水平精度,垂直精度,水平に使う,高さに使う)。緯度経度は度(10 進)
+          const p = (work.loc.pairs || []).filter((x) => x.lat != null && x.lon != null);
+          if (!p.length) { toast("書き出せる点がありません(緯度経度を持つ点だけ書き出します)"); return; }
+          const N = geoidN() || 0, f = (v, k) => (v == null || !isFinite(v) ? "" : Number(v).toFixed(k));
+          const txt = p.map((x) => [x.name, f(x.kX, 4), f(x.kY, 4), f(x.kH, 4), f(x.lat, 10), f(x.lon, 10), f(x.eh != null ? x.eh : x.gH != null ? x.gH + N : null, 4), f(x.acc || 0, 3), "0", useH(x) ? "1" : "0", (x.use || "hv") === "hv" || x.use === "v" ? "1" : "0"].join(",")).join("\r\n") + "\r\n";
+          download(txt, fname("cot"), "text/plain"); toast("⬇ " + p.length + " 点を .cot に書き出しました");
+        });
+        window.IPPATSU_HISOKA_LOC = { solve: solveLoc, xml: parseLocXml, cot: parseCot, gc3: parseGc3, dms: dmsDeg, imp: importLocFile, state: () => ({ T: locT, loc: work.loc }), refresh: () => { refreshLoc(); showLoc(); } };   // 試験用
         $("locAdd").addEventListener("click", () => {
           if (!zone()) { dlg("系が決まっていません", "", [{ label: "閉じる" }], "⚙ 設定で平面直角座標の系を選んでください。"); return; }
           pickPoint((n) => {
@@ -2205,7 +2380,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               $("locAdd").disabled = true;
               try {
                 const a = await average(sec, $("locProg"));
-                work.loc.pairs = (work.loc.pairs || []).filter((x) => x.name !== n).concat([{ name: n, gX: a.rX, gY: a.rY, kX: p.X, kY: p.Y, acc: a.acc, n: a.n, t: a.t }]);
+                work.loc.pairs = (work.loc.pairs || []).filter((x) => x.name !== n).concat([{ name: n, gX: a.rX, gY: a.rY, kX: p.X, kY: p.Y, gH: a.altRaw, kH: isFinite(p.H) ? Number(p.H) : null, lat: a.lat, lon: a.lon, use: "hv", acc: a.acc, n: a.n, t: a.t, src: a.src }]);
                 work.loc.on = true; saveWork(); refreshLoc(); showLoc(); reproject();
                 toast("📌 「" + n + "」で合わせました(" + a.n + " 回の平均・±" + fa(a.acc) + " m)");
               } catch (e) { dlg("合わせられません", "", [{ label: "閉じる" }], esc(e.message)); }
@@ -2698,6 +2873,14 @@ canvas.xs-3d { background: #0b0c0e !important; }
 
         // ---------------------------------------------------------------- AR 誘導(LIVE の代わり。くるくる回し太郎の AR 誘導をもとに)
         let arOn = false, arStream = null, arLock = null;
+        // v0.8.0 目的の点に ⚙ の距離まで近づいたら自動で AR を開く(点ごとに 1 回。1.5 倍はなれたら、また開く)
+        let arAutoKey = "";
+        function arAutoCheck() {
+          const d = Number(cfg.arAuto) || 0; if (!d || arOn || !target) return;
+          const o = rel(); if (!o) return;
+          if (o.r <= d && arAutoKey !== target) { arAutoKey = target; arOpen(); toast("📷 " + d + " m まで近づいたので AR を開きました(⚙ で切れます)"); }
+          else if (o.r > d * 1.5 && arAutoKey === target) arAutoKey = "";
+        }
         async function arOpen() {
           if (!byName(target)) { pickPoint((n) => { setTarget(n); arOpen(); }, "AR で探す点を選ぶ"); return; }
           arOn = true; $("arOvl").hidden = false; document.body.style.overflow = "hidden";
@@ -2776,7 +2959,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           if (cv2.width !== Math.round(W * dpr) || cv2.height !== Math.round(H * dpr)) { cv2.width = Math.round(W * dpr); cv2.height = Math.round(H * dpr); }
           const c = cv2.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
           if (!o) return;
-          const portrait = H >= W, hfov = (portrait ? 48 : 64) * D / 2, vf = Math.atan(Math.tan(hfov) * H / W);
+          const fv = Math.max(20, Math.min(120, Number(cfg.arFov) || 48)), portrait = H >= W, hfov = (portrait ? fv : Math.atan(Math.tan(fv * D / 2) * W / H) * 2 / D) * D / 2, vf = Math.atan(Math.tan(hfov) * H / W);   // v0.8.0 画角は ⚙ で
           if (relA != null) {
             const r = ((relA + 540) % 360) - 180;
             // 旗(目的の点が画面の中にあるとき。地面の上に立てる)
@@ -2802,10 +2985,23 @@ canvas.xs-3d { background: #0b0c0e !important; }
             }
             // 足もとの矢印(進む向き)/ 近いときは丸
             const ax = W / 2, ay = H * 0.64;
+            const fix = rtkFix(o.g), tol = Math.max(0.001, Number(cfg.tol) || 0.05);
+            if (fix && o.r <= 0.5) {   // v0.8.0 i76 FIX で 0.5 m より近い:狙いの輪(外の輪 = 今のずれ、内の輪 = 許容値)。許容値の中は緑で「許容内」
+              const k = 110 / 0.5, rr = Math.max(6, o.r * k), tr = Math.max(4, tol * k), inT = o.r <= tol;
+              c.lineWidth = 3; c.strokeStyle = "#fff"; c.setLineDash([]);
+              c.fillStyle = inT ? "rgba(64,192,87,.85)" : "rgba(0,0,0,.35)"; c.beginPath(); c.arc(ax, ay, tr, 0, Math.PI * 2); c.fill(); c.stroke();
+              c.strokeStyle = inT ? "#40c057" : "#ffd43b"; c.setLineDash([8, 6]); c.beginPath(); c.arc(ax, ay, rr, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+              if (o.rel != null) { const a2 = (((relA + 540) % 360) - 180) * D; c.fillStyle = inT ? "#40c057" : "#ffd43b"; c.beginPath(); c.arc(ax + Math.sin(a2) * rr, ay - Math.cos(a2) * rr, 7, 0, Math.PI * 2); c.fill(); }
+              c.font = "bold 20px system-ui,sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#000"; c.fillStyle = inT ? "#69db7c" : "#fff";
+              const tx = inT ? "✓ 許容内(±" + (tol * 1000).toFixed(0) + " mm)" : "残り " + (o.r * 1000).toFixed(0) + " mm"; c.strokeText(tx, ax, ay + 140); c.fillText(tx, ax, ay + 140);
+              window.__arRing = { r: o.r, tol, inT };
+            } else window.__arRing = null;
+            if (!(fix && o.r <= 0.5)) {
             c.save(); c.translate(ax, ay); if (!near) c.rotate(r * D);
             c.fillStyle = near ? "rgba(64,192,87,.9)" : "rgba(247,103,7,.88)"; c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath();
             if (near) c.arc(0, 0, 42, 0, Math.PI * 2); else { c.moveTo(0, -70); c.lineTo(40, -10); c.lineTo(14, -10); c.lineTo(14, 50); c.lineTo(-14, 50); c.lineTo(-14, -10); c.lineTo(-40, -10); c.closePath(); }
             c.fill(); c.stroke(); c.restore();
+            }
           }
           // レーダー(右上。上=スマホの向き、向きが無いときは上=北)
           const R = 52, cx = W - R - 12, cy = (H < 520 ? 70 : 120) + R, up = relA != null ? o.hd : 0;
@@ -2916,6 +3112,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const bindN = (id, k, after) => { const el = $(id); el.value = cfg[k]; el.addEventListener("change", () => { const v = el.type === "number" ? Number(el.value) : el.value; if (el.type === "number" && !(v > 0)) { el.value = cfg[k]; return; } cfg[k] = v; saveCfg(); if (after) after(); showPos(); dirty(); }); };
         $("cGeoAuto").value = cfg.geoAuto ? "1" : "0";
         $("cGeoAuto").addEventListener("change", () => { cfg.geoAuto = $("cGeoAuto").value === "1"; saveCfg(); geoErr = ""; showGeoid(); if (cfg.geoAuto && gps && gps.src === "phone") geoMaybe(gps.lat, gps.lon); });
+        bindN("cArAuto", "arAuto"); bindN("cArFov", "arFov"); bindN("cTol", "tol");
         bindN("cWarn", "warn"); bindN("cNear", "near"); bindN("cAvg", "avg"); bindN("cSaveH", "saveH"); bindN("cEye", "eye");
         bindN("cUnit", "unit", () => { unitAuto(); showDrawInfo(); fit(); });
         bindN("cDeclMode", "declMode", () => { $("cDecl").disabled = cfg.declMode !== "manual"; });
@@ -2996,7 +3193,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           setInterval(() => { if (document.hidden) return; if (running()) { showPos(); listTick(); } if (isI76()) gnShow(); }, 3000);   // 「古い」の表示を出すため(v0.4.0 見えないときはしない)
         })();
         window.hisoka = { state: () => ({ gps, headRaw, headCal, heading: heading(), target, work, view, dScale, locT, cfg }), render: renderAr, llToXY, solveLoc, drawing: () => draw, points: () => allPts(), snapAt, loadDrawing,
-          gn: () => gn, nmeaLine, heightOf, GEOID, setSrc, average };   // 点検・テスト用(v0.3.0:i76)
+          gn: () => gn, nmeaLine, heightOf, GEOID, setSrc, average, setTarget, arOn: () => arOn };   // 点検・テスト用(v0.3.0:i76)
       })();
     </script>
     <script>
