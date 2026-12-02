@@ -50,6 +50,8 @@
         ② ローカライゼーション:点校正ファイルの読み込み(.loc の XML・.cot の文字・.gc3 のバイナリ)と .cot の書き出し、水平の合わせ方(回転+平行移動/4 パラメータ=縮尺も)、
         高さの合わせ方(なし=📏 のオフセット/固定差 1 点〜/平面 3 点〜)、点ごとの使い方(水平と高さ/水平だけ/高さだけ/使わない)、点ごとの残差と許容値を超えた印。
         AR:近づいたら自動で AR を開く(⚙ の距離)、i76 FIX で 0.5 m より近いと狙いの輪、杭打ちの許容値の中で「許容内」、カメラの画角を ⚙ で。
+      2026-12-02 v0.8.1 しおりちゃん「円弧が折れ線で描かれている(拡大すると吸い付き点とずれる)。円弧は円弧として描いて」:DXF の ARC・CIRCLE を 5° 刻みの線にせず、
+        円弧のまま持って ctx.arc で描く(ブロックの置き方が縦横同じ縮尺のとき。違うときは今までどおり)。吸い付きも本当の円弧で(端・中心・線との交わる所・円弧の上)。だ円は 1° 刻みに。
     -->
     <style>
       :root {
@@ -302,8 +304,8 @@
 
     </script>
     <script>window.IPPATSU_APP = "hisoka";</script>
-    <script src="vendor/ipx/common_9faa4e06ef.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "ひそかに調べ太郎", ver: "v0.8.0", girl: "vendor/opening/hisoka_opening_cfd53982.jpg", nologo: true, key: "ipx.op.hisoka" };
+    <script src="vendor/ipx/common_9595928ca3.js"></script>
+    <script>window.IPPATSU_OPENING = { name: "ひそかに調べ太郎", ver: "v0.8.1", girl: "vendor/opening/hisoka_opening_cfd53982.jpg", nologo: true, key: "ipx.op.hisoka" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1022,7 +1024,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>ひそかに調べ太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.8.0</small></h1>
+      <h1>ひそかに調べ太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.8.1</small></h1>
       <button type="button" class="hbtn" id="helpBtn" aria-label="使い方">？</button>
     </header>
     <!-- 今の目的の点と距離(どこまで下へ動かしても見える) -->
@@ -2400,7 +2402,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         function parseDxf(text) {
           // v0.4.0 行に分けた大きな配列(text.split)を作らずに 1 行ずつ読む。ENTITIES の図形は、読んだそばから線にする(図形を全部ためない。メモリを減らす)
           //   まだ定義の来ていないブロックを置く INSERT だけは取っておいて最後に描く(前と同じ絵になる)
-          const segs = [], marks = [], texts = [];
+          const segs = [], marks = [], texts = [], arcs = [];   // arcs:[中心 x, 中心 y, 半径, 始めの角, 終わりの角(ラジアン・左回り), 円なら 1](v0.8.1)
           const MAXS = 10000000;   // 線 250 万本まで(大きい図面でも携帯で動くように)
           // xf: [a, b, c, d, e, f] … x' = a x + b y + e、y' = c x + d y + f
           const I = [1, 0, 0, 1, 0, 0];
@@ -2409,6 +2411,28 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const seg = (m, a, b, c2, d) => { if (!(isFinite(a) && isFinite(b) && isFinite(c2) && isFinite(d)) || segs.length > MAXS) return; const p = ap(m, a, b), q = ap(m, c2, d); segs.push(p[0], p[1], q[0], q[1]); };
           const path = (m, P, closed) => { for (let k = 1; k < P.length; k++) seg(m, P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]); if (closed && P.length > 2) seg(m, P[P.length - 1][0], P[P.length - 1][1], P[0][0], P[0][1]); };
           const arcP = (cx, cy, r, a0, a1) => { const P = []; if (!(r > 0)) return P; if (a1 <= a0) a1 += 360; const n = Math.max(6, Math.min(72, Math.ceil((a1 - a0) / 5))); for (let k = 0; k <= n; k++) { const t = (a0 + (a1 - a0) * k / n) * D; P.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return P; };
+          // v0.8.1 円・円弧はそのまま持つ(置き方 m が縦横同じ縮尺のとき。鏡に写す置き方は向きを逆に)。縦横の縮尺が違うとだ円になるので今までどおり点の列
+          const arcE = (m, cx, cy, r, a0, a1, full) => {
+            if (!(r > 0) || !isFinite(cx) || !isFinite(cy) || (!full && !(isFinite(a0) && isFinite(a1))) || segs.length > MAXS) return;
+            const s1 = Math.hypot(m[0], m[2]), s2 = Math.hypot(m[1], m[3]), det = m[0] * m[3] - m[1] * m[2];
+            if (!s1 || Math.abs(s1 - s2) > 1e-9 * s1 || Math.abs(m[0] * m[1] + m[2] * m[3]) > 1e-9 * s1 * s2) { path(m, arcP(cx, cy, r, full ? 0 : a0, full ? 360 : a1), false); return; }
+            const c = ap(m, cx, cy), phi = Math.atan2(m[2], m[0]);
+            let b0 = 0, b1 = Math.PI * 2;
+            if (!full) { const s0 = a0 * D; let e0 = a1 * D; while (e0 <= s0) e0 += Math.PI * 2; while (e0 - s0 > Math.PI * 2) e0 -= Math.PI * 2; if (det > 0) { b0 = s0 + phi; b1 = e0 + phi; } else { b0 = phi - e0; b1 = phi - s0; } }
+            arcs.push(c[0], c[1], r * s1, b0, b1, full ? 1 : 0);
+          };
+          // v0.8.1 折れ線のふくらみ(42:bulge)は円弧に(前は直線で描いていた)
+          const pathB = (m, P, closed) => {
+            const n = P.length, k = closed && n > 2 ? n : n - 1;
+            for (let i = 0; i < k; i++) {
+              const p = P[i], q = P[(i + 1) % n], b = p[2] || 0, c = Math.hypot(q[0] - p[0], q[1] - p[1]);
+              if (!b || !c || Math.abs(b) * c / 2 < 1e-9) { seg(m, p[0], p[1], q[0], q[1]); continue; }
+              const th = 4 * Math.atan(b), h = c / 2 / Math.tan(th / 2), r = Math.abs(c / 2 / Math.sin(th / 2));
+              const ox = (p[0] + q[0]) / 2 - (q[1] - p[1]) / c * h, oy = (p[1] + q[1]) / 2 + (q[0] - p[0]) / c * h;
+              const ap0 = Math.atan2(p[1] - oy, p[0] - ox) / D, aq = Math.atan2(q[1] - oy, q[0] - ox) / D;
+              if (b > 0) arcE(m, ox, oy, r, ap0, aq, false); else arcE(m, ox, oy, r, aq, ap0, false);   // 左回りで持つ
+            }
+          };
           const blocks = new Map();
           // 図形 1 つ(st.poly:POLYLINE〜SEQEND の途中)
           function one(e, m, depth, st) {
@@ -2417,16 +2441,16 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const t = e.t;
             if (t === "LINE") seg(m, g(10), g(20), g(11), g(21));
             else if (t === "LWPOLYLINE") {
-              const P = []; let x = null; for (const q of e.g) { if (q[0] === 10) x = parseFloat(q[1]); else if (q[0] === 20 && x != null) { P.push([x, parseFloat(q[1])]); x = null; } }
-              path(m, P, g(70) & 1);
+              const P = []; let x = null; for (const q of e.g) { if (q[0] === 10) x = parseFloat(q[1]); else if (q[0] === 20 && x != null) { P.push([x, parseFloat(q[1]), 0]); x = null; } else if (q[0] === 42 && P.length) P[P.length - 1][2] = parseFloat(q[1]) || 0; }
+              pathB(m, P, g(70) & 1);
             } else if (t === "POLYLINE") st.poly = { c: g(70) & 1, p: [] };
-            else if (t === "VERTEX" && st.poly) st.poly.p.push([g(10), g(20)]);
-            else if (t === "SEQEND" && st.poly) { path(m, st.poly.p, st.poly.c); st.poly = null; }
-            else if (t === "CIRCLE") path(m, arcP(g(10), g(20), g(40), 0, 360), false);
-            else if (t === "ARC") path(m, arcP(g(10), g(20), g(40), g(50), g(51)), false);
+            else if (t === "VERTEX" && st.poly) st.poly.p.push([g(10), g(20), g(42) || 0]);
+            else if (t === "SEQEND" && st.poly) { pathB(m, st.poly.p, st.poly.c); st.poly = null; }
+            else if (t === "CIRCLE") arcE(m, g(10), g(20), g(40), 0, 360, true);
+            else if (t === "ARC") arcE(m, g(10), g(20), g(40), g(50), g(51), false);
             else if (t === "ELLIPSE") {
               const cx = g(10), cy = g(20), mx = g(11), my = g(21), ra = g(40) || 1; let t0 = isFinite(g(41)) ? g(41) : 0, t1 = isFinite(g(42)) ? g(42) : Math.PI * 2;
-              if (t1 <= t0) t1 += Math.PI * 2; const n = Math.max(12, Math.ceil((t1 - t0) / (Math.PI / 36))), P = [];
+              if (t1 <= t0) t1 += Math.PI * 2; const n = Math.max(12, Math.ceil((t1 - t0) / (Math.PI / 180))), P = [];   // v0.8.1 1° 刻み
               for (let k = 0; k <= n; k++) { const u = t0 + (t1 - t0) * k / n, cu = Math.cos(u), su = Math.sin(u) * ra; P.push([cx + mx * cu - my * su, cy + my * cu + mx * su]); }
               path(m, P, false);
             } else if (t === "SPLINE") {
@@ -2490,6 +2514,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const bbAdd = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
           for (let k = 0; k < s.length; k += 2) bbAdd(s[k], s[k + 1]);
           for (let k = 0; k < marks.length; k += 2) bbAdd(marks[k], marks[k + 1]);
+          for (let k = 0; k < arcs.length; k += 6) for (let j = 0; j <= 8; j++) { const u = arcs[k + 3] + (arcs[k + 4] - arcs[k + 3]) * j / 8; bbAdd(arcs[k] + arcs[k + 2] * Math.cos(u), arcs[k + 1] + arcs[k + 2] * Math.sin(u)); }
           // 図面の大部分の範囲(はなれた所の原点の印などを除く):線の端の 1〜99% に 10% の余白
           const qs = [], qy = [], step = Math.max(2, Math.floor(s.length / 2 / 40000) * 2);
           for (let k = 0; k < s.length; k += step) { qs.push(s[k]); qy.push(s[k + 1]); }
@@ -2499,7 +2524,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const q = (A, p) => A[Math.min(A.length - 1, Math.floor(A.length * p))], cx0 = q(qs, 0.01), cx1 = q(qs, 0.99), cy0 = q(qy, 0.01), cy1 = q(qy, 0.99), mx = (cx1 - cx0) * 0.1, my = (cy1 - cy0) * 0.1;
             core = { x0: Math.max(x0, cx0 - mx), x1: Math.min(x1, cx1 + mx), y0: Math.max(y0, cy0 - my), y1: Math.min(y1, cy1 + my) };
           }
-          return { segs: s, marks: new Float64Array(marks), texts, bb: core, bbAll: { x0, y0, x1, y1 }, insunits, cut };
+          return { segs: s, arcs: new Float64Array(arcs), marks: new Float64Array(marks), texts, bb: core, bbAll: { x0, y0, x1, y1 }, insunits, cut };
         }
         const decode = (u) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(u); } catch (e) { return new TextDecoder("shift_jis").decode(u); } };
         const toU8 = (b) => (b instanceof Uint8Array ? b : b instanceof ArrayBuffer ? new Uint8Array(b) : b && b.buffer ? new Uint8Array(b.buffer, b.byteOffset || 0, b.byteLength) : new Uint8Array(b));
@@ -2595,7 +2620,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const ax = text.slice(0, 4096).match(/999\s*\r?\nIPPATSU_AXIS=(northEast|asDrawn)/);   // 脳みそバーンで直して保存した DXF の座標の向き
             if (ax && ax[1] === "asDrawn") note += " ⚠ 脳みそバーンで「図面のまま(X=横・Y=縦)」として保存された図面です。公共座標と重ならないことがあります。";
             const r = parseDxf(text); if (my !== loadSeq) return;
-            if (!r.segs.length && !r.marks.length) throw new Error("線が見つかりません");
+            if (!r.segs.length && !r.marks.length && !(r.arcs && r.arcs.length)) throw new Error("線が見つかりません");
             const mk = marks0.filter((q) => q.kind < 100 && isFinite(q.x) && isFinite(q.y));   // 図脳の点の記号(100 以上は線の端の矢印など)
             if (mk.length) { const mm = new Float64Array(r.marks.length + mk.length * 2); mm.set(r.marks); mk.forEach((q, i) => { mm[r.marks.length + i * 2] = q.x; mm[r.marks.length + i * 2 + 1] = q.y; }); r.marks = mm; }
             draw = { ...r, name, unit, note: note + (r.cut ? " ⚠ 線がとても多いので、はじめの 250 万本だけ出しています。" : "") };
@@ -2615,7 +2640,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         function showDrawInfo() {
           if (!draw) return;
           const tp = fpts.filter((p) => p.src === "text").length;
-          $("drawLbl").textContent = draw.name + "(線 " + (draw.segs.length / 4) + (draw.marks.length ? "・点 " + draw.marks.length / 2 : "") + ")";
+          $("drawLbl").textContent = draw.name + "(線 " + (draw.segs.length / 4 + (draw.arcs ? draw.arcs.length / 6 : 0)) + (draw.marks.length ? "・点 " + draw.marks.length / 2 : "") + ")";
           $("drawNote").textContent = draw.note + " 単位 " + (dScale === 1 ? "m" : "mm") + (draw.unit === "mm" ? "(図脳は mm)" : cfg.unit === "auto" ? "(自動" + (draw.insunits ? "・図面の設定 " + (UNAME[draw.insunits] || draw.insunits) : "") + ")" : "(⚙ で指定)") + "。" +
             (tp ? " 図面の座標の文字から " + tp + " 点を拾いました(📋 点を選ぶ で選べます)。" : "") + " 図面を押すと、そこ(近くの線の端・点に吸い付く)の座標が出て、目的の点になります。";
           $("drawNote").hidden = false;
@@ -2658,9 +2683,51 @@ canvas.xs-3d { background: #0b0c0e !important; }
               near.push({ i, a, b, u, dl });
               if (near.length > 400) break;
             }
+            // v0.8.1 円・円弧(本当の円弧で):押した所(図面の値)、近くを通る円弧
+            const T = [(view.cy + (sx - W / 2) / view.s) / k, (view.cx - (sy - H / 2) / view.s) / k], ac = draw.arcs || [], nearA = [], px = view.s * k;
+            const inSw = (i, u) => { let d = (u - ac[i + 3]) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; return ac[i + 5] || d <= ac[i + 4] - ac[i + 3] + 1e-12; };
+            const P2 = (x, y) => { const q = S2(x, y); return { q, d: Math.hypot(q[0] - sx, q[1] - sy) }; };
+            const nearC = [];   // 押した所のそばに中心がある円・円弧
+            for (let i = 0; i < ac.length; i += 6) {
+              const dc = Math.hypot(T[0] - ac[i], T[1] - ac[i + 1]);
+              if (dc * px <= R && nearC.length < 50) nearC.push(i);
+              if (Math.abs(dc - ac[i + 2]) * px > R) continue;
+              const u = Math.atan2(T[1] - ac[i + 1], T[0] - ac[i]);
+              let o;
+              if (inSw(i, u)) o = [ac[i] + ac[i + 2] * Math.cos(u), ac[i + 1] + ac[i + 2] * Math.sin(u)];
+              else { const e0 = [ac[i] + ac[i + 2] * Math.cos(ac[i + 3]), ac[i + 1] + ac[i + 2] * Math.sin(ac[i + 3])], e1 = [ac[i] + ac[i + 2] * Math.cos(ac[i + 4]), ac[i + 1] + ac[i + 2] * Math.sin(ac[i + 4])]; o = Math.hypot(e0[0] - T[0], e0[1] - T[1]) < Math.hypot(e1[0] - T[0], e1[1] - T[1]) ? e0 : e1; }
+              const dl = P2(o[0], o[1]).d; if (dl > R) continue;
+              nearA.push({ i, o, dl }); if (nearA.length > 200) break;
+            }
             bd = 16;
             for (const n of near) for (const [q, j] of [[n.a, 0], [n.b, 2]]) { const d = Math.hypot(q[0] - sx, q[1] - sy); if (d < bd) { bd = d; best = { X: s[n.i + j + 1] * k, Y: s[n.i + j] * k, kind: "線の端" }; } }
+            for (const n of nearA) {   // 円弧の端・円の中心
+              const i = n.i, E = ac[i + 5] ? [] : [ac[i + 3], ac[i + 4]];
+              for (const u of E) { const x = ac[i] + ac[i + 2] * Math.cos(u), y = ac[i + 1] + ac[i + 2] * Math.sin(u), d = P2(x, y).d; if (d < bd) { bd = d; best = { X: y * k, Y: x * k, kind: "線の端" }; } }
+            }
+            for (const i of nearC) { const dC = P2(ac[i], ac[i + 1]).d; if (dC < bd) { bd = dC; best = { X: ac[i + 1] * k, Y: ac[i] * k, kind: "円の中心" }; } }
             if (best) return best;
+            {   // 線と円弧・円弧どうしの交わる所(本当の円で)
+              bd = 16;
+              const segL = near.slice(0, 120).map((n) => [s[n.i], s[n.i + 1], s[n.i + 2], s[n.i + 3]]);
+              const put = (x, y) => { const d = P2(x, y).d; if (d < bd) { bd = d; best = { X: y * k, Y: x * k, kind: "線の交わる所" }; } };
+              for (const A of nearA.slice(0, 60)) {
+                const i = A.i, cx = ac[i], cy = ac[i + 1], rr = ac[i + 2];
+                for (const g of segL) {   // 線分 × 円
+                  const dx = g[2] - g[0], dy = g[3] - g[1], fx = g[0] - cx, fy = g[1] - cy, aa = dx * dx + dy * dy; if (!aa) continue;
+                  const bb = 2 * (fx * dx + fy * dy), cc = fx * fx + fy * fy - rr * rr, disc = bb * bb - 4 * aa * cc; if (disc < 0) continue;
+                  for (const sg of [-1, 1]) { const tt = (-bb + sg * Math.sqrt(disc)) / (2 * aa); if (tt < -1e-9 || tt > 1 + 1e-9) continue; const x = g[0] + tt * dx, y = g[1] + tt * dy; if (inSw(i, Math.atan2(y - cy, x - cx))) put(x, y); }
+                }
+                for (const B of nearA) {   // 円 × 円
+                  if (B.i <= i) continue;
+                  const j = B.i, ex = ac[j] - cx, ey = ac[j + 1] - cy, dd = Math.hypot(ex, ey), r2 = ac[j + 2];
+                  if (!dd || dd > rr + r2 || dd < Math.abs(rr - r2)) continue;
+                  const al = (rr * rr - r2 * r2 + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(0, rr * rr - al * al)), mx = cx + ex * al / dd, my = cy + ey * al / dd;
+                  for (const sg of [-1, 1]) { const x = mx - sg * ey * hh / dd, y = my + sg * ex * hh / dd; if (inSw(i, Math.atan2(y - cy, x - cx)) && inSw(j, Math.atan2(y - ac[j + 1], x - ac[j]))) put(x, y); }
+                }
+              }
+              var arcX = best, arcXd = bd; best = null;
+            }
             bd = 16;
             for (let p = 0; p < near.length && p < 120; p++) for (let q = p + 1; q < near.length && q < 120; q++) {   // 線の交わる所
               const A = near[p], B = near[q], r1 = [A.b[0] - A.a[0], A.b[1] - A.a[1]], r2 = [B.b[0] - B.a[0], B.b[1] - B.a[1]], den = r1[0] * r2[1] - r1[1] * r2[0];
@@ -2670,8 +2737,11 @@ canvas.xs-3d { background: #0b0c0e !important; }
               const ix = A.a[0] + t * r1[0], iy = A.a[1] + t * r1[1], d = Math.hypot(ix - sx, iy - sy);
               if (d < bd) { bd = d; const i = A.i, x = s[i] + t * (s[i + 2] - s[i]), y = s[i + 1] + t * (s[i + 3] - s[i + 1]); best = { X: y * k, Y: x * k, kind: "線の交わる所" }; }
             }
+            if (arcX && (!best || arcXd < bd)) best = arcX;   // v0.8.1 線どうしと円弧の交わる所の近い方
             if (best) return best;
             let nb = null; for (const n of near) if (n.dl < 12 && (!nb || n.dl < nb.dl)) nb = n;   // 線の上
+            let na = null; for (const n of nearA) if (n.dl < 12 && (!na || n.dl < na.dl)) na = n;   // v0.8.1 円弧の上(本当の円弧)
+            if (na && (!nb || na.dl < nb.dl)) return { X: na.o[1] * k, Y: na.o[0] * k, kind: "線の上" };
             if (nb) { const i = nb.i, x = s[i] + nb.u * (s[i + 2] - s[i]), y = s[i + 1] + nb.u * (s[i + 3] - s[i + 1]); return { X: y * k, Y: x * k, kind: "線の上" }; }
           }
           return { X: view.cx - (sy - H / 2) / view.s, Y: view.cy + (sx - W / 2) / view.s, kind: "" };
@@ -2750,6 +2820,18 @@ canvas.xs-3d { background: #0b0c0e !important; }
                 c.lineTo(bx, by);
               } else { c.moveTo(ax, ay); c.lineTo(bx, by); }
               lx = bx; ly = by;
+            }
+            // v0.8.1 円・円弧は ctx.arc で(図面で左回り → 画面は y が下向きなので anticlockwise)
+            const ac = draw.arcs || [];
+            for (let i = 0; i < ac.length; i += 6) {
+              const X = ox + ac[i] * kk, Y = oy - ac[i + 1] * kk, R = ac[i + 2] * kk;
+              if (X + R < 0 || X - R > W || Y + R < 0 || Y - R > H) continue;
+              if (R < 0.4) { c.moveTo(X, Y); c.lineTo(X + 0.5, Y); continue; }
+              if (R > 1e7) {   // とても大きい円弧(画面の外まで):画面に入る所を細かい線で
+                const n = 2000; for (let j = 0; j <= n; j++) { const u = ac[i + 3] + (ac[i + 4] - ac[i + 3]) * j / n, x = X + R * Math.cos(u), y = Y - R * Math.sin(u); if (j) c.lineTo(x, y); else c.moveTo(x, y); }
+                continue;
+              }
+              c.moveTo(X + R * Math.cos(ac[i + 3]), Y - R * Math.sin(ac[i + 3])); c.arc(X, Y, R, -ac[i + 3], -ac[i + 4], true);
             }
             c.stroke();
             // 図面の点・記号(小さい点)。同じ所(2 画素のます)に重ねて描かない
@@ -3190,7 +3272,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           setInterval(() => { if (document.hidden) return; if (running()) { showPos(); listTick(); } if (isI76()) gnShow(); }, 3000);   // 「古い」の表示を出すため(v0.4.0 見えないときはしない)
         })();
         window.hisoka = { state: () => ({ gps, headRaw, headCal, heading: heading(), target, work, view, dScale, locT, cfg }), render: renderAr, llToXY, solveLoc, drawing: () => draw, points: () => allPts(), snapAt, loadDrawing,
-          gn: () => gn, nmeaLine, heightOf, GEOID, setSrc, average, setTarget, arOn: () => arOn };   // 点検・テスト用(v0.3.0:i76)
+          gn: () => gn, nmeaLine, heightOf, GEOID, setSrc, average, setTarget, arOn: () => arOn, redraw: () => dirty() };   // 点検・テスト用(v0.3.0:i76)
       })();
     </script>
     <script>

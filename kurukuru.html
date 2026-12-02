@@ -855,7 +855,7 @@
 
     </script>
     <script>window.IPPATSU_APP = "kurukuru";</script>
-    <script src="vendor/ipx/common_9faa4e06ef.js"></script>
+    <script src="vendor/ipx/common_9595928ca3.js"></script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
     <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.37.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
@@ -1882,7 +1882,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       })();
     </script>
     <script src="vendor/ipx/dxfraw_60f7bbbfe1.js"></script>
-    <script src="vendor/ipx/zunou_app_0fd7dd4608.js"></script>
+    <script src="vendor/ipx/zunou_app_177c90577b.js"></script>
     <script>
       (() => {
         const TL = window.TopLayout;
@@ -2016,6 +2016,33 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const m = baseMap();
           return [(sx - m.tx) / m.a + view.minx, -(sy - m.ty) / m.a + view.miny];
         }
+        // v2.26.0(2026-12-02 しおりちゃん「円弧が折れ線で描かれている。円弧は円弧として描いて」):ARC・CIRCLE(ln.arc)と折れ線のふくらみ(ln.bulges)は
+        // 点の列(5° 刻み)ではなく ctx.arc で描く(拡大しても、本当の円弧の上の吸い付き点と線が重なる)。吸い付き・寸法は今までどおり本当の円弧で計算。
+        // 図面 → 画面は (x − vx)·a + tx、−(y − vy)·a + ty(縦横同じ縮尺・y 反転)なので、図面で左回りの円弧は画面で anticlockwise。傾いた円弧(tilted)は今までどおり点の列。
+        function arcPath(ctx, ln, a, tx, ty, vx, vy) {
+          if (ln.tilted) return false;
+          const A = ln.arc;
+          if (A) {
+            const R = A.radius * a; if (!(R > 0.3) || R > 1e7) return false;
+            const cx = (A.center[0] - vx) * a + tx, cy = -(A.center[1] - vy) * a + ty;
+            if (ln.closed) { ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, Math.PI * 2); return true; }
+            const s = A.startAngle * Math.PI / 180, e = A.endAngle * Math.PI / 180;
+            ctx.moveTo(cx + R * Math.cos(s), cy - R * Math.sin(s)); ctx.arc(cx, cy, R, -s, -e, true); return true;
+          }
+          const B = ln.bulges, P = ln.points; if (!B || !P || P.length < 2) return false;
+          const n = P.length, m = ln.closed ? n : n - 1;
+          ctx.moveTo((P[0][0] - vx) * a + tx, -(P[0][1] - vy) * a + ty);
+          for (let i = 0; i < m; i++) {
+            const p = P[i], q = P[(i + 1) % n], b = B[i] || 0, qx = (q[0] - vx) * a + tx, qy = -(q[1] - vy) * a + ty, c = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (!c || Math.abs(b) * c * a < 0.5) { ctx.lineTo(qx, qy); continue; }   // ふくらみが画面で 0.5 px 未満は直線
+            const th = 4 * Math.atan(b), h = c / 2 / Math.tan(th / 2), r = Math.abs(c / 2 / Math.sin(th / 2));
+            if (r * a > 1e7) { ctx.lineTo(qx, qy); continue; }
+            const ox = (p[0] + q[0]) / 2 - (q[1] - p[1]) / c * h, oy = (p[1] + q[1]) / 2 + (q[0] - p[0]) / c * h;
+            ctx.arc((ox - vx) * a + tx, -(oy - vy) * a + ty, r * a, -Math.atan2(p[1] - oy, p[0] - ox), -Math.atan2(q[1] - oy, q[0] - ox), b > 0);
+          }
+          if (ln.closed) ctx.closePath();
+          return true;
+        }
         function renderBase() {
           const t0 = performance.now();
           const w = svg.clientWidth || 360, h = svg.clientHeight || 360;
@@ -2040,6 +2067,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const bb = idx.bb;
             if (lines[i].layer === "補助線") { auxL.push(i); return; }
             if (bb[i * 4 + 2] - bb[i * 4] < tiny && bb[i * 4 + 3] - bb[i * 4 + 1] < tiny) { dots.push(i); return; }
+            if (arcPath(ctxB, lines[i], a, tx, ty, vx, vy)) return;   // v2.26.0 円弧は円弧で
             const pts = lines[i].draw;
             let px = (pts[0][0] - vx) * a + tx, py = -(pts[0][1] - vy) * a + ty;
             ctxB.moveTo(px, py);
@@ -2055,7 +2083,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           ctxB.stroke();
           if (auxL.length) {
             ctxB.save(); ctxB.beginPath();
-            for (const i of auxL) { const pts = lines[i].draw; ctxB.moveTo((pts[0][0] - vx) * a + tx, -(pts[0][1] - vy) * a + ty); for (let k = 1; k < pts.length; k++) ctxB.lineTo((pts[k][0] - vx) * a + tx, -(pts[k][1] - vy) * a + ty); if (lines[i].closed) ctxB.closePath(); }
+            for (const i of auxL) { if (arcPath(ctxB, lines[i], a, tx, ty, vx, vy)) continue; const pts = lines[i].draw; ctxB.moveTo((pts[0][0] - vx) * a + tx, -(pts[0][1] - vy) * a + ty); for (let k = 1; k < pts.length; k++) ctxB.lineTo((pts[k][0] - vx) * a + tx, -(pts[k][1] - vy) * a + ty); if (lines[i].closed) ctxB.closePath(); }
             ctxB.strokeStyle = "#d24bc0"; ctxB.lineWidth = 1.2; ctxB.setLineDash([8, 5]); ctxB.stroke(); ctxB.restore();
           }
           if (dots.length) {
