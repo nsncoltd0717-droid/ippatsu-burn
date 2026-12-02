@@ -170,9 +170,9 @@
     </script>
     <script>window.IPPATSU_APP = "menu";</script>
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
-    <script src="vendor/ipx/common_2daf604a5f.js"></script>
+    <script src="vendor/ipx/common_4b56e1f316.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
-    <script>window.IPPATSU_OPENING = { name: "一発バーン", ver: "v2.26.0", logo: "vendor/opening/opening_logo_efcc8fdb.webp", girl: "vendor/opening/opening_girl_479cca19.webp", movie: "vendor/opening/opening_movie_28987426.mp4", poster: "vendor/opening/opening_movie_c1e8b858.webp" };
+    <script>window.IPPATSU_OPENING = { name: "一発バーン", ver: "v2.27.0", logo: "vendor/opening/opening_logo_efcc8fdb.webp", girl: "vendor/opening/opening_girl_479cca19.webp", movie: "vendor/opening/opening_movie_28987426.mp4", poster: "vendor/opening/opening_movie_c1e8b858.webp" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -406,7 +406,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
     </style>
   </head>
   <body>
-    <header><h1>一発バーン <small>v2.26.0</small></h1></header>
+    <header><h1>一発バーン <small>v2.27.0</small></h1></header>
     <p class="lead">現場を選んでから、使うアプリを選んでください。4本のアプリは、ここで選んだ現場の図面と座標を使います。</p>
 
     <h2>いまの現場</h2>
@@ -457,7 +457,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
     <footer>
       現場(図面・座標・設定・くるくるの器械点や打った杭・工事写真・写真帳・3D)はこの端末の中に保存します。「☁ クラウド共有」で Google ドライブのフォルダ「一発バーン現場共有」に接続すると、同じフォルダに接続した携帯・パソコンと自動で受け渡します(この端末の現場は消えません)。手で渡すとき・バックアップは「⬇ 保存」で1つのファイル(genba_〜.zip)にします。ECP一撃測量とは、ECP の kurukuru_〜.json を「⬆ 現場のファイルを取り込む」で読み、こちらからは「📤 ECP一撃測量向けに書き出す」で渡します。<br />
       電波のない所でも、一度開いたことがあれば使えます。電波のある所で開くと新しい版に入れ替わります。アプリの左上の ⌂ でこの画面に戻ります。<br />
-      作成 20261202
+      作成 20261203
     </footer>
     <script>
       (() => {
@@ -575,13 +575,15 @@ canvas.xs-3d { background: #0b0c0e !important; }
           info.push(`設定:${esc(s.model || "")}${s.link === "bt" ? "(Bluetooth)" : s.link === "wifi" ? "(Wi-Fi)" : ""}${s.zone ? `・${esc(ZONES[s.zone - 1].split(" ")[0])}系` : ""}${s.kMode && s.kMode !== "none" ? "・縮尺係数" : ""}${s.hOn ? "・標高補正" : ""}${s.code ? `・コード ${esc(s.code)}` : ""}`);
           box.innerHTML = `<div class="nm">🏗 ${esc(n)}</div><div class="info">${info.join("<br>")}</div>
             <div class="btns"><button type="button" data-a="drw">📄 図面を読み込む</button><button type="button" data-a="pts">📍 座標を読み込む</button><button type="button" data-a="set">⚙ 設定</button><button type="button" data-a="pick">現場を変える</button><button type="button" data-a="exp">⬇ この現場を保存</button><button type="button" data-a="ecp">📤 ECP一撃測量向けに書き出す</button><button type="button" class="ng" data-a="del">消す</button></div>
-            <ul class="files">${files.map((f) => `<li><span>📄 ${esc(f.name)}${f.name === rec.mainFile ? " <b>(現場の図面)</b>" : ""}<br><small style="color:var(--sub)">${MB(f.size)}・${esc(APPN[f.from] || f.from || "")} ${when(f.at)}</small></span>${f.name === rec.mainFile ? "" : `<button type="button" data-main="${esc(f.name)}">これを使う</button>`}<button type="button" data-fdel="${esc(f.name)}">消す</button></li>`).join("")}</ul>`;
+            ${files.length > 1 ? `<div class="ipx-fsort">${["new", "name"].map((k) => `<button type="button" data-fsort="${k}" aria-pressed="${(localStorage.getItem("ipx.fsort") === "name" ? "name" : "new") === k}">${k === "new" ? "新しい順" : "名前順"}</button>`).join("")}</div>` : ""}
+            <ul class="files">${(G.fileSort ? G.fileSort(files) : files).map((f) => `<li><span>📄 ${esc(f.name)}${f.name === rec.mainFile ? " <b>(現場の図面)</b>" : ""}<br><small style="color:var(--sub)">更新 ${G.fmtDate ? G.fmtDate(f.lastModified || f.at) : when(f.at)}・${MB(f.size)}・${esc(APPN[f.from] || f.from || "")} ${when(f.at)} に入れた</small></span>${f.name === rec.mainFile ? "" : `<button type="button" data-main="${esc(f.name)}">これを使う</button>`}<button type="button" data-fdel="${esc(f.name)}">消す</button></li>`).join("")}</ul>`;
           const pl = pts.points || [];
           if (pl.length) box.insertAdjacentHTML("beforeend", `<details class="pts"><summary>📍 座標 ${pl.length} 点を見る</summary><table><tr><th>点名</th><th>X(北)</th><th>Y(東)</th><th>H</th><th></th></tr>${pl.slice(0, 500).map((p) => `<tr><td>${esc(p.name)}</td><td>${(+p.X).toFixed(3)}</td><td>${(+p.Y).toFixed(3)}</td><td>${(+p.H || 0).toFixed(3)}</td><td>${p.role === "known" ? "既知点" : p.role === "design" ? "設計" : ""}</td></tr>`).join("")}</table>${pl.length > 500 ? `<small>ほか ${pl.length - 500} 点</small>` : ""}<div class="btns" style="margin-top:6px"><button type="button" class="ng" data-a="pclr">座標を全部消す</button></div></details>`);
           box.dataset.n = n;
         }
         $("site").addEventListener("click", async (e) => {
           const b = e.target.closest("button"); if (!b) return;
+          if (b.dataset.fsort) { try { localStorage.setItem("ipx.fsort", b.dataset.fsort); } catch (er) { /* */ } return renderCur(); }   // v2.27.0 図面の並べ方
           const n = G.current(), a = b.dataset.a;
           if (a === "new") return settingsDlg(null);
           if (a === "pick") return G.pick(render);
