@@ -327,7 +327,7 @@
 
     </script>
     <script>window.IPPATSU_APP = "sumi";</script>
-    <script src="vendor/ipx/common_5594939ac5.js"></script>
+    <script src="vendor/ipx/common_4d411da254.js"></script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1911,12 +1911,31 @@ canvas.xs-3d { background: #0b0c0e !important; }
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
+        // v2.29.0 閉じる・ほかのアプリへ移るとき、出した座標(逃げ墨の点)を保存(現場の座標に入れる・CSV/SIMA に書き出す)していなければ聞く
+        const ptsSig = () => shown.map((p) => p.name + "," + Number(p.x).toFixed(4) + "," + Number(p.y).toFixed(4) + "," + Number(p.h || 0).toFixed(4)).join("|");
+        let ptsSaved = "";
+        const markPts = () => { ptsSaved = ptsSig(); };
+        if (window.Genba && Genba.leaveGuard) Genba.leaveGuard({
+          title: "座標データを保存しますか?",
+          dirty: () => shown.length > 0 && !missing.length && ptsSig() !== ptsSaved,
+          body: () => { const n = Genba.current(); return `出した座標 ${shown.length} 点を、まだ保存していません。「💾 保存する」で${n ? `現場「${Genba.esc(n)}」の座標に入れます(くるくる回し太郎などで使えます)` : "CSV ファイルに書き出します(現場を選ぶと現場の座標に入れられます)"}。`; },
+          save: async () => {
+            const n = Genba.current();
+            if (n) {
+              const hk = unitName() === "m" ? 1 : 0.001;
+              const pts = shown.map((p) => { const [X, Y] = TL.toDisplay([p.x, p.y], "northEast", "m"); return { name: p.name, X, Y, H: (Number(p.h) || 0) * hk, role: "design" }; });
+              const r = await Genba.pointsAdd(n, pts, "sumi"); markPts();
+              setStatus(`✓ 現場「${n}」の座標に入れました(全部で ${r.total} 点)。`); return true;
+            }
+            $("export").click(); return true;
+          },
+        });
         $("export").addEventListener("click", () => {
           if (!shown.length || missing.length) return;
           // 高さは点ごとに決めた h を使う(⑤の手入力を含む)
           const csv = TL.toTopLayoutCsv(shown, { axis: $("axis").value, unit: unitName(), decimals: 3, hFrom: "const", h: 0 });
           const name = safeName(fileBase) + ".csv";
-          download(csv, name, "text/csv");
+          download(csv, name, "text/csv"); markPts();
           setStatus(`✓ ${shown.length} 点を ${name} に書き出しました。杭ナビ(TopLayout)の「入力」でえらんでください。${tiltWarn()}`, warnIfTilted());
         });
 
@@ -1927,7 +1946,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const hk = unitName() === "m" ? 1 : 0.001;
             const text = TL.toSima(shown.map((p) => ({ ...p, h: p.h * hk })), { unit: "m", decimals: 3, hFrom: "const", h: 0 });
             const name = safeName(fileBase) + ".sim";
-            download(TL.simaToSjis(text), name, "application/octet-stream");
+            download(TL.simaToSjis(text), name, "application/octet-stream"); markPts();
             setStatus(`✓ ${shown.length} 点を ${name}(SIMA・X=北・Y=東・m)に書き出しました。杭ナビ(TopLayout)の「入力」でえらんでください。${tiltWarn()}`, warnIfTilted());
           } catch (e) {
             setStatus("⚠ SIMA を書けません: " + e.message, true);
@@ -1943,7 +1962,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           try {
             const hk = unitName() === "m" ? 1 : 0.001;
             const pts = shown.map((p) => { const [X, Y] = TL.toDisplay([p.x, p.y], "northEast", "m"); return { name: p.name, X, Y, H: (Number(p.h) || 0) * hk, role: "design" }; });
-            const r = await Genba.pointsAdd(n, pts, "sumi");
+            const r = await Genba.pointsAdd(n, pts, "sumi"); markPts();
             setStatus(`✓ 現場「${n}」の座標に入れました(新しく ${r.add} 点${r.rep ? `・置き換え ${r.rep} 点` : ""}${r.skip ? `・同じ点 ${r.skip}` : ""}、全部で ${r.total} 点)。くるくる回し太郎の「📥 受け取る」で使えます。${tiltWarn()}`, warnIfTilted());
           } catch (e) { setStatus("⚠ 現場に入れられません: " + e.message, true); }
         });

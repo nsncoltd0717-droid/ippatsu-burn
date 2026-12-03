@@ -349,7 +349,7 @@
 
     </script>
     <script>window.IPPATSU_APP = "kamashi";</script>
-    <script src="vendor/ipx/common_5594939ac5.js"></script>
+    <script src="vendor/ipx/common_4d411da254.js"></script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1524,7 +1524,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const site = window.Genba ? Genba.current() : "";
             if (site) {
               const pts = picks.map((p) => { const [X, Y] = TL.toDisplay([p.x, p.y], "northEast", "m"); return { name: p.name, X, Y, H: (Number(p.h) || 0) * k, role: "design" }; });
-              const r = await Genba.pointsAdd(site, pts, "kamashi");
+              const r = await Genba.pointsAdd(site, pts, "kamashi"); kmMark();
               const msg = `✓ 現場「${site}」の座標に入れました(新しく ${r.add} 点${r.rep ? `・置き換え ${r.rep} 点` : ""}${r.skip ? `・同じ点 ${r.skip}` : ""}、全部で ${r.total} 点)。くるくる回し太郎の「📥 受け取る」で使えます。`;
               if (confirm(msg + "\n\nくるくる回し太郎を開きますか?")) { location.href = "kurukuru.html"; return; }
               setStatus(msg); return;
@@ -1538,7 +1538,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           if (!picks.length) return;
           const csv = TL.toTopLayoutCsv(outPts(), { axis: $("axis").value, unit: unitName(), decimals: 3, hFrom: "const", h: 0 });
           const name = safeName(fileBase) + "_points.csv";
-          download(csv, name, "text/csv");
+          download(csv, name, "text/csv"); kmMark();
           setStatus(`✓ ${picks.length} 点を ${name} に書き出しました(${$("axis").value === "northEast" ? "X=北・Y=東" : "X=横・Y=縦"}・${unitName()})。`);
         });
         $("exportSima").addEventListener("click", () => {
@@ -1547,7 +1547,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const k = unitName() === "m" ? 1 : 0.001;
             const text = TL.toSima(outPts().map((p) => ({ ...p, h: p.h * k })), { unit: "m", decimals: 3, hFrom: "const", h: 0, title: "ECP-KAMASHI" });
             const name = safeName(fileBase) + "_points.sim";
-            download(TL.simaToSjis(text), name, "application/octet-stream");
+            download(TL.simaToSjis(text), name, "application/octet-stream"); kmMark();
             setStatus(`✓ ${picks.length} 点を ${name}(SIMA・X=北・Y=東・m)に書き出しました。`);
           } catch (e) {
             setStatus("⚠ SIMA を書けません: " + e.message, true);
@@ -1568,6 +1568,26 @@ canvas.xs-3d { background: #0b0c0e !important; }
         window.addEventListener("resize", draw);
         afterChange();
         draw();
+        // v2.29.0 閉じる・ほかのアプリへ移るとき、拾った点(座標)を保存(現場の座標に入れる・CSV/SIMA に書き出す)していなければ聞く(2026-12-03 ゆきちゃん)
+        function kmSig() { return picks.map((p) => p.name + "," + Number(p.x).toFixed(4) + "," + Number(p.y).toFixed(4) + "," + Number(p.h || 0).toFixed(4)).join("|"); }
+        var kmSaved = null;   // 開いたとき(前の点を戻したあと)の点は、もう扱ったものとする
+        function kmMark() { kmSaved = kmSig(); }
+        setTimeout(() => { if (kmSaved == null) kmMark(); }, 1500);
+        if (window.Genba && Genba.leaveGuard) Genba.leaveGuard({
+          title: "座標データを保存しますか?",
+          dirty: () => picks.length > 0 && kmSaved != null && kmSig() !== kmSaved,
+          body: () => { const n = Genba.current(); return `拾った点 ${picks.length} 点を、まだ保存していません。「💾 保存する」で${n ? `現場「${Genba.esc(n)}」の座標に入れます(くるくる回し太郎などで使えます)` : "CSV ファイルに書き出します(現場を選ぶと現場の座標に入れられます)"}。`; },
+          save: async () => {
+            const n = Genba.current();
+            if (n) {
+              const k = unitName() === "m" ? 1 : 0.001;
+              const pts = picks.map((p) => { const [X, Y] = TL.toDisplay([p.x, p.y], "northEast", "m"); return { name: p.name, X, Y, H: (Number(p.h) || 0) * k, role: "design" }; });
+              const r = await Genba.pointsAdd(n, pts, "kamashi"); kmMark();
+              setStatus(`✓ 現場「${n}」の座標に入れました(全部で ${r.total} 点)。`); return true;
+            }
+            $("export").click(); return true;
+          },
+        });
       })();
     </script>
     <script>
