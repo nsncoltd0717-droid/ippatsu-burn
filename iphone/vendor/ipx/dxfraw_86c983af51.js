@@ -1714,8 +1714,19 @@
   }
   function textsFromDxf(data, k = 1) {
     try {
-      return parseDxfTexts(data).filter((t) => t.text.trim() !== "").map((t) => {
-        const o = { x: t.x * k, y: t.y * k, text: t.text, height: t.height * k };
+      const ts = parseDxfTexts(data).filter((t) => t.text.trim() !== "");
+      // v2.29.2:高さが用紙の大きさ(3〜15 mm)で入っている画層は、図面のほかの文字に合わせて表示の倍率をかける(脳みそバーンの smallTextK と同じ決め方)
+      const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+      const by = new Map();
+      for (const t of ts) if (t.height > 0) { if (!by.has(t.layer)) by.set(t.layer, []); by.get(t.layer).push(t.height); }
+      const mm = new Map(); let top = 0;
+      for (const [l, a] of by) { const m = med(a); mm.set(l, m); if (m > top) top = m; }
+      const big = []; for (const [l, a] of by) if (mm.get(l) >= top / 10) for (const v of a) big.push(v);
+      const ref = med(big), sk = new Map();
+      if (ref > 0) for (const [l, m] of mm) if (m > 0 && m < ref / 10) sk.set(l, ref / m);
+      return ts.map((t) => {
+        const s = sk.get(t.layer), hh = s && t.height < ref / 10 ? t.height * s : t.height;
+        const o = { x: t.x * k, y: t.y * k, text: t.text, height: hh * k };
         if (t.mirrored) o.mirrored = true;
         return o;
       });
