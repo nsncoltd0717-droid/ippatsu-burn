@@ -732,6 +732,26 @@
       .kp-list button[disabled] { opacity: .45; }
       .kpick-mode button[aria-pressed="false"] { background: transparent !important; color: var(--sub) !important; border: 1px solid var(--line) !important; }
       .kpick-mode button[aria-pressed="true"] { background: #f59e0b !important; color: #111 !important; border: 1px solid #f59e0b !important; }
+      /* v2.31.0(2026-12-04 ゆきちゃん「操作盤〜つなぐの帯を一番上に固定し、操作盤を閉じる × をつなぐの右に」「器械設置〜始業前点検でも
+         LIVE・座標リストの小さな操作キーにし、操作キーも下に固定。真ん中の作業画面だけをスワイプで動かす」):
+         操作盤の中を「上の帯(.ovl-head)/真ん中(.ctl-body、ここだけ動く)/下の操作キー(.ctl-ctrls)」の 3 段にする(.ctl-body は main_body.js が作る) */
+      .ovl.ctl .ovl-card { overflow: hidden; padding-bottom: 0; }
+      .ovl.ctl .ovl-card > .ctl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 8px; }
+      .ovl.ctl .ovl-head { position: static; top: auto; flex-wrap: wrap; align-items: center; gap: 6px; row-gap: 4px; margin-bottom: 6px; }
+      .ovl.ctl .ovl-head > b { font-size: 17px; }
+      .ovl.ctl .ovl-head .ctlconn { min-height: 34px; padding: 2px 10px; font-size: 14px; margin-left: auto; }
+      .ovl.ctl .ovl-head .ctl-x { order: 5; width: 36px; height: 36px; min-height: 36px; font-size: 18px; border-radius: 18px; margin-left: 0; }
+      .ovl.ctl .ovl-head > .ctl-msg { height: 1.4em; -webkit-line-clamp: 1; padding: 3px 8px; font-size: 12.5px; }
+      .ovl.ctl .ctl-ctrls, .ovl.ctl.bar-top .ctl-ctrls, .ovl.ctl:not(.bar-top) .ctl-ctrls { position: static; flex: 0 0 auto; background: var(--panel); margin: 0; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 12px -8px rgba(0,0,0,0.35); z-index: 2; }
+      .ovl.ctl.bar-top .ctl-ctrls { padding-bottom: 6px; margin-bottom: 4px; box-shadow: 0 6px 12px -8px rgba(0,0,0,0.35); }
+      .ovl.ctl .ctl-line { display: none; }   /* LIVE・座標リストと同じ(つながっているかは上の帯の印で見る) */
+      .ovl.ctl .ctl-rot { margin: 0 0 4px; gap: 5px; }
+      .ovl.ctl .ctl-rot button { min-height: 44px; font-size: 18px; border-radius: 12px; }
+      .ovl.ctl .ctl-ctrls > label.big-label { display: inline-block; width: 30%; margin: 0; font-size: 12.5px; vertical-align: middle; }
+      .ovl.ctl #ctSpeed { display: inline-block; width: 68%; vertical-align: middle; margin: 0; }
+      .ovl.ctl .ctl-acts { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 4px; }
+      .ovl.ctl .ctl-acts button { min-height: 44px; font-size: 12px; padding: 2px 1px; border-radius: 10px; white-space: nowrap; overflow: hidden; }
+      @media (max-width: 370px) { .ovl.ctl .ctl-acts button { font-size: 10.5px; } }
     </style>
 
     <script>
@@ -857,10 +877,10 @@
     </script>
     <script>window.IPPATSU_APP = "kurukuru";</script>
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
-    <script src="vendor/ipx/common_73f55ce7ad.js"></script>
+    <script src="vendor/ipx/common_63cdf97810.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.37.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.38.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1109,7 +1129,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.37.0</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.38.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -4572,14 +4592,14 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
         const slotName = (i) => (SLOT[i] || [`${i + 1}点目`])[0];
         function kPickOpen(w) {   // v0.36.0 器械点・後視点・次に測る既知点も、枠と同じ小窓で選ぶ
           kpFor = w; kpExcl = w === "k2" && k1 ? [k1] : w === "next" ? kSeq.map((q) => q.name) : [];
-          const el = $("ctlOvl").querySelector(".ovl-card"); kpScroll = el ? { el, top: el.scrollTop, i: -1 } : null;
+          const el = $("ctlBody") || $("ctlOvl").querySelector(".ovl-card"); kpScroll = el ? { el, top: el.scrollTop, i: -1 } : null;
           $("kpTitle").textContent = w === "k1" ? "器械点(杭ナビを据えた既知点)を選ぶ" : w === "k2" ? "後視点(プリズムを立てる既知点)を選ぶ" : `${kSeq.length + 1} 点目に測る既知点を選ぶ`;
           $("kpClear").hidden = true;
           $("kpQ").value = ""; renderKpList(); $("kpDlg").hidden = false;
         }
         function kSlotOpen(i) {
           kpSlot = i; kpFor = "slot"; kpExcl = []; $("kpClear").hidden = false;
-          const el = $("ctlOvl").querySelector(".ovl-card"); kpScroll = el ? { el, top: el.scrollTop, i } : null;
+          const el = $("ctlBody") || $("ctlOvl").querySelector(".ovl-card"); kpScroll = el ? { el, top: el.scrollTop, i } : null;
           $("kpTitle").textContent = `${slotName(i)}の既知点を選ぶ`;
           $("kpQ").value = ""; renderKpList(); $("kpDlg").hidden = false;
         }
@@ -4926,6 +4946,11 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
         new MutationObserver(() => { const c = $("ctlStatus"); if (!c) return; c.textContent = statusEl.textContent; c.className = "ctl-msg" + (statusEl.classList.contains("warn") ? " warn" : ""); })
           .observe(statusEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] });
         let ctlTab = "setup";
+        // v2.31.0 操作盤の中を 3 段に:上の帯(.ovl-head)と下の操作キー(#ctlCtrls)はそのまま、ほかを .ctl-body に入れて、ここだけ動かす
+        { const card = $("ctlOvl").querySelector(".ovl-card"), body = document.createElement("div");
+          body.className = "ctl-body"; body.id = "ctlBody";
+          for (const n of [...card.children]) if (!n.classList.contains("ovl-head") && n.id !== "ctlCtrls") body.appendChild(n);
+          card.insertBefore(body, $("ctlCtrls")); }
         // 操作盤・AR を開いている間は body に印をつける(浮かぶボタンを隠す)
         { const mark = () => document.body.classList.toggle("kr-ctl-open", !$("ctlOvl").hidden || !$("arOvl").hidden);
           const mo = new MutationObserver(mark); mo.observe($("ctlOvl"), { attributes: true, attributeFilter: ["hidden"] }); mo.observe($("arOvl"), { attributes: true, attributeFilter: ["hidden"] }); }

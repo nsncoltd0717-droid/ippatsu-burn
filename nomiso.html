@@ -384,7 +384,7 @@
 
     </script>
     <script>window.IPPATSU_APP = "nomiso"; window.IPPATSU_READONLY = true;</script>
-    <script src="vendor/ipx/common_4d411da254.js"></script>
+    <script src="vendor/ipx/common_b271324ee7.js"></script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2891,6 +2891,25 @@ canvas.xs-3d { background: #0b0c0e !important; }
         });
         $("lyAll").addEventListener("click", () => { hiddenLayers.clear(); applyLayers(); layerList(); draw(); });
         $("lyNone").addEventListener("click", () => { for (const i of $("layers").querySelectorAll("input")) hiddenLayers.add(i.dataset.ly); applyLayers(); layerList(); draw(); });
+
+        // v2.30.0 図面の一覧で名前を変えたとき(共通部品の genba "rename"):図面ごとの覚え(直した線 nb.ops・保存の印 nb.saved・公共座標 nb.geo)を
+        //   新しい名前へ移す。開いている図面なら、上書き保存の名前(fileBase)と覚えのキー(fileKey)も新しい名前に
+        window.addEventListener("genba", (e) => {
+          const d = e.detail; if (!d || d.type !== "rename" || !d.from || !d.to || d.from === d.to) return;
+          try {
+            const mv = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              for (const p of ["nb.ops:", "nb.saved:", "nb.geo:"]) if (k && k.startsWith(p + d.from + ":")) mv.push([k, p + d.to + k.slice((p + d.from).length)]);
+            }
+            for (const [k0, k1] of mv) { const v = load(k0); if (v != null) { store(k1, v); localStorage.removeItem(k0); } }
+          } catch (er) { /* 覚えを移せなくても名前は変わる */ }
+          if (lastFile && lastFile.name === d.from) {
+            try { lastFile = new File([lastFile], d.to, { type: lastFile.type, lastModified: lastFile.lastModified }); } catch (er) { /* */ }
+            fileBase = d.to.replace(/\.[^.]+$/, "") || "nomiso";
+            if (fileKey) fileKey = d.to + ":" + lastFile.size;
+          }
+        });
 
         // ---------------------------------------------------------------- 図面を読む
         function decodeText(buf) {
