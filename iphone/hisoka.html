@@ -799,11 +799,24 @@
         decode(tt, b, f, layers, null, entities, unknown);
       }
     }
+    // v2.29.1(2026-12-03 ゆきちゃん「3D用断面図(重力式擁壁-1)の CAD の文字が出ない」):図脳の寸法(DIMENSION)の数字が、ほかの寸法より 1/10 未満の
+    // 用紙の大きさ(3・6・9・15 mm など)で入っている画層がある。その画層の小さい文字は、図面のほかの寸法の文字の大きさに合わせて倍率をかける
+    // (画層ごとの寸法の文字の高さの中央値の比。例 9 → 240 なら 26.7 倍で 3 → 80・6 → 160・15 → 400。大きさの差はそのまま)。
+    const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+    const dimH = new Map();
+    for (const e of entities) if (e.type === "TEXT" && e.group === "DIMENSION" && e.height > 0) { if (!dimH.has(e.layer)) dimH.set(e.layer, []); dimH.get(e.layer).push(e.height); }
+    let ref = 0; for (const a of dimH.values()) ref = Math.max(ref, med(a));
+    let textScaled = 0;
+    if (ref > 0) for (const [lay, a] of dimH) {
+      const m = med(a); if (!(m > 0) || m >= ref / 10) continue;
+      const k = ref / m;
+      for (const e of entities) if (e.type === "TEXT" && e.layer === lay && e.height > 0 && e.height < ref / 10) { e.height *= k; textScaled++; }
+    }
     const hasWorld = !!origin && (Math.abs(origin[0]) > 1e-9 || Math.abs(origin[1]) > 1e-9);
     // 公共座標 = 回転(-rot) × (図面の点 - 原点)。中ノ谷川の図面(25°)を法面工座標.csv と照合して確かめた
     let r = hasWorld ? Math.atan2(Math.sin(rot), Math.cos(rot)) : 0;
     if (Math.abs(r) < 1e-12) r = 0;
-    return { fmt: f.name, layers, entities, origin: hasWorld ? origin : null, rot: r, unknown };
+    return { fmt: f.name, layers, entities, origin: hasWorld ? origin : null, rot: r, unknown, textScaled };
   }
 
   async function read(u8) {
@@ -851,7 +864,7 @@
         // 楕円は折れ線にする(墨太郎の線として選べる)
         let t0 = e.t0, t1 = e.t1;
         while (t1 <= t0) t1 += 2 * Math.PI;
-        const n = Math.max(8, Math.ceil(((t1 - t0) * 180) / Math.PI / 3));
+        const n = Math.max(8, Math.ceil(((t1 - t0) * 180) / Math.PI));   // v2.26.0 だ円は 1° 刻み(前は 3°)
         const ca = Math.cos(e.angle), sa = Math.sin(e.angle);
         g(0, "POLYLINE"); g(8, lay(e)); g(66, 1); g(70, 0);
         for (let i = 0; i <= n; i++) {
