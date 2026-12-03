@@ -877,7 +877,7 @@
     <script>window.IPPATSU_APP = "kurukuru";</script>
     <script src="vendor/ipx/common_b271324ee7.js"></script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.38.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.38.1", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1126,7 +1126,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.38.0</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.38.1</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -5491,8 +5491,12 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
         function peDraw(full) {
           const wrap = $("peWrap"), inn = $("peIn"), v = PE.view, R = PE.rows;
           const top = wrap.scrollTop, hgt = wrap.clientHeight || 600;
-          const s = Math.max(0, Math.floor(top / PE_H) - 8), e = Math.min(v.length, Math.ceil((top + hgt) / PE_H) + 8);
-          if (!full && PE.win && PE.win[0] === s && PE.win[1] === e) return;
+          // v2.31.1(2026-12-04 ゆきちゃん「大きな画面で編集の座標リストがスワイプするとちらつく」):前は見えている行の前後 8 行だけを作り、
+          //   1 行動くたびに表を丸ごと(見出しも)作り直していた → 速くはらうと、作り直しが追いつかず行の無い所が見え、見出しも点滅した。
+          //   見えている行の前後を画面 3 枚分まとめて作っておき、見えている所が作った所の端(画面 1 枚分)に近づいたときだけ作り直す。
+          const vs = Math.floor(top / PE_H), ve = Math.ceil((top + hgt) / PE_H), scr = Math.max(10, Math.ceil(hgt / PE_H));
+          if (!full && PE.win && PE.win[0] <= Math.max(0, vs - scr) && PE.win[1] >= Math.min(v.length, ve + scr)) return;
+          const s = Math.max(0, vs - scr * 3), e = Math.min(v.length, ve + scr * 3);
           peCommit();
           PE.win = [s, e];
           const [nx, ny] = axisNames(), u = PE.unit, arrow = (k) => (PE.sort === k ? (PE.dir > 0 ? " ▲" : " ▼") : "");
