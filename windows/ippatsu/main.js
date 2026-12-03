@@ -137,6 +137,20 @@ function setMode(m) {
 }
 ipcMain.handle('ipw:mode', (_e, m) => (m ? setMode(String(m)) : MODE));
 
+// v2.29.0 から、保存していない図面・座標があると、画面が beforeunload で「離れてよいか」を聞く。
+// Electron はそのままだと何も出さずに止めてしまう(帯でアプリを移れない・窓が閉じない)ので、ここで聞く
+function askUnload(wc, e) {
+  const w = BrowserWindow.fromWebContents(wc) || win;
+  const r = process.env.IPPATSU_UNLOAD_ANSWER != null ? +process.env.IPPATSU_UNLOAD_ANSWER   // 試験用(0=移る、1=戻る)
+    : dialog.showMessageBoxSync(w, {
+      type: 'warning', title: TITLE, message: '保存していない図面や座標があります',
+      detail: 'このまま移ると、保存していない分は消えます。\n保存するときは「戻る」を押して、アプリの中で保存してください。',
+      buttons: ['保存せずに移る', '戻る'], defaultId: 1, cancelId: 1, noLink: true,
+    });
+  if (r === 0) e.preventDefault();   // preventDefault = 画面の止めを無視して移る
+}
+app.on('web-contents-created', (_e, wc) => wc.on('will-prevent-unload', (e) => askUnload(wc, e)));
+
 function createWindow() {
   const st = loadState();
   if (MODES[process.env.IPPATSU_MODE || st.mode]) MODE = process.env.IPPATSU_MODE || st.mode;
@@ -153,7 +167,16 @@ function createWindow() {
   layout();
   win.on('resize', layout);
   if (st.max) win.maximize();
-  win.on('close', () => saveState({ bounds: win.getNormalBounds(), max: win.isMaximized(), last: (appOf(view.webContents.getURL()) || APPS[0]).key }));
+  // 0.6.2：閉じるときは、先にアプリの画面に「閉じてよいか」を聞く(v2.29.0 の「保存しますか？」= beforeunload)。
+  // 画面が止めたら will-prevent-unload で窓を出す。画面が閉じたら(destroyed)本当に窓を閉じる
+  let closing = false;
+  win.on('close', (e) => {
+    if (closing || !view || view.webContents.isDestroyed()) return;
+    saveState({ bounds: win.getNormalBounds(), max: win.isMaximized(), last: (appOf(view.webContents.getURL()) || APPS[0]).key });
+    e.preventDefault();
+    view.webContents.close({ waitForBeforeUnload: true });
+  });
+  view.webContents.once('destroyed', () => { closing = true; if (win) win.close(); });
   win.on('closed', () => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.close(); win = null; });
 
   const wc = view.webContents;
