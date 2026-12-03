@@ -794,7 +794,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         help.addEventListener("click", (e) => { if (e.target === help) close(); });
       })();
     </script>
-    <script src="vendor/ipx/dxfraw_60f7bbbfe1.js"></script>
+    <script src="vendor/ipx/dxfraw_86c983af51.js"></script>
     <script src="vendor/ipx/zunou_app_f02a2d3a5f.js"></script>
     <script>
       (() => {
@@ -853,6 +853,21 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
         // ---------------------------------------------------------------- 文字を読む(回転・画層つき)
+        // v2.29.2(2026-12-03 しおりちゃん「CAD の文字が出ない」の続き):DXF でも、文字の高さが用紙の大きさ(3〜15 mm)で入っている画層は、
+        // 表示だけ図面のほかの文字に合わせて倍率をかける(保存する DXF の高さはそのまま)。画層ごとの高さの中央値が、大きい画層の文字の中央値の 1/10 未満なら、その比をかける。
+        function smallTextK(ts) {
+          const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+          const by = new Map();
+          for (const t of ts) if (t.height > 0 && !t.added) { const k = t.layer || "0"; if (!by.has(k)) by.set(k, []); by.get(k).push(t.height); }
+          const mm = new Map(); let top = 0;
+          for (const [k, a] of by) { const m = med(a); mm.set(k, m); if (m > top) top = m; }
+          const big = []; for (const [k, a] of by) if (mm.get(k) >= top / 10) for (const v of a) big.push(v);
+          const ref = med(big), out = new Map();
+          if (ref > 0) for (const [k, m] of mm) if (m > 0 && m < ref / 10) out.set(k, { k: ref / m, lim: ref / 10 });
+          return out;
+        }
+        let txK = new Map();
+        const dH = (t, d) => { const h = t.height || d; const s = !t.added && txK.get(t.layer || "0"); return s && h > 0 && h < s.lim ? h * s.k : h; };
         function parseTexts(src) {
           const L = src.split(/\r\n|\r|\n/), out = [];
           let cur = null;
@@ -1329,7 +1344,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           }
           if (showTexts && texts.length) {
             if (idx.texts !== texts) {
-              idx.texts = texts; idx.sorted = texts.slice().sort((p, q) => (p.height || 0) - (q.height || 0));
+              idx.texts = texts; idx.sorted = texts.slice().sort((p, q) => dH(p, 0) - dH(q, 0));
               const hs = texts.map((t) => t.height).filter((v) => v > 0).sort((p, q) => p - q);
               idx.hDef = hs.length ? hs[Math.floor(hs.length / 2)] : Math.max(view.maxx - view.minx, view.maxy - view.miny) / 200;
             }
@@ -1338,7 +1353,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             let n = 0, font = "";
             for (const t of idx.sorted) {
               if (!visText(t)) continue;
-              const fh = Math.round((t.height || idx.hDef) * a * 2) / 2;
+              const fh = Math.round(dH(t, idx.hDef) * a * 2) / 2;
               if (fh < 1.5 || fh > 800) continue;
               const sx = (t.x - vx) * a + tx, sy = -(t.y - vy) * a + ty;
               const reach = fh * Math.max(1, t.text.length);
@@ -1415,7 +1430,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             return;
           }
           if (e.text !== undefined) {
-            const hgt = e.height || (idx && idx.hDef) || 300, wdt = hgt * 0.62 * [...e.text].length;
+            const hgt = dH(e, (idx && idx.hDef) || 300), wdt = hgt * 0.62 * [...e.text].length;
             const off = e.al === 1 || e.al === 4 ? -wdt / 2 : e.al === 2 ? -wdt : 0;
             const c = Math.cos((e.ang || 0) * Math.PI / 180), s = Math.sin((e.ang || 0) * Math.PI / 180);
             const R = (u, v) => [e.x + u * c - v * s, e.y + u * s + v * c];
@@ -1671,7 +1686,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           }
           if (withText && showTexts) for (const t of texts) {
             if (!visText(t)) continue;
-            const hgt = t.height || (idx && idx.hDef) || 300, wdt = hgt * 0.62 * [...t.text].length;
+            const hgt = dH(t, (idx && idx.hDef) || 300), wdt = hgt * 0.62 * [...t.text].length;
             const off = t.al === 1 || t.al === 4 ? -wdt / 2 : t.al === 2 ? -wdt : 0;
             const c = Math.cos(-(t.ang || 0) * Math.PI / 180), s = Math.sin(-(t.ang || 0) * Math.PI / 180);
             const u = (cx - t.x) * c - (cy - t.y) * s, v = (cx - t.x) * s + (cy - t.y) * c;
@@ -2932,6 +2947,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
             orig = { lines: L.map((l, i) => ({ ...l, key: "L" + i })), texts: parseTexts(src).map((t, i) => ({ ...t, key: "T" + i })) };
             try { dimBlockLines(src).forEach((l, i) => orig.lines.push({ ...l, key: "D" + i })); } catch (e) { /* 寸法が読めなくても図面は出す */ }   // v0.16.0 図面の寸法(DIMENSION)
             if (!orig.texts.length) orig.texts = TL.textsFromDxf(buf, 1).map((t, i) => ({ ...t, ang: 0, layer: t.layer || "0", key: "T" + i }));
+            txK = smallTextK(orig.texts);   // v2.29.2 小さい文字の表示の倍率
+            if (!showTexts && orig.texts.length) { showTexts = true; $("tTexts").setAttribute("aria-pressed", "true"); store("nb.showTexts", "1"); }   // v2.29.2 「文字」を消したまま忘れていても、図面を開いたら文字を出す
             origMarks = rawMarks.map((m, i) => ({ ...m, key: "M" + i, mark: true }));
             const geoNote = geoOnOpen();   // 🌐 2 点で登録した公共座標(この図面に残っていれば)
             zMarks = origMarks;
