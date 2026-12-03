@@ -384,7 +384,7 @@
 
     </script>
     <script>window.IPPATSU_APP = "nomiso"; window.IPPATSU_READONLY = true;</script>
-    <script src="vendor/ipx/common_5594939ac5.js"></script>
+    <script src="vendor/ipx/common_4d411da254.js"></script>
     <script src="vendor/ipx/xs_9774e1a72b.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2475,6 +2475,25 @@ canvas.xs-3d { background: #0b0c0e !important; }
         // 保存の形式(2026-11-19 ゆきちゃん:DXF だけでなく ZRD も)。図脳RAPID の .zrd を書く仕組みはまだ無い(読むだけ)ので、
         // 「図脳RAPID(ZRD)で使う」を選んだら DXF を端末にも書き出して、図脳RAPID で .zrd に保存し直す手順を出す。
         const ZRD_HOWTO = "<ol style=\"margin:6px 0 0 18px;padding:0;line-height:1.6\"><li>パソコンの図脳RAPID で、書き出した DXF を開く(ファイル → 開く、ファイルの種類を DXF に)</li><li>図脳RAPID の形式(.zrd)で「名前を付けて保存」</li><li>座標の向き・縮尺は DXF の中のまま(mm・1:1)です。補助線は画層「補助線」に入っています</li></ol>";
+        // v2.29.0 閉じる・ほかのアプリへ移るとき、直した図面を「💾 上書き保存」していなければ聞く(現場の図面に DXF で保存)
+        const opsSig = () => ops.length + ":" + JSON.stringify(ops).length;
+        const savedKey = () => "nb.saved:" + fileKey;
+        const markSaved = () => { if (fileKey) store(savedKey(), opsSig()); };
+        async function overSaveQuick() {
+          if (!view) return true;
+          const G = window.Genba, n = G && G.current && G.current(), name = overName(), src = (lastFile && lastFile.name) || "";
+          const bytes = sjisBytes(toDxf(true));
+          if (!n) { download(bytes, name, "application/dxf"); markSaved(); setStatus(`✓ 現場が選ばれていないので、${name} として書き出しました。`); return true; }
+          await G.filePut(n, { name, type: "application/dxf", lastModified: Date.now(), bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), save: true, base: src }, "nomiso");
+          markSaved(); setStatus(`✓ 現場「${n}」に「${name}」を保存しました。`); return true;
+        }
+        if (window.Genba && Genba.leaveGuard) Genba.leaveGuard({
+          title: "図面を保存しますか?",
+          dirty: () => !!(view && fileKey && ops.length && load(savedKey()) !== opsSig()),
+          body: () => { const n = window.Genba && Genba.current(); return `直した図面を、まだ保存していません(直したところ ${ops.length})。「💾 保存する」で${n ? `現場「${esc(n)}」の図面「${esc(overName())}」に上書き保存` : "DXF ファイルとして書き出し"}します。`; },
+          save: overSaveQuick,
+        });
+        window.IPPATSU_NOMISO_LEAVE = { dirty: () => window.Genba && Genba.leaveDirty(), save: overSaveQuick };   // 試験用
         $("eOver").addEventListener("click", async () => {
           if (!view) return;
           const G = window.Genba, n = G && G.current && G.current(), name = overName(), src = (lastFile && lastFile.name) || "";
@@ -2482,9 +2501,10 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const nAux = lines.filter((l) => l.aux).length;
           let have = []; try { if (n) have = (await G.files(n)).map((x) => x.name); } catch (e) { /* */ }
           const save = async () => {
-            if (!n) { download(bytes, name, "application/dxf"); setStatus(`✓ 現場が選ばれていないので、${name} として書き出しました。`); return; }
+            if (!n) { download(bytes, name, "application/dxf"); markSaved(); setStatus(`✓ 現場が選ばれていないので、${name} として書き出しました。`); return; }
             try {
               await G.filePut(n, { name, type: "application/dxf", lastModified: Date.now(), bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), save: true, base: src }, "nomiso");
+              markSaved();
               setStatus(`✓ 現場「${n}」に「${name}」を保存しました(直したところ ${ops.length}${nAux ? "・補助線 " + nAux + " 本" : ""})。ECP一撃逃墨太郎・一発かまし太郎・くるくるの「現場の図面」から開けます(補助線は点線で出ます)。`);
               if (G.docStrip) G.docStrip();
             } catch (e) { setStatus("⚠ 保存できませんでした: " + e.message, true); }
