@@ -240,6 +240,7 @@
       .lbl.ms { fill: var(--accent2); }
       .lbl.cs { fill: var(--ok); }
       .cp.imp { fill: #ffa94d; }
+      .cp.imp.known { fill: #40c057; }   /* v2.32.0 現場の点の既知点 */
       .lbl.ci { fill: #ffb545; font-weight: 700; }
       .cross { position: absolute; left: 10px; bottom: 10px; right: 64px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
       .cross[hidden] { display: none; }
@@ -496,7 +497,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.16.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.17.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -553,6 +554,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           <button class="ghost" id="cImp" type="button">📥 CSV・SIMA を読む</button>
           <button class="ghost" id="cClear" type="button" disabled>一覧を消す</button>
         </div>
+        <button class="ghost" id="cSite" type="button" style="margin-top:6px;width:100%">🏗 現場の点を出す(点名つき)</button>
         <input type="file" id="cFile" accept=".csv,.txt,.sim,.sima,text/csv,text/plain" hidden />
         <p class="step-note" id="cImpNote" style="margin:4px 0 6px">CSV は「点名,X,Y,H」(m)。X・Y の向きは ⚙ の「座標の向き」に合わせて読みます(SIMA はいつも X=北・Y=東)。読んだ点は橙色で、どの画面でも図面の上に出て、吸い付きます。</p>
         <!-- 2026-11-26 v0.14.0 公共座標を 2 点で設定 -->
@@ -570,7 +572,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           <button class="ghost" id="cCsv" type="button" disabled>⬇ CSV で書き出す</button>
           <button class="ghost" id="cSima" type="button" disabled>⬇ SIMA で書き出す</button>
         </div>
-        <label class="big-label"><input id="cDxf" type="checkbox" checked /> 一覧の点も DXF(💾 上書き保存・⬇ DXF)に入れる(画層「座標点」・点名の文字つき)</label>
+        <label class="big-label"><input id="cDxf" type="checkbox" checked /> 一覧の点も DXF(💾 上書き保存・⬇ DXF)に入れる(画層「座標点」・× と点名の文字つき)</label>
         <button class="big primary" id="cKuru" hidden type="button" style="margin-top:8px" disabled>📤 くるくる回し太郎で使う(図面と一覧の点)</button>
         <p class="step-note">書き出す CSV は「点名,X,Y,H」(m、見出しなし)、SIMA は X=北・Y=東。杭ナビ・ECP一撃逃墨太郎・一発かまし太郎・くるくる回し太郎で読めます。タップした点の点名は C001・C002…になります。</p>
       </section>
@@ -684,6 +686,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             <button type="button" data-k="ang" aria-pressed="false">角度</button>
             <button type="button" data-k="rad" aria-pressed="false">半径</button>
             <button type="button" data-k="dia" aria-pressed="false">直径</button>
+            <button type="button" data-k="arcl" aria-pressed="false">円弧の長さ</button>
             <button type="button" data-k="tx" aria-pressed="false">値を動かす</button>
           </div>
           <p class="step-note" id="eDimNote"></p>
@@ -1087,6 +1090,17 @@ canvas.xs-3d { background: #0b0c0e !important; }
             dimText({ ...op, tx: op.tx || M }, dmsStr(best.sp), M, vDir(mu + 90), T);
             return { L, T, v: best.sp };
           }
+          if (op.k === "arcl") {   // v2.32.0(2026-12-04 ゆきちゃん「寸法に円弧寸法も」):円弧の長さ。同じ中心の弧・両端の引出線・矢印、値は「⌒長さ」
+            const C = op.pts[0], r = op.r, a0 = op.a0, sp = n360(op.a1 - op.a0) || 360, R = Math.max(Math.hypot(op.at[0] - C[0], op.at[1] - C[1]), 1e-6);
+            const arc = arcGeo(C[0], C[1], R, a0, a0 + sp, false); L.push({ closed: false, points: arc.points, arc: arc.arc });
+            for (const a of [a0, a0 + sp]) { const u = vDir(a), sg = R >= r ? 1 : -1; if (Math.abs(R - r) > gap) L.push({ closed: false, points: [vAdd(C, u, r + sg * gap), vAdd(C, u, R + sg * over)] }); }
+            const tg0 = vDir(a0 + 90), tg1 = vDir(a0 + sp + 90);
+            dimTerm(vAdd(C, vDir(a0), R), [-tg0[0], -tg0[1]], op, L); dimTerm(vAdd(C, vDir(a0 + sp), R), tg1, op, L);
+            const len = r * sp * Math.PI / 180, mu = a0 + sp / 2, um = vDir(mu), rd = readable(vDir(mu + 90));
+            const M = vAdd(C, um, R + (vDot(rd.up, um) >= 0 ? h * 0.35 : h * 1.35));
+            dimText({ ...op, tx: op.tx || M }, "⌒" + dimVal(len, op), M, vDir(mu + 90), T);
+            return { L, T, v: len };
+          }
           if (op.k === "rad" || op.k === "dia") {
             const C = op.pts[0], r = op.r, D = Math.hypot(op.at[0] - C[0], op.at[1] - C[1]), u = vUnit(vSub(op.at, C)) || [1, 0];
             const P = vAdd(C, u, r), E = vAdd(C, u, Math.max(r, D)), S = op.k === "dia" ? vAdd(C, u, -r) : C;
@@ -1465,7 +1479,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             if (mode !== "coord" && !p.imp) return;
             const s = toScreen([p.x, p.y]);
             if (s[0] < -40 || s[1] < -20 || s[0] > w + 40 || s[1] > h + 20) return;
-            el("circle", { cx: s[0].toFixed(1), cy: s[1].toFixed(1), r: 5, class: p.imp ? "cp imp" : "cp" });
+            el("circle", { cx: s[0].toFixed(1), cy: s[1].toFixed(1), r: 5, class: p.imp ? "cp imp" + (p.role === "known" ? " known" : "") : "cp" });
             label(s[0] + 8, s[1] - 8, p.imp ? p.name : "#" + p.no, p.imp ? "ci" : "cs");
           });
           if (mode === "edit") {
@@ -1826,7 +1840,29 @@ canvas.xs-3d { background: #0b0c0e !important; }
           try { await navigator.clipboard.writeText(coordText()); setStatus("✓ 一覧をコピーしました(メモやメールに貼れます)。"); }
           catch (e) { setStatus("⚠ コピーできませんでした。CSV で書き出してください。", true); }
         });
-        $("cClear").addEventListener("click", () => { cPts = []; cNo = 0; hover = null; coordTable(); draw(); setStatus("一覧を消しました。"); });
+        $("cClear").addEventListener("click", () => { cPts = []; cNo = 0; hover = null; coordTable(); draw(); cSiteBtn(); setStatus("一覧を消しました。"); });
+        // v2.32.0(2026-12-04 ゆきちゃん「脳みそバーンでも点名を出す」):現場の点(くるくる・かまし・逃墨が現場の座標に入れた点。X=北・Y=東・m)を、
+        //   読んだ点と同じく図面の上に名前つきで出す(既知点は緑)。もう一度押すと外す。「一覧の点も DXF に入れる」なら 💾 上書き保存で × と点名も DXF に入る
+        const cSiteBtn = () => { $("cSite").textContent = cPts.some((p) => p.site) ? "🏗 現場の点を外す" : "🏗 現場の点を出す(点名つき)"; };
+        $("cSite").addEventListener("click", async () => {
+          if (cPts.some((p) => p.site)) { cPts = cPts.filter((p) => !p.site); hover = null; coordTable(); draw(); cSiteBtn(); setStatus("現場の点を外しました。"); return; }
+          if (!view) { setStatus("先に図面を開いてください(点は図面の上に出します)。", true); return; }
+          const G = window.Genba, n = G && G.current ? G.current() : "";
+          if (!n) { setStatus("⚠ 現場を選んでいません。見出しの下の「🏗」で現場を選んでください。", true); return; }
+          try {
+            const r = await G.points(n), pts = (r && r.points) || [];
+            if (!pts.length) { setStatus(`現場「${n}」には、まだ点がありません(くるくる回し太郎・かまし太郎で点を登録すると入ります)。`, true); return; }
+            let inside = 0, add = 0; const vw = view.maxx - view.minx, vh = view.maxy - view.miny;
+            for (const q of pts) {
+              const x = Number(q.Y) * 1000, y = Number(q.X) * 1000; if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+              cPts.push({ x, y, kind: "pt", no: ++cNo, name: String(q.name || ""), h: Number(q.H) || 0, imp: true, site: true, role: q.role === "known" ? "known" : "design" }); add++;
+              if (x >= view.minx - vw * 0.2 && x <= view.maxx + vw * 0.2 && y >= view.miny - vh * 0.2 && y <= view.maxy + vh * 0.2) inside++;
+            }
+            coordTable(); draw(); cSiteBtn();
+            if (!inside) setStatus(`⚠ 現場「${n}」の点 ${add} 点を読みましたが、図面の外にあります。図面が公共座標(X=北・Y=東)か確かめてください(🌐 公共座標を設定)。`, true);
+            else setStatus(`✓ 現場「${n}」の点 ${add} 点を、点名つきで図面の上に出しました(既知点は緑${inside < add ? `・図面の外 ${add - inside} 点` : ""})。💾 上書き保存で × と点名も DXF に入ります(下の ☑)。`);
+          } catch (e) { setStatus("⚠ 現場の点を読めません: " + e.message, true); }
+        });
         // ---------------------------------------------------------------- 座標の点を読む・書き出す(2026-11-19 ゆきちゃん「CSV を読み込み図面上に反映して吐き出せるように」)
         // 読む: CSV「点名,X,Y,H」(m・⚙ の座標の向き。区切りはカンマ・タブ・空白、見出し行は飛ばす。「X,Y,H」だけの行も可)/ SIMA(A01、X=北・Y=東・m)
         // 図面の中は mm(図脳の公共座標がある図面は 横=Y東・縦=X北)。書き出しは同じ形。点名に日本語があるので Shift_JIS で書く。
@@ -2020,7 +2056,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const e = findEnt(k); if (!e || !e.grp) return [k];
           return [...lines, ...texts].filter((x) => x.grp === e.grp).map((x) => x.key);
         }
-        const DIMN = { al: "平行", h: "水平", v: "垂直", ang: "角度", rad: "半径", dia: "直径", tx: "値を動かす" };
+        const DIMN = { al: "平行", h: "水平", v: "垂直", ang: "角度", rad: "半径", dia: "直径", arcl: "円弧の長さ", tx: "値を動かす" };
         function dimOp(extra) { const h = Number($("eDimH").value) > 0 ? Number($("eDimH").value) : 300; return { t: "dim", h, term: $("eDimTerm").value, u: $("eDimU").value, dec: Number($("eDimDec").value) || 0, layer: "寸法", ...extra }; }
         function dimSave() { dimCfg = { k: dimCfg.k, term: $("eDimTerm").value, h: Number($("eDimH").value) || 300, u: $("eDimU").value, dec: Number($("eDimDec").value) || 0, chain: $("eDimChain").checked }; store("nb.dim", JSON.stringify(dimCfg)); }
         function dimNote() {
@@ -2032,6 +2068,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const m = k === "tx" ? (dimSt ? "② 値の新しい置き場所をタップしてください。" : "① 動かしたい寸法の値(数字)をタップしてください。")
             : k === "ang" ? (!dimSt ? "① 角度をはかる 1 本目の線をタップしてください。" : !dimSt.s2 ? "② 2 本目の線をタップしてください。" : "③ 弧(値)を置く所をタップしてください(角の内側・外側どちらでも)。")
             : k === "rad" || k === "dia" ? (!dimSt ? "① 円・円弧をタップしてください。" : "② 値を置く所をタップしてください(円の外なら線をのばします)。")
+            : k === "arcl" ? (!dimSt ? "① 長さをはかる円弧をタップしてください。" : "② 寸法の弧を置く所をタップしてください(円弧から離した所に、同じ中心の弧を描きます)。")
             : dimSt && dimSt.chain ? `連続:次の点をタップ(前の点から続けて${DIMN[k]}寸法)。終わるときは「やめる」。`
             : !dimSt ? "① 寸法をはかる 1 点目をタップ(端・交点・中点・円の中心に吸い付きます)。" : !dimSt.p2 ? "② 2 点目をタップしてください(吸い付きます)。" : "③ 寸法線を置く所(どれだけ離すか)をタップしてください。";
           $("eDimNote").textContent = m; return "📐 寸法線:" + m;
@@ -2046,6 +2083,15 @@ canvas.xs-3d { background: #0b0c0e !important; }
               dimSt = { tx: e.grp + "t" }; setStatus(dimNote()); draw(); return;
             }
             addOp({ t: "dimtx", key: dimSt.tx, x: raw[0], y: raw[1] }); dimSt = null; setStatus("✓ 寸法の値を動かしました。続けて、ほかの値をタップできます。"); dimNote(); return;
+          }
+          if (k === "arcl") {
+            if (!dimSt) {
+              const kk = entAt(sx, sy, false), e = kk && findEnt(kk);
+              if (!e || !e.arc || e.dimp) { setStatus("そばに円弧がありません。拡大して、円弧の線をタップしてください。", true); return; }
+              if (e.closed) { setStatus("円には長さの寸法を付けられません。円弧をタップしてください(円には 半径・直径)。", true); return; }
+              dimSt = { c: e.arc.center.slice(), r: e.arc.radius, a0: e.arc.startAngle, a1: e.arc.endAngle, key: kk }; setStatus(dimNote()); draw(); return;
+            }
+            const st = dimSt; dimSt = null; done(dimOp({ k, pts: [st.c], r: st.r, a0: st.a0, a1: st.a1, at: raw })); dimNote(); return;
           }
           if (k === "rad" || k === "dia") {
             if (!dimSt) {
@@ -2463,7 +2509,11 @@ canvas.xs-3d { background: #0b0c0e !important; }
           }
           if ($("cDxf").checked && cPts.length) {   // 座標の一覧の点(読んだ点・タップした点)を POINT と点名の文字で
             const th = view ? Math.max(Math.min(view.maxx - view.minx, view.maxy - view.miny) / 200, 50) : 300;
-            for (const p of cPts) { g(0, "POINT"); g(8, "座標点"); g(10, p.x); g(20, p.y); g(30, (p.h || 0) * 1000); g(0, "TEXT"); g(8, "座標点"); g(10, p.x + th * 0.4); g(20, p.y + th * 0.4); g(40, th); g(1, cName(p)); }
+            for (const p of cPts) {
+              g(0, "POINT"); g(8, "座標点"); g(10, p.x); g(20, p.y); g(30, (p.h || 0) * 1000);
+              for (const a of [Math.PI / 4, -Math.PI / 4]) { const dx = th * 0.5 * Math.cos(a), dy = th * 0.5 * Math.sin(a); g(0, "LINE"); g(8, "座標点"); g(10, p.x - dx); g(20, p.y - dy); g(11, p.x + dx); g(21, p.y + dy); }   // v2.32.0 × も
+              g(0, "TEXT"); g(8, "座標点"); g(10, p.x + th * 0.4); g(20, p.y + th * 0.4); g(40, th); g(1, cName(p));
+            }
           }
           for (const t of texts) {
             g(0, "TEXT"); g(8, t.layer || "0"); g(10, t.x); g(20, t.y); g(40, Math.max(t.height || 300, 1e-6)); g(1, t.text.replace(/[\r\n]+/g, " ")); if (t.ang) g(50, t.ang);

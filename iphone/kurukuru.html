@@ -880,7 +880,7 @@
     <script src="vendor/ipx/common_abc51c9d78.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
     <script src="vendor/ipx/xs_cb07c1052b.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.38.3", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.39.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1129,7 +1129,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.38.3</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.39.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -1660,6 +1660,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           <div class="field2 cl-dl">
             <button type="button" class="big ghost" id="clCsv">⬇ CSV</button>
             <button type="button" class="big ghost" id="clSima">⬇ SIMA</button>
+            <button type="button" class="big ghost" id="clDxf">⬇ DXF(点名・×)</button>
           </div>
           <div class="cl-sel" id="clSel" hidden>
             <div class="cl-selname"><b id="clSelName">--</b><span id="clSelInfo"></span></div>
@@ -5281,6 +5282,56 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
             setStatus(`⬇ 座標リストの ${list.length} 点を ${name}(SIMA・X=北・Y=東・m)にしました。` + ($("axis").value !== "northEast" ? "⚠ 図面が公共座標ではないので、X=縦・Y=横 として書いています。" : ""));
           } catch (e) { setStatus("⚠ SIMA を書けません: " + e.message, true); }
         });
+        // v2.32.0(2026-12-04 ゆきちゃん「点名を DXF に」):座標リストの点を × と点名の文字にして DXF に書く。
+        //   図面(DXF・図脳)を開いていれば、その図面の線・文字のあとに足して「〈図面名〉_点名.dxf」に(図面の座標・単位のまま。脳みそバーン・Windows 版で開いても名前が出る)。
+        //   図面が無いときは点だけの DXF(mm・IPPATSU_AXIS の印つき)。画層は 一発バーン_点名(設計点)・一発バーン_既知点
+        let SJ = null;
+        function sjisEnc(text) {   // v2.32.0 Shift_JIS にする(画層名・点名の日本語。TL.simaToSjis は半角英数だけなので使わない)
+          if (!SJ) {
+            SJ = new Map(); const dec = new TextDecoder("shift_jis");
+            for (let a = 0x81; a <= 0xfc; a++) { if (a > 0x9f && a < 0xe0) continue; for (let b = 0x40; b <= 0xfc; b++) { if (b === 0x7f) continue; const ch = dec.decode(new Uint8Array([a, b])); if (ch.length === 1 && ch !== "\ufffd" && !SJ.has(ch)) SJ.set(ch, [a, b]); } }
+            for (let a = 0xa1; a <= 0xdf; a++) SJ.set(dec.decode(new Uint8Array([a])), [a]);
+          }
+          const out = [];
+          for (const ch of text) { const c = ch.codePointAt(0); if (c < 128) out.push(c); else if (SJ.has(ch)) out.push(...SJ.get(ch)); else out.push(0x3f); }
+          return Uint8Array.from(out);
+        }
+        function ptsDxf(pts) {
+          const k = (dxfBuf && drawingK()) || 1, hk = unitName() === "m" ? 1000 : 1;
+          const span = view ? Math.min(view.maxx - view.minx, view.maxy - view.miny) : 0;
+          const hs = (texts || []).map((t) => Number(t.height) || 0).filter((v) => v > 0).sort((x, y) => x - y);
+          const th = (hs.length ? hs[Math.floor(hs.length / 2)] : Math.min(Math.max(span / 200, 50), 500)) / k;   // 文字の高さ(図面の単位):図面の文字の高さのまん中(無ければ広さから)
+          const E = [], g = (c, v) => E.push(String(c), typeof v === "number" ? v.toFixed(6) : String(v));
+          for (const p of pts) {
+            const lay = (p.role || roleOf(p)) === "known" ? "一発バーン_既知点" : "一発バーン_点名", x = p.x / k, y = p.y / k;
+            g(0, "POINT"); g(8, lay); g(10, x); g(20, y); g(30, ((Number(p.h) || 0) * hk) / k);
+            for (const a of [Math.PI / 4, -Math.PI / 4]) { const dx = th * 0.5 * Math.cos(a), dy = th * 0.5 * Math.sin(a); g(0, "LINE"); g(8, lay); g(10, x - dx); g(20, y - dy); g(11, x + dx); g(21, y + dy); }
+            g(0, "TEXT"); g(8, lay); g(10, x + th * 0.6); g(20, y + th * 0.3); g(40, th); g(1, String(p.name).replace(/[\r\n]+/g, " "));
+          }
+          const body = E.join("\r\n") + "\r\n";
+          const fname = ((lastOpened && lastOpened.f && lastOpened.f.name) || $("fname").value || site || "kurukuru").replace(/\.[^.]+$/, "") + "_点名.dxf";
+          if (dxfBuf) {
+            const u8 = dxfBuf instanceof Uint8Array ? dxfBuf : new Uint8Array(dxfBuf), s = new TextDecoder("latin1").decode(u8);
+            const m1 = /(^|\n)[ \t]*2[ \t]*\r?\n[ \t]*ENTITIES[ \t]*\r?\n/.exec(s);
+            const re = /\n[ \t]*0[ \t]*\r?\n[ \t]*ENDSEC[ \t]*\r?\n/g; re.lastIndex = m1 ? m1.index + m1[0].length : 0;
+            const m2 = m1 && re.exec(s);
+            if (m2) {
+              let utf8 = true; try { new TextDecoder("utf-8", { fatal: true }).decode(u8); } catch (e) { utf8 = false; }
+              const bb = utf8 || /^[\x00-\x7f]*$/.test(body) ? new TextEncoder().encode(body) : sjisEnc(body);
+              const at = m2.index + 1, out = new Uint8Array(u8.length + bb.length);
+              out.set(u8.subarray(0, at)); out.set(bb, at); out.set(u8.subarray(at), at + bb.length);
+              return { bytes: out, name: fname, merged: true };
+            }
+          }
+          const head = ["999", "IPPATSU_AXIS=" + $("axis").value, "0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$DWGCODEPAGE", "3", "ANSI_932", "9", "$INSUNITS", "70", "4", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"].join("\r\n") + "\r\n";
+          const txt = head + body + "0\r\nENDSEC\r\n0\r\nEOF\r\n";
+          return { bytes: /^[\x00-\x7f]*$/.test(txt) ? new TextEncoder().encode(txt) : sjisEnc(txt), name: fname, merged: false };
+        }
+        $("clDxf").addEventListener("click", () => {
+          const list = clList(); if (!list.length) { setStatus("書き出す点がありません。"); return; }
+          try { const r = ptsDxf(list); download(r.bytes, r.name, "application/dxf"); setStatus(`⬇ 座標リストの ${list.length} 点を × と点名にして ${r.name} にしました` + (r.merged ? "(開いている図面に足しています。脳みそバーンや Windows 版で開くと点名が出ます)。" : "(点だけの DXF・mm)。")); }
+          catch (e) { setStatus("⚠ DXF を書けません: " + e.message, true); }
+        });
         function renderCList() {
           if (!$("clBody")) return;
           const [nx, ny] = axisNames(); $("clHX").textContent = nx; $("clHY").textContent = ny;
@@ -5292,7 +5343,7 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
           $("clPickBar").hidden = !clPick;
           if (clPick) $("clPickMsg").textContent = clPick === "target" ? "出す点にする点をタップ(既知点・基地点も選べます)" : clPick === "next" ? `次に計測する既知点をタップ(計測済み ${kSeq.length} 点)` : /^slot:/.test(clPick) ? `${slotName(Number(clPick.slice(5)))}にする既知点をタップ(器械設置)` : `${clPick === "k1" ? "既知点1" : "既知点2"}にする点をタップ(後方交会)` + (clPick === "k1" && k2 ? `・既知点2 は ${k2}` : clPick === "k2" && k1 ? `・既知点1 は ${k1}` : "");
           const ds = picks.filter((p) => roleOf(p) !== "known");
-          $("clCsv").disabled = $("clSima").disabled = !list.length;
+          $("clCsv").disabled = $("clSima").disabled = $("clDxf").disabled = !list.length;
           $("clNote").textContent = `${list.length} 点を表示(全部 ${picks.length} 点・設計点 ${ds.length}・打った ${ds.filter((p) => p.done).length})。` + (clF === "near" && !inst ? "近い順は ① 据付 で杭ナビの位置を決めると使えます。" : "") + "点をタップして選びます。⬇ は表示している点をそのまま書き出します。";
           const p = byName(clSelN);
           $("clSel").hidden = !p;
@@ -5399,7 +5450,7 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
             '<select id="peSort"><option value="">登録順</option><option value="name">点名順</option><option value="X">X 順</option><option value="Y">Y 順</option><option value="H">H 順</option></select></div>' +
             '<div class="pe-bar"><button type="button" id="peAdd">＋ 行を足す</button><button type="button" class="ng" id="peDel">🗑 選んだ点を消す</button>' +
             '<button type="button" id="peHAdd">H に足す</button><button type="button" id="peRole">種別を変える</button>' +
-            '<button type="button" id="peImp">📥 CSV・SIMA を読む</button><button type="button" id="peCsv">⬇ CSV</button><button type="button" id="peSima">⬇ SIMA</button>' +
+            '<button type="button" id="peImp">📥 CSV・SIMA を読む</button><button type="button" id="peCsv">⬇ CSV</button><button type="button" id="peSima">⬇ SIMA</button><button type="button" id="peDxf">⬇ DXF(点名・×)</button>' +
             '<input type="file" id="peFile" accept=".csv,.txt,.sim,.sima,text/csv,text/plain" hidden data-nofp /></div>' +
             '<div class="pe-info" id="peInfo"></div><div class="pe-wrap" id="peWrap"><div class="pe-in" id="peIn"></div></div>';
           document.body.appendChild(o);
@@ -5420,6 +5471,7 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
           $("peFile").addEventListener("change", peImport);
           $("peCsv").addEventListener("click", () => peExport("csv"));
           $("peSima").addEventListener("click", () => peExport("sima"));
+          $("peDxf").addEventListener("click", () => peExport("dxf"));
           $("peIn").addEventListener("change", peCell);
           const setMode = (m) => { peCommit(); PE.mode = m; $("peMSel").setAttribute("aria-pressed", String(m === "sel")); $("peMEd").setAttribute("aria-pressed", String(m === "edit")); peDraw(true); };
           $("peMSel").addEventListener("click", () => setMode("sel"));
@@ -5668,7 +5720,12 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
           peCommit();
           const sel = PE.rows.filter((r) => r.sel), list = (sel.length ? sel : PE.view.map((i) => PE.rows[i])).filter((r) => !peBad(r));
           if (!list.length) { alert("書き出す点がありません(赤の行は書き出しません)。"); return; }
-          const u = PE.unit, pts = list.map((r) => { const [x, y] = fromDisplay(r.X, r.Y, u); return { name: r.name, x, y, h: r.H }; });
+          const u = PE.unit, pts = list.map((r) => { const [x, y] = fromDisplay(r.X, r.Y, u); return { name: r.name, x, y, h: r.H, role: r.role }; });
+          if (kind === "dxf") {   // v2.32.0
+            try { const r = ptsDxf(pts); download(r.bytes, r.name, "application/dxf"); setStatus(`⬇ ${list.length} 点を × と点名にして ${r.name} にしました` + (r.merged ? "(開いている図面に足しています)。" : "(点だけの DXF・mm)。")); }
+            catch (e) { alert("DXF を書けません: " + e.message); }
+            return;
+          }
           const base = safeName(($("fname").value || site || "kurukuru").trim()) + (sel.length ? "_sel" : "");
           if (kind === "csv") {
             download(TL.toTopLayoutCsv(pts, { axis: $("axis").value, unit: u, decimals: 3 }), base + ".csv", "text/csv");
