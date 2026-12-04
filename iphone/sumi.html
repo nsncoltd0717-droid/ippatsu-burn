@@ -329,9 +329,9 @@
     </script>
     <script>window.IPPATSU_APP = "sumi";</script>
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
-    <script src="vendor/ipx/common_63cdf97810.js"></script>
+    <script src="vendor/ipx/common_abc51c9d78.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
-    <script src="vendor/ipx/xs_9774e1a72b.js"></script>
+    <script src="vendor/ipx/xs_cb07c1052b.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -724,7 +724,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
           b.textContent = "⚠ 墨太郎でエラー（この画面を写真に撮って送ってください。押すと消えます）\n" + m + "\n" + navigator.userAgent;
         };
         window.addEventListener("error", (e) => show((e.message || "") + " @" + (e.lineno || "") + ":" + (e.colno || "")));
-        window.addEventListener("unhandledrejection", (e) => show(String(e.reason && (e.reason.message || e.reason))));
+        // v2.31.3 種類(name)と、どこで起きたか(stack の頭 3 行)も出す(写真から場所を見つけられるように)
+        window.addEventListener("unhandledrejection", (e) => { const r = e.reason; show(String(r && (r.message || r)) + (r && r.name ? " [" + r.name + "]" : "") + (r && r.stack ? "\n" + String(r.stack).split("\n").slice(0, 3).join("\n") : "")); });
       })();
     </script>
     <script>

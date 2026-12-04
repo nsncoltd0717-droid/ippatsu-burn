@@ -877,10 +877,10 @@
     </script>
     <script>window.IPPATSU_APP = "kurukuru";</script>
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
-    <script src="vendor/ipx/common_63cdf97810.js"></script>
+    <script src="vendor/ipx/common_abc51c9d78.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
-    <script src="vendor/ipx/xs_9774e1a72b.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.38.1", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script src="vendor/ipx/xs_cb07c1052b.js"></script>
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.38.3", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1129,7 +1129,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.38.1</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.38.3</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -1891,7 +1891,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
           b.textContent = "⚠ くるくる回し太郎でエラー（この画面を写真に撮って送ってください。押すと消えます）\n" + m + "\n" + navigator.userAgent;
         };
         window.addEventListener("error", (e) => show((e.message || "") + " @" + (e.lineno || "") + ":" + (e.colno || "")));
-        window.addEventListener("unhandledrejection", (e) => show(String(e.reason && (e.reason.message || e.reason))));
+        // v2.31.3 種類(name)と、どこで起きたか(stack の頭 3 行)も出す(写真から場所を見つけられるように)
+        window.addEventListener("unhandledrejection", (e) => { const r = e.reason; show(String(r && (r.message || r)) + (r && r.name ? " [" + r.name + "]" : "") + (r && r.stack ? "\n" + String(r.stack).split("\n").slice(0, 3).join("\n") : "")); });
       })();
     </script>
     <script>
@@ -2655,7 +2656,9 @@ canvas.xs-3d { background: #0b0c0e !important; }
         $("fileAdd").addEventListener("change", async (ev) => {
           const msgs = [];
           for (const f of ev.target.files) {
-            const { sima, rows } = parseAny(decodeText(new Uint8Array(await f.arrayBuffer())), f.name);
+            // v2.31.3 端末のファイルを読めない(NotFoundError など)ときは、赤いエラーにしないで知らせて次へ
+            let buf0; try { buf0 = new Uint8Array(await f.arrayBuffer()); } catch (er) { msgs.push(`⚠ ${f.name}: ファイルを読めません(${er.name || er.message})。もう一度選び直してください`); continue; }
+            const { sima, rows } = parseAny(decodeText(buf0), f.name);
             if (!rows.length) { msgs.push(`${f.name}: 点が見つかりません`); continue; }
             if (sima && $("axis").value !== "northEast") msgs.push(`⚠ ${f.name} は SIMA(公共座標)ですが、図面が公共座標ではありません。位置が合わないかもしれません`);
             const unit = sima ? "m" : unitName();
@@ -3083,7 +3086,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
         $("fileStk").addEventListener("change", async (ev) => {
           stk = [];
           for (const f of ev.target.files) {
-            const { rows } = parseAny(decodeText(new Uint8Array(await f.arrayBuffer())), f.name);
+            let buf0; try { buf0 = new Uint8Array(await f.arrayBuffer()); } catch (er) { setStatus(`⚠ ${f.name} を読めません(${er.name || er.message})。もう一度選び直してください。`, true); continue; }   // v2.31.3
+            const { rows } = parseAny(decodeText(buf0), f.name);
             for (const r of rows) { const [x, y] = fromDisplay(r.X, r.Y, "m"); stk.push({ name: String(r.name || "").trim(), x, y, H: r.H }); }
           }
           ev.target.value = "";
@@ -4928,14 +4932,16 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
           const jump = (main, sub) => { closeOvl("menuOvl"); mainMode = main; if (sub) subMode = sub; setMode(main === "coord" ? subMode : main); };
           if (go === "sinfo") { closeOvl("menuOvl"); return openSi(); }
           if (go === "site" || go === "settings") return showSub(go);
-          if (go === "setup") return jump("setup");
+          // v2.31.2(2026-12-04 ゆきちゃん「メニュー内の項目を選択すると元の画面に戻る」):器械設置・杭打ち・放射観測は、下の画面のタブを切り替えるだけ
+          //   (メニューが閉じて元の画面に見えた)だったので、LIVE・始業前点検と同じく 🎛 操作盤のそのタブを開く(下の画面のタブもそろえる)
+          if (go === "setup") { jump("setup"); setCtlTab("setup"); openOvl("ctlOvl"); return; }
           if (go === "live") { closeOvl("menuOvl"); setCtlTab("live"); openOvl("ctlOvl"); return; }
           if (go === "clist") { closeOvl("menuOvl"); setCtlTab("list"); openOvl("ctlOvl"); return; }
           if (go === "connect") { closeOvl("menuOvl"); setCtlTab(ctlTab); openOvl("ctlOvl"); KuiNavi.connect(); return; }
           if (go === "recv") { jump("coord", "pick"); receiveShare(); return; }
           if (go === "precheck") { closeOvl("menuOvl"); setCtlTab("precheck"); openOvl("ctlOvl"); return; }
-          if (go === "stake") return jump("stake");
-          if (go === "radial") return jump("rad");
+          if (go === "stake") { jump("stake"); setCtlTab("stake"); openOvl("ctlOvl"); return; }
+          if (go === "radial") { jump("rad"); setCtlTab("radial"); openOvl("ctlOvl"); return; }
           if (go === "input") return jump("coord", "pick");
           if (go === "output") return jump("coord", "list");
           if (SOON[go]) { $("soonMsg").textContent = SOON[go]; showSub("soon"); KuiNavi.send(go === "connect" ? "connect" : go); }
