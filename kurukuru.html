@@ -751,6 +751,13 @@
       .ovl.ctl .ctl-acts { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 4px; }
       .ovl.ctl .ctl-acts button { min-height: 44px; font-size: 12px; padding: 2px 1px; border-radius: 10px; white-space: nowrap; overflow: hidden; }
       @media (max-width: 370px) { .ovl.ctl .ctl-acts button { font-size: 10.5px; } }
+      /* v2.33.0(2026-12-05 ゆきちゃんの写真):上の帯は 1 行だけ(操作盤・未接続・Wi-Fi・🔗 接続・✕)。下の帯の知らせの行は出さない(知らせは下の画面に出る) */
+      .ovl.ctl .ovl-head > .ctl-msg { display: none !important; }
+      .ovl.ctl .ovl-head { margin-bottom: 4px; }
+      /* プリズム・ミラー高は下の固定エリア(操作キーのすぐ上)に */
+      .ovl.ctl #ctlCtrls > .cs-pm { display: block; width: 100%; box-sizing: border-box; text-align: left; background: var(--panel); color: var(--ink); border: 1px solid var(--accent, #0b6bcb); border-radius: 10px; padding: 4px 10px; margin: 0 0 6px; min-height: 0; font-weight: 500; }
+      .ovl.ctl #ctlCtrls > .cs-pm small { display: block; font-size: 11px; color: var(--sub); font-weight: 600; }
+      .ovl.ctl #ctlCtrls > .cs-pm b { font-size: 14px; }
     </style>
 
     <script>
@@ -877,7 +884,7 @@
     <script>window.IPPATSU_APP = "kurukuru";</script>
     <script src="vendor/ipx/common_fdd368acbd.js"></script>
     <script src="vendor/ipx/xs_cb07c1052b.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.39.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.40.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1126,7 +1133,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.39.0</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.40.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -1587,7 +1594,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
     <!-- 杭ナビ操作盤(まだ杭ナビとはつながらない見本) -->
     <div class="ovl ctl" id="ctlOvl" hidden>
       <div class="ovl-card">
-        <div class="ovl-head"><b>🎛 操作盤</b><span class="badge" id="ctlConn">未接続</span><button class="ctl-linkchip" id="ctlLinkChip" type="button" aria-label="つなぎ方を切り替える">📶 Wi-Fi</button><button class="ctlconn" id="ctlConnBtn" type="button">🔗 つなぐ</button><button class="ghost ovl-x ctl-x" type="button" data-close="ctlOvl" aria-label="操作盤を閉じる">✕</button><div class="ctl-msg" id="ctlStatus" aria-live="polite"></div></div>
+        <div class="ovl-head"><b>🎛 操作盤</b><span class="badge" id="ctlConn">未接続</span><button class="ctl-linkchip" id="ctlLinkChip" type="button" aria-label="つなぎ方を切り替える">📶 Wi-Fi</button><button class="ctlconn" id="ctlConnBtn" type="button">🔗 接続</button><button class="ghost ovl-x ctl-x" type="button" data-close="ctlOvl" aria-label="操作盤を閉じる">✕</button><div class="ctl-msg" id="ctlStatus" aria-live="polite"></div></div>
         <div class="ctl-link seg-toggle" id="ctlLink" hidden role="group" aria-label="杭ナビへのつなぎ方"><span>つなぎ方</span><button type="button" data-l="wifi" aria-pressed="true">📶 Wi-Fi</button><button type="button" data-l="bt" aria-pressed="false">🔵 Bluetooth</button></div>
         <div class="ctl-tabs seg-toggle" id="ctlTabs">
           <button type="button" data-t="live" aria-pressed="false">📹 LIVE</button>
@@ -4953,7 +4960,9 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
         { const card = $("ctlOvl").querySelector(".ovl-card"), body = document.createElement("div");
           body.className = "ctl-body"; body.id = "ctlBody";
           for (const n of [...card.children]) if (!n.classList.contains("ovl-head") && n.id !== "ctlCtrls") body.appendChild(n);
-          card.insertBefore(body, $("ctlCtrls")); }
+          card.insertBefore(body, $("ctlCtrls"));
+          // v2.33.0(2026-12-05 ゆきちゃん「下の固定エリアにプリズム・ミラー高を繋げて固定」):プリズム・ミラー高のボタンを、下の操作キーのいちばん上へ
+          const pm = $("csPmBtn"); if (pm) $("ctlCtrls").insertBefore(pm, $("ctlCtrls").firstChild); }
         // 操作盤・AR を開いている間は body に印をつける(浮かぶボタンを隠す)
         { const mark = () => document.body.classList.toggle("kr-ctl-open", !$("ctlOvl").hidden || !$("arOvl").hidden);
           const mo = new MutationObserver(mark); mo.observe($("ctlOvl"), { attributes: true, attributeFilter: ["hidden"] }); mo.observe($("arOvl"), { attributes: true, attributeFilter: ["hidden"] }); }
@@ -5002,7 +5011,7 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
         function renderCtl() {
           $("ctlConn").textContent = KuiNavi.connected ? (KuiNavi.model || "接続中") : KuiNavi.ws ? "つないでいます" : "未接続";
           $("ctlConn").className = "badge " + (KuiNavi.connected ? "ok" : "ng");
-          $("ctlConnBtn").textContent = KuiNavi.ws ? "切る" : $("cfgLink").value === "bt" ? "🔵 つなぐ" : "🔗 つなぐ";
+          $("ctlConnBtn").textContent = KuiNavi.ws ? "切断" : $("cfgLink").value === "bt" ? "🔵 接続" : "🔗 接続";   // v2.33.0 ゆきちゃんの写真のとおり「接続」
           for (const b of $("ctlLink").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.l === $("cfgLink").value));
           { const bt = $("cfgLink").value === "bt", c = $("ctlLinkChip"); c.textContent = bt ? "🔵 BT" : "📶 Wi-Fi"; c.classList.toggle("bt", bt); }
           $("tileConn").textContent = KuiNavi.connected ? `接続中(${KuiNavi.model || "杭ナビ"})` : "未接続(くるくる中継を使う)";
