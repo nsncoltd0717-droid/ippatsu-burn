@@ -242,6 +242,7 @@
       .lbl.cs { fill: var(--ok); }
       .cp.imp { fill: #ffa94d; }
       .cp.imp.known { fill: #40c057; }   /* v2.32.0 現場の点の既知点 */
+      .ecolor button i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1px solid rgba(127,127,127,.6); }   /* v2.36.0 色 */
       .lbl.ci { fill: #ffb545; font-weight: 700; }
       .cross { position: absolute; left: 10px; bottom: 10px; right: 64px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
       .cross[hidden] { display: none; }
@@ -500,7 +501,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.17.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.18.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -708,9 +709,24 @@ canvas.xs-3d { background: #0b0c0e !important; }
           <label class="big-label sm" for="eMarkSize">× の大きさ(mm)</label>
           <input id="eMarkSize" type="number" step="50" min="1" inputmode="decimal" value="400" />
         </div>
+        <!-- v2.36.0 色(2026-12-08 ゆきちゃん「脳みそバーンで描く線や文字に色を。他の CAD でも」) -->
+        <label class="big-label sm">足す図形の色(線・円弧・文字・記号・寸法線)</label>
+        <div class="chips ecolor" id="eColor">
+          <button type="button" data-c="" aria-pressed="true">図面の色</button>
+          <button type="button" data-c="#ff0000" aria-pressed="false"><i style="background:#ff0000"></i>赤</button>
+          <button type="button" data-c="#ff8000" aria-pressed="false"><i style="background:#ff8000"></i>橙</button>
+          <button type="button" data-c="#ffff00" aria-pressed="false"><i style="background:#ffff00"></i>黄</button>
+          <button type="button" data-c="#00ff00" aria-pressed="false"><i style="background:#00ff00"></i>緑</button>
+          <button type="button" data-c="#00ffff" aria-pressed="false"><i style="background:#00ffff"></i>水色</button>
+          <button type="button" data-c="#0000ff" aria-pressed="false"><i style="background:#0000ff"></i>青</button>
+          <button type="button" data-c="#ff00ff" aria-pressed="false"><i style="background:#ff00ff"></i>紫</button>
+          <button type="button" data-c="#808080" aria-pressed="false"><i style="background:#808080"></i>灰</button>
+        </div>
+        <button class="ghost" id="eColorSel" type="button" disabled>🎨 えらんだ図形をこの色にする</button>
         <label class="big-label" for="eLayer">足す図形の画層</label>
         <input id="eLayer" type="text" value="現場追加" />
         <p class="step-note" id="eCount">直したところはまだありません。</p>
+        <label class="big-label"><input id="eAuto" type="checkbox" checked /> 直したら、すぐ現場の図面に自動で保存する(ほかのアプリ・版の更新でも消えない)</label>
         <div id="eOverBox">
           <button class="big primary" id="eOver" type="button" disabled>💾 上書き保存(現場の図面)</button>
           <p class="note" id="eOverNote">直した図面を、いまの現場の図面として保存します。ECP一撃逃墨太郎・一発かまし太郎の「現場の図面」からそのまま開けます。</p>
@@ -798,7 +814,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         help.addEventListener("click", (e) => { if (e.target === help) close(); });
       })();
     </script>
-    <script src="vendor/ipx/dxfraw_86c983af51.js"></script>
+    <script src="vendor/ipx/dxfraw_87e8b08b3b.js"></script>
     <script src="vendor/ipx/zunou_app_f02a2d3a5f.js"></script>
     <script>
       (() => {
@@ -881,7 +897,11 @@ canvas.xs-3d { background: #0b0c0e !important; }
               if (cur.kind === "MTEXT") s = s.replace(/\\P/g, " ").replace(/\\[A-Za-z][^;\\{}]*;/g, "").replace(/[{}]/g, "").replace(/\\~/g, " ");
               s = s.trim();
               const useAl = cur.kind === "TEXT" && (cur.h72 || cur.v73) && cur.ax !== undefined;
-              if (s && cur.x !== undefined) out.push({ x: useAl ? cur.ax : cur.x, y: useAl ? cur.ay : cur.y, text: s, height: cur.height || 0, ang: cur.ang || 0, layer: cur.layer || "0", al: useAl ? (cur.h72 || 0) : 0 });
+              if (s && cur.x !== undefined) {
+              const o = { x: useAl ? cur.ax : cur.x, y: useAl ? cur.ay : cur.y, text: s, height: cur.height || 0, ang: cur.ang || 0, layer: cur.layer || "0", al: useAl ? (cur.h72 || 0) : 0 };
+              const col = TL.dxfColor ? TL.dxfColor(cur.c62 || 0, cur.c420 == null ? null : cur.c420) : null; if (col) o.color = col;   // v2.36.0 色
+              out.push(o);
+            }
             }
             cur = null;
           };
@@ -909,6 +929,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
             else if (c === 73) cur.v73 = Number(v);
             else if (c === 1) cur.text = v;
             else if (c === 3) cur.frags.push(v);
+            else if (c === 62) cur.c62 = parseInt(v, 10) || 0;
+            else if (c === 420) cur.c420 = parseInt(v, 10);
           }
           flush();
           return out;
@@ -937,18 +959,20 @@ canvas.xs-3d { background: #0b0c0e !important; }
               if (op.copy) m.set(`C${n}_${j}`, moved(e, op.dx, op.dy, `C${n}_${j}`));
               else m.set(k, moved(e, op.dx, op.dy, k));
             });
-            else if (op.t === "line") L.set(`A${n}`, { key: `A${n}`, layer: op.layer, closed: !!op.closed, points: op.pts, draw: op.pts, added: true });
-            else if (op.t === "text") T.set(`A${n}`, { key: `A${n}`, x: op.x, y: op.y, text: op.text, height: op.height, ang: 0, layer: op.layer, added: true });
+            else if (op.t === "line") L.set(`A${n}`, { key: `A${n}`, layer: op.layer, closed: !!op.closed, points: op.pts, draw: op.pts, added: true, ...(op.color ? { color: op.color } : {}) });
+            else if (op.t === "text") T.set(`A${n}`, { key: `A${n}`, x: op.x, y: op.y, text: op.text, height: op.height, ang: 0, layer: op.layer, added: true, ...(op.color ? { color: op.color } : {}) });
+            else if (op.t === "color") for (const k of op.keys) { const m = L.has(k) ? L : T.has(k) ? T : M.has(k) ? M : null; if (m) { const e = { ...m.get(k) }; if (op.color) e.color = op.color; else delete e.color; m.set(k, e); } }   // v2.36.0 えらんだ図形の色
             else if (op.t === "edtext") { const t = T.get(op.key); if (t) T.set(op.key, { ...t, text: op.text, ...(op.height > 0 ? { height: op.height } : {}) }); }
             else if (op.t === "aux") L.set(`A${n}`, auxEnt(op, `A${n}`));
-            else if (op.t === "arc") L.set(`A${n}`, { key: `A${n}`, layer: op.layer, added: true, ...arcGeo(op.x, op.y, op.r, op.a0 || 0, op.a1 || 360, !!op.full) });
-            else if (op.t === "mark") M.set(`A${n}`, { key: `A${n}`, mark: true, x: op.x, y: op.y, kind: op.kind || 9, size: op.size || 400, ang: 0, layer: op.layer, added: true });
+            else if (op.t === "arc") L.set(`A${n}`, { key: `A${n}`, layer: op.layer, added: true, ...arcGeo(op.x, op.y, op.r, op.a0 || 0, op.a1 || 360, !!op.full), ...(op.color ? { color: op.color } : {}) });
+            else if (op.t === "mark") M.set(`A${n}`, { key: `A${n}`, mark: true, x: op.x, y: op.y, kind: op.kind || 9, size: op.size || 400, ang: 0, layer: op.layer, added: true, ...(op.color ? { color: op.color } : {}) });
             else if (op.t === "vtx") { const e = L.get(op.key); if (e) L.set(op.key, vtxMoved(e, op.i, op.x, op.y)); }
             else if (op.t === "dim") {   // v0.16.0 寸法線:線・矢印・文字に分けて入れる(grp で 1 つ)
               const g = dimBuild(op), key = `A${n}`, lay = op.layer || "寸法";
               if (g) {
-                g.L.forEach((e, j) => { const k = j ? `${key}d${j}` : key, P = e.points; L.set(k, { ...e, draw: e.draw || P, key: k, layer: lay, added: true, dimp: true, grp: key }); });
-                g.T.forEach((t) => T.set(`${key}t`, { ...t, key: `${key}t`, layer: lay, added: true, dimp: true, grp: key }));
+                const cc = op.color ? { color: op.color } : {};
+                g.L.forEach((e, j) => { const k = j ? `${key}d${j}` : key, P = e.points; L.set(k, { ...e, draw: e.draw || P, key: k, layer: lay, added: true, dimp: true, grp: key, ...cc }); });
+                g.T.forEach((t) => T.set(`${key}t`, { ...t, key: `${key}t`, layer: lay, added: true, dimp: true, grp: key, ...cc }));
               }
             }
             else if (op.t === "dimtx") { const t = T.get(op.key); if (t) T.set(op.key, { ...t, x: op.x, y: op.y }); }
@@ -1296,7 +1320,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const addC = css.getPropertyValue("--ok").trim() || "#157347";
           ctxB.strokeStyle = ink; ctxB.lineWidth = 1;
           ctxB.beginPath();
-          const dots = [], added = [], auxs = [];
+          const dots = [], added = [], auxs = [], colL = [];   // v2.36.0 colL: 色のある線
+          const siteOn = cPts.some((p) => p.site);
           // 画面で 3 px より小さい線は、2 px の升目ごとに 1 本だけ描く(遠くから見たとき、重なって見えない線を描かない。iPhone で軽く)
           const OW = Math.ceil(w / 2) + 2, occ = new Uint8Array(OW * (Math.ceil(h / 2) + 2));
           let nPath = 0;
@@ -1304,7 +1329,9 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const bb = idx.bb;
             const bw = bb[i * 4 + 2] - bb[i * 4], bh = bb[i * 4 + 3] - bb[i * 4 + 1];
             const ln = vis[i];
+            if (siteOn && ln.layer === "現場の点") return;   // v2.36.0 現場の点を出している間は、図面の中の前の分は描かない
             if (ln.aux || ln.layer === "補助線") { auxs.push(i); return; }   // 上書き保存した図面の補助線も点線で
+            if (ln.color) { colL.push(i); return; }
             if (ln.added || ln.key[0] === "C" || ln.key[0] === "A") { added.push(i); return; }
             if (bw < small && bh < small) {
               const cx = ((bb[i * 4] + bb[i * 4 + 2]) / 2 - vx) * a + tx, cy = -((bb[i * 4 + 1] + bb[i * 4 + 3]) / 2 - vy) * a + ty;
@@ -1318,6 +1345,12 @@ canvas.xs-3d { background: #0b0c0e !important; }
           });
           ctxB.stroke();
           if (added.length) { ctxB.beginPath(); for (const i of added) pathOf(vis[i], a, tx, ty, vx, vy); ctxB.strokeStyle = addC; ctxB.lineWidth = 1.6; ctxB.stroke(); }
+          const bgDark = (() => { const m = /#([0-9a-f]{6})/i.exec(css.getPropertyValue("--bg") || ""); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) / 255 < 0.5; })();
+          const dispC = (c) => (TL.dispColor ? TL.dispColor(c, bgDark) : c);
+          if (colL.length) {   // v2.36.0 色のある線は色ごとに
+            const by = new Map(); for (const i of colL) { const c = dispC(vis[i].color); if (!by.has(c)) by.set(c, []); by.get(c).push(i); }
+            for (const [c, arr] of by) { ctxB.beginPath(); for (const i of arr) pathOf(vis[i], a, tx, ty, vx, vy); ctxB.strokeStyle = c; ctxB.lineWidth = arr.some((i) => vis[i].added) ? 1.6 : 1.3; ctxB.stroke(); }
+          }
           if (auxs.length) {
             ctxB.beginPath();
             for (const i of auxs) {
@@ -1336,6 +1369,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const dotsM = [];
             for (const m of zMarks) {
               if (m.layer && hiddenLayers.has(m.layer)) continue;
+              if (m.color) continue;   // v2.36.0 色のある記号は下で
               if ((m.added || m.key && m.key[0] === "C") !== !!pass) continue;
               const sx = (m.x - vx) * a + tx, sy = -(m.y - vy) * a + ty;
               if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
@@ -1357,6 +1391,16 @@ canvas.xs-3d { background: #0b0c0e !important; }
             ctxB.stroke();
             for (let i = 0; i < dotsM.length; i += 3) { ctxB.beginPath(); ctxB.arc(dotsM[i], dotsM[i + 1], dotsM[i + 2], 0, Math.PI * 2); ctxB.fill(); }
           }
+          for (const m of zMarks) {   // v2.36.0 色のある記号(× など)
+            if (!m.color || (m.layer && hiddenLayers.has(m.layer))) continue;
+            const sx = (m.x - vx) * a + tx, sy = -(m.y - vy) * a + ty;
+            if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
+            const s = Math.max((m.size > 0 ? m.size : 1000) * a, 9) / 2, a0 = -(m.ang || 0);
+            ctxB.beginPath(); ctxB.strokeStyle = dispC(m.color); ctxB.lineWidth = 1.6;
+            const st = (len, th) => { const dx = len * Math.cos(th), dy = len * Math.sin(th); ctxB.moveTo(sx - dx, sy - dy); ctxB.lineTo(sx + dx, sy + dy); };
+            if (m.kind === 9) { st(s, a0 + Math.PI / 4); st(s, a0 - Math.PI / 4); } else { st(s / 2, a0); st(s / 2, a0 + Math.PI / 2); }
+            ctxB.stroke();
+          }
           if (showTexts && texts.length) {
             if (idx.texts !== texts) {
               idx.texts = texts; idx.sorted = texts.slice().sort((p, q) => dH(p, 0) - dH(q, 0));
@@ -1368,6 +1412,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             let n = 0, font = "";
             for (const t of idx.sorted) {
               if (!visText(t)) continue;
+              if (siteOn && t.layer === "現場の点") continue;
               const fh = Math.round(dH(t, idx.hDef) * a * 2) / 2;
               if (fh < 1.5 || fh > 800) continue;
               const sx = (t.x - vx) * a + tx, sy = -(t.y - vy) * a + ty;
@@ -1376,7 +1421,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               if (++n > 8000) break;
               const f = `${fh}px -apple-system, "Hiragino Sans", sans-serif`;
               if (f !== font) { ctxB.font = f; font = f; }
-              ctxB.fillStyle = t.added || t.key[0] === "C" ? addC : sub;
+              ctxB.fillStyle = t.color ? dispC(t.color) : t.added || t.key[0] === "C" ? addC : sub;
               ctxB.textAlign = t.al === 1 || t.al === 4 ? "center" : t.al === 2 ? "right" : "left";
               if (t.ang) { ctxB.save(); ctxB.translate(sx, sy); ctxB.rotate(-t.ang * Math.PI / 180); ctxB.fillText(t.text, 0, 0); ctxB.restore(); }
               else ctxB.fillText(t.text, sx, sy);
@@ -1847,25 +1892,34 @@ canvas.xs-3d { background: #0b0c0e !important; }
         // v2.32.0(2026-12-04 ゆきちゃん「脳みそバーンでも点名を出す」):現場の点(くるくる・かまし・逃墨が現場の座標に入れた点。X=北・Y=東・m)を、
         //   読んだ点と同じく図面の上に名前つきで出す(既知点は緑)。もう一度押すと外す。「一覧の点も DXF に入れる」なら 💾 上書き保存で × と点名も DXF に入る
         const cSiteBtn = () => { $("cSite").textContent = cPts.some((p) => p.site) ? "🏗 現場の点を外す" : "🏗 現場の点を出す(点名つき)"; };
+        // v2.36.0(2026-12-08 ゆきちゃん「脳みそバーンで描いた文字が版を上げるたびに消える」):丸の周りの is3-1 などの名前は、図面の文字ではなく
+        //   現場の点(くるくるの座標リスト)の名前だった。前は「🏗 現場の点を出す」を押したときだけ出て、図面を開き直す・版を上げると消えていた。
+        //   → 図面を開いたら、いつも現場の点を名前つきで出す(押して外したら、それを端末に覚える)
         $("cSite").addEventListener("click", async () => {
-          if (cPts.some((p) => p.site)) { cPts = cPts.filter((p) => !p.site); hover = null; coordTable(); draw(); cSiteBtn(); setStatus("現場の点を外しました。"); return; }
-          if (!view) { setStatus("先に図面を開いてください(点は図面の上に出します)。", true); return; }
+          if (cPts.some((p) => p.site)) { cPts = cPts.filter((p) => !p.site); hover = null; coordTable(); draw(); cSiteBtn(); store("nb.sitePts", "0"); setStatus("現場の点を外しました(次に図面を開いたときも出しません。もう一度押すと出します)。"); return; }
+          store("nb.sitePts", "1"); siteShow(false);
+        });
+        async function siteShow(silent) {
+          if (!view) { if (!silent) setStatus("先に図面を開いてください(点は図面の上に出します)。", true); return; }
           const G = window.Genba, n = G && G.current ? G.current() : "";
-          if (!n) { setStatus("⚠ 現場を選んでいません。見出しの下の「🏗」で現場を選んでください。", true); return; }
+          if (!n) { if (!silent) setStatus("⚠ 現場を選んでいません。見出しの下の「🏗」で現場を選んでください。", true); return; }
           try {
             const r = await G.points(n), pts = (r && r.points) || [];
-            if (!pts.length) { setStatus(`現場「${n}」には、まだ点がありません(くるくる回し太郎・かまし太郎で点を登録すると入ります)。`, true); return; }
+            if (!pts.length) { if (!silent) setStatus(`現場「${n}」には、まだ点がありません(くるくる回し太郎・かまし太郎で点を登録すると入ります)。`, true); return; }
+            cPts = cPts.filter((p) => !p.site);
             let inside = 0, add = 0; const vw = view.maxx - view.minx, vh = view.maxy - view.miny;
             for (const q of pts) {
               const x = Number(q.Y) * 1000, y = Number(q.X) * 1000; if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
               cPts.push({ x, y, kind: "pt", no: ++cNo, name: String(q.name || ""), h: Number(q.H) || 0, imp: true, site: true, role: q.role === "known" ? "known" : "design" }); add++;
               if (x >= view.minx - vw * 0.2 && x <= view.maxx + vw * 0.2 && y >= view.miny - vh * 0.2 && y <= view.maxy + vh * 0.2) inside++;
             }
+            if (silent && !inside) { cPts = cPts.filter((p) => !p.site); return; }   // 図面の外の点は、開いたときには出さない
             coordTable(); draw(); cSiteBtn();
+            if (silent) { const st = $("status"); if (st && !st.classList.contains("warn")) st.textContent += ` 🏗 現場の点 ${inside} 点も名前つきで出しています(座標の画面で外せます)。`; return; }
             if (!inside) setStatus(`⚠ 現場「${n}」の点 ${add} 点を読みましたが、図面の外にあります。図面が公共座標(X=北・Y=東)か確かめてください(🌐 公共座標を設定)。`, true);
             else setStatus(`✓ 現場「${n}」の点 ${add} 点を、点名つきで図面の上に出しました(既知点は緑${inside < add ? `・図面の外 ${add - inside} 点` : ""})。💾 上書き保存で × と点名も DXF に入ります(下の ☑)。`);
-          } catch (e) { setStatus("⚠ 現場の点を読めません: " + e.message, true); }
-        });
+          } catch (e) { if (!silent) setStatus("⚠ 現場の点を読めません: " + e.message, true); }
+        }
         // ---------------------------------------------------------------- 座標の点を読む・書き出す(2026-11-19 ゆきちゃん「CSV を読み込み図面上に反映して吐き出せるように」)
         // 読む: CSV「点名,X,Y,H」(m・⚙ の座標の向き。区切りはカンマ・タブ・空白、見出し行は飛ばす。「X,Y,H」だけの行も可)/ SIMA(A01、X=北・Y=東・m)
         // 図面の中は mm(図脳の公共座標がある図面は 横=Y東・縦=X北)。書き出しは同じ形。点名に日本語があるので Shift_JIS で書く。
@@ -2348,15 +2402,41 @@ canvas.xs-3d { background: #0b0c0e !important; }
           for (const k of [...sel]) if (!findEnt(k)) sel.delete(k);
           const n = sel.size, one = n === 1 ? findEnt([...sel][0]) : null;
           $("eSelInfo").innerHTML = n === 0 ? "" : n === 1 ? entInfo(one) : `<div class="kv"><b>えらんだ数</b><span>${n}</span></div>`;
-          for (const id of ["eDel", "eNone", "eMove", "eMove2"]) $(id).disabled = n === 0;
+          for (const id of ["eDel", "eNone", "eMove", "eMove2", "eColorSel"]) $(id).disabled = n === 0;
           $("eTextBox").hidden = !(one && one.text !== undefined);
           if (one && one.text !== undefined) $("eText").value = one.text;
           $("zSel").disabled = n === 0;
           if (n) setStatus(`✓ ${n} 個えらんでいます。下で 消す・動かす を選んでください(もう一度タップで外す)。`);
         }
+        // v2.36.0 足す図形の色(端末に覚える。"" は図面の色)
+        let curColor = (() => { try { return localStorage.getItem("nb.color") || ""; } catch (e) { return ""; } })();
+        const colorUi = () => { for (const b of $("eColor").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.c === curColor)); };
+        $("eColor").addEventListener("click", (e) => { const b = e.target.closest("button[data-c]"); if (!b) return; curColor = b.dataset.c; store("nb.color", curColor); colorUi(); setStatus(curColor ? `🎨 これから描く線・文字の色:${b.textContent}` : "🎨 これから描く線・文字は図面の色(色なし)にします。"); });
+        $("eColorSel").addEventListener("click", () => {
+          const keys = [...sel].filter((k) => findEnt(k)); if (!keys.length) return;
+          addOp({ t: "color", keys, color: curColor });
+          setStatus(`✓ えらんだ ${keys.length} 個の色を${curColor ? "変えました" : "図面の色に戻しました"}(↶ 戻す で戻せます)。`);
+        });
+        colorUi();
+        // v2.36.0(2026-12-08 ゆきちゃん「脳みそバーンで描いた文字が、版を上げるたびに消える。安定性を」):直したこと(ops)は、💾 上書き保存するまで
+        //   この端末の localStorage(nb.ops:名前:大きさ)にだけあり、図面(DXF)には入っていなかった。ほかのアプリ・ほかの端末には渡らず、図面を入れ直す・名前や大きさが変わる・
+        //   端末の記録が消えると、描いた文字も見えなくなった。→ 現場を選んでいれば、直すたびに少し待って現場の図面へ自動で上書き保存する(☑ で切れる。端末に覚える)
+        let autoT = 0;
+        try { $("eAuto").checked = localStorage.getItem("nb.auto") !== "0"; } catch (e) { /* */ }
+        $("eAuto").addEventListener("change", () => { store("nb.auto", $("eAuto").checked ? "1" : "0"); if ($("eAuto").checked) autoSaveSoon(); });
+        function autoSaveSoon() {
+          clearTimeout(autoT);
+          const G = window.Genba;
+          if (!$("eAuto").checked || !view || !ops.length || !G || !G.current || !G.current()) return;
+          autoT = setTimeout(async () => {
+            try { if (load(savedKey()) === opsSig()) return; await overSaveQuick(); setStatus(`✓ 直したところ(${ops.length})を、現場「${G.current()}」の図面「${overName()}」に自動で保存しました。ほかのアプリでもそのまま見えます。`); }
+            catch (e) { setStatus("⚠ 自動で保存できませんでした: " + e.message + "(💾 上書き保存を押してください)", true); }
+          }, 2500);
+        }
         function addOp(op) {
+          if (curColor && op.color === undefined && ["line", "arc", "text", "mark", "dim"].includes(op.t)) op.color = curColor;   // v2.36.0
           ops.push(op);
-          rebuild(); saveOps(); afterEdit();
+          rebuild(); saveOps(); afterEdit(); autoSaveSoon();
         }
         function afterEdit() {
           selChanged();
@@ -2424,14 +2504,14 @@ canvas.xs-3d { background: #0b0c0e !important; }
         $("eLineCancel").addEventListener("click", () => { newLine = []; hover = null; $("eLineEnd").disabled = $("eLineCancel").disabled = true; setStatus("やめました。"); draw(); });
         $("eReset").addEventListener("click", () => {
           if (!ops.length || !confirm(`直したところ ${ops.length} を全部もどして、元の図面にします。よろしいですか?`)) return;
-          ops = []; sel.clear(); rebuild(); saveOps(); afterEdit(); setStatus("元の図面にもどしました。");
+          ops = []; sel.clear(); rebuild(); saveOps(); afterEdit(); setStatus("元の図面にもどしました。"); autoSaveSoon();
         });
         $("tUndo").addEventListener("click", () => {
           if (newLine.length) { newLine.pop(); $("eLineEnd").disabled = newLine.length < 2; draw(); return; }
           if (auxSt || auxPickAng) { auxSt = null; auxPickAng = false; if (eTool === "aux") setStatus(auxNote()); draw(); return; }
           if (dimSt) { dimSt = null; hover = null; setStatus(dimNote()); draw(); return; }
           if (!ops.length) return;
-          ops.pop(); rebuild(); saveOps(); afterEdit(); setStatus(`ひとつ戻しました(のこり ${ops.length})。`);
+          ops.pop(); rebuild(); saveOps(); afterEdit(); setStatus(`ひとつ戻しました(のこり ${ops.length})。`); autoSaveSoon();
         });
         function saveOps() { if (fileKey) store("nb.ops:" + fileKey, JSON.stringify(ops)); }
         function loadOps() { ops = []; const s = fileKey && load("nb.ops:" + fileKey); if (s) try { ops = JSON.parse(s) || []; } catch (e) { ops = []; } }
@@ -2473,27 +2553,32 @@ canvas.xs-3d { background: #0b0c0e !important; }
         function toDxf(withAux) {
           const L = ["999", "IPPATSU_AXIS=" + ((zunouInfo && zunouInfo.origin) || geo ? "northEast" : $("axis").value)];   // 🌐 2 点で公共座標にした図面も northEast   // ほかのアプリが座標の向きを合わせるための印
           const g = (c, v) => { L.push(String(c), typeof v === "number" ? (Number.isInteger(v) && c >= 60 && c < 80 ? String(v) : v.toFixed(6)) : String(v)); };
+          const gc = (e) => { if (e && e.color && TL.aciNear) g(62, TL.aciNear(e.color)); };   // v2.36.0 図形の色(ACI)
           g(0, "SECTION"); g(2, "HEADER"); g(9, "$ACADVER"); g(1, "AC1009"); g(9, "$DWGCODEPAGE"); g(3, "ANSI_932"); g(9, "$INSUNITS"); g(70, 4); g(0, "ENDSEC");
           g(0, "SECTION"); g(2, "ENTITIES");
-          const auxOut = withAux || $("eAuxDxf").checked;   // 上書き保存はいつも補助線も入れる(ほかのアプリで点線で見える)
+          const auxOut = withAux || $("eAuxDxf").checked;
+          // v2.36.0 現場の点(くるくる・かましの点の名前と ×)は画層「現場の点」に書く。保存のたびに今の現場の点で作り直し、図面にあった前の「現場の点」は入れない
+          //   (保存をくり返しても増えない・点を消した／名前を変えたら図面の文字もそれに合わせる)
+          const siteOut = $("cDxf").checked && cPts.some((p) => p.site);   // 上書き保存はいつも補助線も入れる(ほかのアプリで点線で見える)
           const vb = view ? { x0: view.minx - (view.maxx - view.minx) * 0.1 - 1000, y0: view.miny - (view.maxy - view.miny) * 0.1 - 1000, x1: view.maxx + (view.maxx - view.minx) * 0.1 + 1000, y1: view.maxy + (view.maxy - view.miny) * 0.1 + 1000 } : null;
           for (const e of lines) {
+            if (siteOut && e.layer === "現場の点") continue;
             if (e.aux && !auxOut) continue;
             if (e.aux && !e.arc) { // 補助線は図面の広さ(+1 割)で切って LINE に
               const c = vb && clipSeg(e.draw[0], e.draw[1], vb.x0, vb.y0, vb.x1, vb.y1);
-              if (c) { g(0, "LINE"); g(8, e.layer || "補助線"); g(10, c[0][0]); g(20, c[0][1]); g(11, c[1][0]); g(21, c[1][1]); }
+              if (c) { g(0, "LINE"); g(8, e.layer || "補助線"); gc(e); g(10, c[0][0]); g(20, c[0][1]); g(11, c[1][0]); g(21, c[1][1]); }
               continue;
             }
             const lay = e.layer || "0";
             if (e.arc) {
               const a = e.arc;
-              if (e.closed) { g(0, "CIRCLE"); g(8, lay); g(10, a.center[0]); g(20, a.center[1]); g(40, a.radius); }
-              else { g(0, "ARC"); g(8, lay); g(10, a.center[0]); g(20, a.center[1]); g(40, a.radius); g(50, a.startAngle); g(51, a.endAngle); }
+              if (e.closed) { g(0, "CIRCLE"); g(8, lay); gc(e); g(10, a.center[0]); g(20, a.center[1]); g(40, a.radius); }
+              else { g(0, "ARC"); g(8, lay); gc(e); g(10, a.center[0]); g(20, a.center[1]); g(40, a.radius); g(50, a.startAngle); g(51, a.endAngle); }
               continue;
             }
             const P = e.points;
-            if (P.length === 2 && !e.closed && !e.bulges) { g(0, "LINE"); g(8, lay); g(10, P[0][0]); g(20, P[0][1]); g(11, P[1][0]); g(21, P[1][1]); continue; }
-            g(0, "POLYLINE"); g(8, lay); g(66, 1); g(70, e.closed ? 1 : 0);
+            if (P.length === 2 && !e.closed && !e.bulges) { g(0, "LINE"); g(8, lay); gc(e); g(10, P[0][0]); g(20, P[0][1]); g(11, P[1][0]); g(21, P[1][1]); continue; }
+            g(0, "POLYLINE"); g(8, lay); gc(e); g(66, 1); g(70, e.closed ? 1 : 0);
             P.forEach((p, i) => { g(0, "VERTEX"); g(8, lay); g(10, p[0]); g(20, p[1]); if (e.bulges && e.bulges[i]) g(42, e.bulges[i]); });
             g(0, "SEQEND");
           }
@@ -2501,25 +2586,27 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const lay = m.layer || "記号";
             if (m.kind === 101) { // 線の端の矢印
               const L = m.size > 0 ? m.size : 200, b0 = m.ang || 0;
-              for (const da of [0.3, -0.3]) { g(0, "LINE"); g(8, lay); g(10, m.x); g(20, m.y); g(11, m.x + L * Math.cos(b0 + da)); g(21, m.y + L * Math.sin(b0 + da)); }
+              for (const da of [0.3, -0.3]) { g(0, "LINE"); g(8, lay); gc(m); g(10, m.x); g(20, m.y); g(11, m.x + L * Math.cos(b0 + da)); g(21, m.y + L * Math.sin(b0 + da)); }
               continue;
             }
-            if (m.kind > 100) { g(0, "CIRCLE"); g(8, lay); g(10, m.x); g(20, m.y); g(40, (m.size > 0 ? m.size : 100) / 2); continue; } // 線の端の黒丸など
-            g(0, "POINT"); g(8, lay); g(10, m.x); g(20, m.y);
+            if (m.kind > 100) { g(0, "CIRCLE"); g(8, lay); gc(m); g(10, m.x); g(20, m.y); g(40, (m.size > 0 ? m.size : 100) / 2); continue; } // 線の端の黒丸など
+            g(0, "POINT"); g(8, lay); gc(m); g(10, m.x); g(20, m.y);
             const s = m.size > 0 ? m.size : 1000, a0 = m.ang || 0;
             const strokes = m.kind === 9 ? [[s, a0 + Math.PI / 4], [s, a0 - Math.PI / 4]] : m.kind === 8 ? [[s, a0], [s, a0 + Math.PI / 2]] : [[s / 2, a0], [s / 2, a0 + Math.PI / 2]];
-            for (const [ln, th] of strokes) { const dx = (ln / 2) * Math.cos(th), dy = (ln / 2) * Math.sin(th); g(0, "LINE"); g(8, lay); g(10, m.x - dx); g(20, m.y - dy); g(11, m.x + dx); g(21, m.y + dy); }
+            for (const [ln, th] of strokes) { const dx = (ln / 2) * Math.cos(th), dy = (ln / 2) * Math.sin(th); g(0, "LINE"); g(8, lay); gc(m); g(10, m.x - dx); g(20, m.y - dy); g(11, m.x + dx); g(21, m.y + dy); }
           }
           if ($("cDxf").checked && cPts.length) {   // 座標の一覧の点(読んだ点・タップした点)を POINT と点名の文字で
             const th = view ? Math.max(Math.min(view.maxx - view.minx, view.maxy - view.miny) / 200, 50) : 300;
             for (const p of cPts) {
-              g(0, "POINT"); g(8, "座標点"); g(10, p.x); g(20, p.y); g(30, (p.h || 0) * 1000);
-              for (const a of [Math.PI / 4, -Math.PI / 4]) { const dx = th * 0.5 * Math.cos(a), dy = th * 0.5 * Math.sin(a); g(0, "LINE"); g(8, "座標点"); g(10, p.x - dx); g(20, p.y - dy); g(11, p.x + dx); g(21, p.y + dy); }   // v2.32.0 × も
-              g(0, "TEXT"); g(8, "座標点"); g(10, p.x + th * 0.4); g(20, p.y + th * 0.4); g(40, th); g(1, cName(p));
+              const ly = p.site ? "現場の点" : "座標点";
+              g(0, "POINT"); g(8, ly); g(10, p.x); g(20, p.y); g(30, (p.h || 0) * 1000);
+              for (const a of [Math.PI / 4, -Math.PI / 4]) { const dx = th * 0.5 * Math.cos(a), dy = th * 0.5 * Math.sin(a); g(0, "LINE"); g(8, ly); g(10, p.x - dx); g(20, p.y - dy); g(11, p.x + dx); g(21, p.y + dy); }   // v2.32.0 × も
+              g(0, "TEXT"); g(8, ly); g(10, p.x + th * 0.4); g(20, p.y + th * 0.4); g(40, th); g(1, cName(p));
             }
           }
           for (const t of texts) {
-            g(0, "TEXT"); g(8, t.layer || "0"); g(10, t.x); g(20, t.y); g(40, Math.max(t.height || 300, 1e-6)); g(1, t.text.replace(/[\r\n]+/g, " ")); if (t.ang) g(50, t.ang);
+            if (siteOut && t.layer === "現場の点") continue;
+            g(0, "TEXT"); g(8, t.layer || "0"); gc(t); g(10, t.x); g(20, t.y); g(40, Math.max(t.height || 300, 1e-6)); g(1, t.text.replace(/[\r\n]+/g, " ")); if (t.ang) g(50, t.ang);
             if (t.al) { g(72, t.al); g(11, t.x); g(21, t.y); }
           }
           g(0, "ENDSEC"); g(0, "EOF");
@@ -3038,6 +3125,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
             afterEdit();
             setMode(mode);
             setStatus(`✓ ${f.name} を開きました(線 ${lines.length}・文字 ${texts.length})。` + NOTE[mode]);
+            if (load("nb.sitePts") !== "0") siteShow(true);   // v2.36.0 現場の点(点名)をいつも出す
+            if (ops.length) autoSaveSoon();   // v2.36.0 前に直して保存していなかった物(端末にだけ残っていた文字など)も、現場の図面に入れて残す
           } catch (e) {
             setStatus("⚠ 図面を読めません: " + e.message, true);
           }

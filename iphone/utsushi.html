@@ -252,7 +252,7 @@
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
     <script src="vendor/ipx/common_abc51c9d78.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
-    <script>window.IPPATSU_OPENING = { name: "こっそり写し太郎", ver: "v0.5.2", girl: "vendor/opening/utsushi_opening_0c78d780.jpg", nologo: true, key: "ipx.op.utsushi" };
+    <script>window.IPPATSU_OPENING = { name: "こっそり写し太郎", ver: "v0.6.0", girl: "vendor/opening/utsushi_opening_0c78d780.jpg", nologo: true, key: "ipx.op.utsushi" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -513,7 +513,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>こっそり写し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.5.2</small></h1>
+      <h1>こっそり写し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.6.0</small></h1>
     </header>
 
     <!-- ホーム -->
@@ -546,6 +546,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         <label class="f" for="sText">黒板の文字（1行目が写真の名前になります）</label>
         <textarea id="sText" placeholder="例&#10;材料検収&#10;　流れ流末飲口桝&#10;　510×155×300"></textarea>
         <canvas class="bbprev" id="sPrev"></canvas>
+        <div class="row" style="margin-top:6px;align-items:center"><span class="note" style="margin:0">黒板の形</span><div class="chips" id="sShape"></div></div>
         <div class="row" style="margin-top:6px;align-items:center"><span class="note" style="margin:0">透明度</span><div class="chips" id="sAlpha"></div></div>
         <div class="row" style="margin-top:10px">
           <button type="button" class="btn grow" id="sFromBoard">🧾 ひな形から</button>
@@ -1054,7 +1055,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           $("sPath").querySelector("span").textContent = !TREE_K.has(shot.kubun) ? "（この区分は工種ツリーを使いません）" : pathText(shot.node) || "工種を選んでください";
           if (document.activeElement !== $("sSpot")) $("sSpot").value = shot.spot || "";
           if (document.activeElement !== $("sText")) $("sText").value = shot.text || "";
-          drawSpots(); drawShootAlpha(); drawPrev();
+          drawSpots(); drawShootAlpha(); drawShootShape(); drawPrev();
           const w = [];
           if (!shot.spot) w.push("測点が空です（電子納品では撮影箇所が要ります）。");
           if (!shot.node && TREE_K.has(shot.kubun)) w.push("工種がまだ選ばれていません。");
@@ -1098,6 +1099,9 @@ canvas.xs-3d { background: #0b0c0e !important; }
         });
         function drawShootAlpha() { const bx = $("sAlpha"); if (bx.children.length) { for (const c of bx.children) c.setAttribute("aria-pressed", String(bbAlpha() === Number(c.dataset.a))); return; } bx.innerHTML = ALPHAS.map((a) => `<button type="button" class="chip" data-a="${a}" aria-pressed="${bbAlpha() === a}">${a >= 1 ? "不透明" : Math.round(a * 100) + "%"}</button>`).join(""); }
         $("sAlpha").addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (!b) return; CFG.alpha = Number(b.dataset.a); saveCfg(); drawShootAlpha(); drawPrev(); });
+        // v0.6.0(2026-12-08 ゆきちゃん「電子黒板の横長・縦長を、黒板の内容を直す画面で選べるように」):⚙ 設定の「黒板の形」と同じ CFG.shape。押すと見本・カメラの黒板・保存する写真がその形になる(端末に覚える)
+        function drawShootShape() { const bx = $("sShape"), cur = CFG.shape === "tate" ? "tate" : "yoko"; bx.innerHTML = [["yoko", "▭ 横長"], ["tate", "▯ 縦長"]].map(([v, l]) => `<button type="button" class="chip" data-shape="${v}" aria-pressed="${cur === v}">${l}</button>`).join(""); }
+        $("sShape").addEventListener("click", (e) => { const b = e.target.closest("[data-shape]"); if (!b) return; CFG.shape = b.dataset.shape; saveCfg(); drawShootShape(); drawPrev(); try { drawSet(); } catch (er) { /* 設定の画面がまだ */ } });
         function drawPrev() { const c = $("sPrev"), info = boardInfo(shot); const k = CFG.shape === "tate" ? 1.3 : 0.78, w = CFG.shape === "tate" ? 250 : 360, h = Math.round(w * k); c.style.maxWidth = w + "px"; c.width = w * 2; c.height = h * 2; const g = c.getContext("2d"); g.scale(2, 2); if (bbAlpha() < 1) { for (let yy = 0; yy < h; yy += 12) for (let xx = 0; xx < w; xx += 12) { g.fillStyle = ((xx + yy) / 12) % 2 ? "#c9ced6" : "#eef0f3"; g.fillRect(xx, yy, 12, 12); } } drawBoard(g, 0, 0, w, h, info); }
         function pickNode(sel, done, allowAll) {
           const rows = tree.map((n) => `<li class="tn${n.id === sel ? " sel" : ""}" style="padding-left:${(n.lv - 1) * 16}px" data-id="${n.id}"><span class="lvbar" style="background:${LVCOL[n.lv]}"></span><button type="button" class="nm">${esc(n.name)}<small>${LV[n.lv]}</small></button></li>`).join("");

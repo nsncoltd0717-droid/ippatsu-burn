@@ -884,7 +884,7 @@
     <script>window.IPPATSU_APP = "kurukuru";</script>
     <script src="vendor/ipx/common_fdd368acbd.js"></script>
     <script src="vendor/ipx/xs_cb07c1052b.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.40.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.41.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1146,7 +1146,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.40.0</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.41.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -1923,7 +1923,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         help.addEventListener("click", (e) => { if (e.target === help) close(); });
       })();
     </script>
-    <script src="vendor/ipx/dxfraw_86c983af51.js"></script>
+    <script src="vendor/ipx/dxfraw_87e8b08b3b.js"></script>
     <script src="vendor/ipx/zunou_app_f02a2d3a5f.js"></script>
     <script>
       (() => {
@@ -2104,10 +2104,11 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const [x0, y1] = toDrawing(-2, -2), [x1, y0] = toDrawing(w + 2, h + 2);
           const tiny = 0.75 / a; // 0.75 px より小さい線は点にする
           ctxB.beginPath();
-          const dots = [], auxL = [];   // auxL: 脳みそバーンの補助線(画層「補助線」)は点線で別に描く(2026-11-17)
+          const dots = [], auxL = [], colL = [];   // auxL: 脳みそバーンの補助線(画層「補助線」)は点線で別に描く(2026-11-17)。colL: v2.36.0 色のある線
           query(x0, y0, x1, y1, (i) => {
             const bb = idx.bb;
             if (lines[i].layer === "補助線") { auxL.push(i); return; }
+            if (lines[i].color) { colL.push(i); return; }
             if (bb[i * 4 + 2] - bb[i * 4] < tiny && bb[i * 4 + 3] - bb[i * 4 + 1] < tiny) { dots.push(i); return; }
             if (arcPath(ctxB, lines[i], a, tx, ty, vx, vy)) return;   // v2.26.0 円弧は円弧で
             const pts = lines[i].draw;
@@ -2123,6 +2124,15 @@ canvas.xs-3d { background: #0b0c0e !important; }
           ctxB.strokeStyle = css.getPropertyValue("--grid").trim() || "#99a3b0";
           ctxB.lineWidth = 1;
           ctxB.stroke();
+          const bgDark = (() => { const m = /#([0-9a-f]{6})/i.exec(css.getPropertyValue("--bg") || ""); if (!m) return matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; const v = parseInt(m[1], 16); return (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) / 255 < 0.5; })();
+          if (colL.length) {   // v2.36.0 色のある線は色ごとにまとめて
+            const by = new Map(); for (const i of colL) { const c = TL.dispColor(lines[i].color, bgDark); if (!by.has(c)) by.set(c, []); by.get(c).push(i); }
+            for (const [c, arr] of by) {
+              ctxB.beginPath();
+              for (const i of arr) { if (arcPath(ctxB, lines[i], a, tx, ty, vx, vy)) continue; const pts = lines[i].draw; ctxB.moveTo((pts[0][0] - vx) * a + tx, -(pts[0][1] - vy) * a + ty); for (let k = 1; k < pts.length; k++) ctxB.lineTo((pts[k][0] - vx) * a + tx, -(pts[k][1] - vy) * a + ty); if (lines[i].closed) ctxB.closePath(); }
+              ctxB.strokeStyle = c; ctxB.lineWidth = 1.3; ctxB.stroke();
+            }
+          }
           if (auxL.length) {
             ctxB.save(); ctxB.beginPath();
             for (const i of auxL) { if (arcPath(ctxB, lines[i], a, tx, ty, vx, vy)) continue; const pts = lines[i].draw; ctxB.moveTo((pts[0][0] - vx) * a + tx, -(pts[0][1] - vy) * a + ty); for (let k = 1; k < pts.length; k++) ctxB.lineTo((pts[k][0] - vx) * a + tx, -(pts[k][1] - vy) * a + ty); if (lines[i].closed) ctxB.closePath(); }
@@ -2164,7 +2174,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
             const hs = texts.map((t) => t.height).filter((v) => v > 0).sort((p, q) => p - q);
             const hDef = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
             const span = Math.max(view.maxx - view.minx, view.maxy - view.miny);
-            ctxB.fillStyle = css.getPropertyValue("--sub").trim() || "#5b6676";
+            const subC = css.getPropertyValue("--sub").trim() || "#5b6676";
+            ctxB.fillStyle = subC;
             ctxB.textBaseline = "alphabetic";
             let n = 0, font = "";
             if (!idx.sortedTexts || idx.texts !== texts) { idx.texts = texts; idx.sortedTexts = texts.slice().sort((p, q) => (p.height || 0) - (q.height || 0)); }
@@ -2177,6 +2188,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               const f = `${fh}px -apple-system, "Hiragino Sans", sans-serif`;
               if (f !== font) { ctxB.font = f; font = f; }
               ctxB.textAlign = t.mirrored ? "right" : "left";
+              ctxB.fillStyle = t.color ? TL.dispColor(t.color, bgDark) : subC;   // v2.36.0
               ctxB.fillText(t.text, sx, sy);
             }
           }
