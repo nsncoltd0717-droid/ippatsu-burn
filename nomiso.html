@@ -498,7 +498,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.18.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.19.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -1302,8 +1302,10 @@ canvas.xs-3d { background: #0b0c0e !important; }
           if (cvBase.width !== Math.round(w * dpr) || cvBase.height !== Math.round(h * dpr)) { cvBase.width = Math.round(w * dpr); cvBase.height = Math.round(h * dpr); }
           cvBase.style.transform = "";
           const css = getComputedStyle(document.documentElement);
+          // v2.37.0 Windows 版(図脳風)の白い図面:window.NB_CANVAS で図面の地・線・文字の色を決める(無ければ今までどおりテーマの色)
+          const gv = (n) => { const o = window.NB_CANVAS; return (o && o[n]) || css.getPropertyValue(n); };
           ctxB.setTransform(1, 0, 0, 1, 0, 0);
-          ctxB.fillStyle = css.getPropertyValue("--bg").trim() || "#f4f5f7";
+          ctxB.fillStyle = gv("--bg").trim() || "#f4f5f7";
           ctxB.fillRect(0, 0, cvBase.width, cvBase.height);
           drawn = { zk, panX, panY, w, h };
           if (!view) return;
@@ -1313,8 +1315,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
           ctxB.setTransform(dpr, 0, 0, dpr, 0, 0);
           const [x0, y1] = toDrawing(-2, -2), [x1, y0] = toDrawing(w + 2, h + 2);
           const tiny = 0.75 / a, small = 3 / a;
-          const ink = css.getPropertyValue("--grid").trim() || "#99a3b0";
-          const addC = css.getPropertyValue("--ok").trim() || "#157347";
+          const ink = gv("--grid").trim() || "#99a3b0";
+          const addC = gv("--ok").trim() || "#157347";
           ctxB.strokeStyle = ink; ctxB.lineWidth = 1;
           ctxB.beginPath();
           const dots = [], added = [], auxs = [], colL = [];   // v2.36.0 colL: 色のある線
@@ -1342,7 +1344,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           });
           ctxB.stroke();
           if (added.length) { ctxB.beginPath(); for (const i of added) pathOf(vis[i], a, tx, ty, vx, vy); ctxB.strokeStyle = addC; ctxB.lineWidth = 1.6; ctxB.stroke(); }
-          const bgDark = (() => { const m = /#([0-9a-f]{6})/i.exec(css.getPropertyValue("--bg") || ""); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) / 255 < 0.5; })();
+          const bgDark = (() => { const m = /#([0-9a-f]{6})/i.exec(gv("--bg") || ""); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) / 255 < 0.5; })();
           const dispC = (c) => (TL.dispColor ? TL.dispColor(c, bgDark) : c);
           if (colL.length) {   // v2.36.0 色のある線は色ごとに
             const by = new Map(); for (const i of colL) { const c = dispC(vis[i].color); if (!by.has(c)) by.set(c, []); by.get(c).push(i); }
@@ -1361,7 +1363,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           }
           if (dots.length) { ctxB.fillStyle = ink; for (const i of dots) { const bb = idx.bb; ctxB.fillRect((bb[i * 4] - vx) * a + tx - 0.5, -(bb[i * 4 + 1] - vy) * a + ty - 0.5, 1, 1); } }
           for (const pass of [0, 1]) if (zMarks.length) {
-            ctxB.strokeStyle = pass ? addC : css.getPropertyValue("--ink").trim() || "#1c2330";
+            ctxB.strokeStyle = pass ? addC : gv("--ink").trim() || "#1c2330";
             ctxB.fillStyle = ctxB.strokeStyle; ctxB.lineWidth = pass ? 1.6 : 1.2; ctxB.beginPath();
             const dotsM = [];
             for (const m of zMarks) {
@@ -1404,7 +1406,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               const hs = texts.map((t) => t.height).filter((v) => v > 0).sort((p, q) => p - q);
               idx.hDef = hs.length ? hs[Math.floor(hs.length / 2)] : Math.max(view.maxx - view.minx, view.maxy - view.miny) / 200;
             }
-            const sub = css.getPropertyValue("--sub").trim() || "#5b6676";
+            const sub = gv("--sub").trim() || "#5b6676";
             ctxB.textBaseline = "alphabetic";
             let n = 0, font = "";
             for (const t of idx.sorted) {
@@ -3138,9 +3140,241 @@ canvas.xs-3d { background: #0b0c0e !important; }
         }
         window.addEventListener("resize", draw);
         try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { baseStamp = ""; draw(); }); } catch (e) { /* */ }
+        // v2.37.0 Windows 版(図脳風の画面、desk.js)から使う口
+        window.IPPATSU_NOMISO_UI = { toDrawing: (sx, sy) => toDrawing(sx, sy), axis: () => axis(), unit: () => unitName(), setMode: (m) => setMode(m), hasView: () => !!view,
+          fit: () => { resetZoom(); draw(); }, zoom: (f) => { const c = center(); zoomAt(c[0], c[1], f); draw(); }, redraw: () => { baseStamp = ""; draw(); }, mode: () => mode };
         const m0 = load("nb.mode"); setMode(["view", "measure", "coord", "edit"].includes(m0) ? m0 : "view");
         refresh();
         setStatus("右上の「📂 ひらく」で図面を選んでください(図脳RAPID の .zrd・.zsdx・.zsdxz か DXF)。");
+      })();
+    </script>
+    <script>
+      // v2.37.0(2026-12-09 ゆきちゃん「脳みそバーンの Windows 版のインターフェイスを図脳RAPID に似せて。機能もできるだけ。モバイル版はそのまま。ファイルは双方で使えるように」)
+      // Windows 版(一発バーン forWindows = Electron、app: で開く)では、図脳RAPID と同じ並びの画面にする:
+      //   上:メニューバー・ツールバー・図面のタブ/左:道具の縦並び/まん中:図面ウィンドウ(白地)/右:図形プロパティ(今の脳みその下の画面)/
+      //   下:マルチパレット(タブで切替)・コマンドバー・メッセージバー・座標。キーボード(Ctrl+S・Ctrl+Z・F2〜F9・Delete・Esc)と右クリックのメニューも。
+      // 中の働きは今の脳みそバーンのボタンを押すだけ(図面・DXF・現場のデータは携帯版と同じ。携帯版の画面は変えない)。図脳の製品のアイコン・絵は使わない。
+      (() => {
+        const UA = navigator.userAgent || "", q = location.search || "";
+        let pref = null; try { pref = localStorage.getItem("nb.desk"); } catch (e) { /* */ }
+        const auto = location.protocol === "app:" || /\bElectron\//.test(UA);
+        const ON = /[?&]desk=1\b/.test(q) || pref === "1" || (pref !== "0" && auto);
+        window.NB_DESK = ON;
+        const $ = (id) => document.getElementById(id);
+        const store = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* */ } };
+        // 携帯・タブレットの画面のときは、表示メニューへの入口だけ(⚙ の下)に置く:パソコンでも図脳風にしたいとき用
+        if (!ON) {
+          if (!auto && matchMedia && matchMedia("(pointer: fine)").matches && innerWidth >= 1100) {
+            const b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.textContent = "🖥 図脳風の画面にする"; b.style.cssText = "margin:10px 0;width:100%";
+            b.onclick = () => { store("nb.desk", "1"); location.reload(); };
+            const sh = document.querySelector(".sheet"); if (sh) sh.appendChild(b);
+          }
+          return;
+        }
+        const UI = () => window.IPPATSU_NOMISO_UI || {};
+        // ---------------------------------------------------------------- 見た目
+        const css = `
+          body.nb-desk{display:grid!important;grid-template-columns:var(--dkL,92px) minmax(0,1fr) var(--dkR,340px);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;height:100vh;height:100dvh;overflow:hidden;margin:0;background:#d9dde3}
+          body.nb-desk>*{grid-column:1/-1}
+          body.nb-desk>#dkMenu{grid-row:1}body.nb-desk>#dkTool{grid-row:2}body.nb-desk>header{grid-row:3}body.nb-desk>#ipxChips{grid-row:4}
+          body.nb-desk>#dkLeft{grid-row:5;grid-column:1}body.nb-desk>main{grid-row:5;grid-column:2;position:relative;min-height:0;height:auto!important;margin:0!important;border:1px solid #9aa3ad}
+          body.nb-desk>.sheet{grid-row:5;grid-column:3;position:static!important;max-height:none!important;height:auto!important;min-height:0;overflow:auto;border-radius:0!important;margin:0!important;transform:none!important;box-shadow:none!important}
+          body.nb-desk>#dkMulti{grid-row:6}body.nb-desk>#dkStatus{grid-row:7}
+          body.nb-desk>header{padding:2px 8px!important;min-height:0!important}body.nb-desk>header h1{font-size:13px!important}
+          body.nb-desk .zoombar{display:none!important}body.nb-desk .tglbar{top:6px!important}
+          body.nb-desk #modes{display:none!important}
+          .dk-bar{display:flex;align-items:center;gap:1px;background:#f0f0f0;color:#111;font:12.5px "Yu Gothic UI","Meiryo UI",system-ui,sans-serif;border-bottom:1px solid #c5c9cf;padding:1px 4px;user-select:none;-webkit-user-select:none}
+          #dkMenu .dk-m{position:relative}#dkMenu .dk-m>span{display:inline-block;padding:3px 9px;border-radius:3px;cursor:default}
+          #dkMenu .dk-m>span:hover,#dkMenu .dk-m.open>span{background:#cce4f7}
+          .dk-drop{position:absolute;left:0;top:100%;z-index:3000;min-width:230px;background:#f9f9f9;border:1px solid #a0a0a0;box-shadow:2px 3px 8px rgba(0,0,0,.25);padding:3px 0;display:none}
+          #dkMenu .dk-m.open .dk-drop{display:block}
+          .dk-drop div{display:flex;justify-content:space-between;gap:24px;padding:4px 22px 4px 26px;white-space:nowrap;cursor:default}
+          .dk-drop div:hover{background:#cce4f7}.dk-drop div.off{color:#9a9a9a}.dk-drop div.off:hover{background:#eee}
+          .dk-drop div small{color:#666}.dk-drop hr{border:0;border-top:1px solid #d6d6d6;margin:3px 2px}
+          #dkTool button,#dkMulti .dk-row button{display:inline-flex;align-items:center;gap:3px;height:28px;min-width:28px;padding:0 6px;margin:0;border:1px solid transparent;border-radius:3px;background:transparent;color:#111;font:12px "Yu Gothic UI","Meiryo UI",system-ui,sans-serif;cursor:default;width:auto!important;min-height:0!important;box-shadow:none!important}
+          #dkTool button:hover,#dkMulti .dk-row button:hover,#dkLeft button:hover{background:#e5f1fb;border-color:#7eb4ea}
+          #dkTool button[disabled]{opacity:.4}
+          #dkTool .sep{width:1px;height:22px;background:#c5c9cf;margin:0 4px}
+          #dkLeft{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:2px;padding:3px;background:#f0f0f0;border-right:1px solid #c5c9cf;overflow:auto}
+          #dkLeft button{height:40px;padding:0;margin:0;border:1px solid transparent;border-radius:3px;background:transparent;color:#111;font:11px "Yu Gothic UI","Meiryo UI",system-ui,sans-serif;line-height:1.1;cursor:default;width:auto!important;min-height:0!important;box-shadow:none!important}
+          #dkLeft button b{display:block;font-size:16px;font-weight:400}
+          #dkLeft button.on,#dkMulti .dk-row button.on{background:#cce4f7;border-color:#3d8ee0}
+          #dkLeft .ttl{grid-column:1/-1;font:11px system-ui,sans-serif;color:#555;padding:4px 2px 1px;border-top:1px solid #d6d6d6}
+          #dkMulti{display:block;background:#f0f0f0;color:#111;border-top:1px solid #c5c9cf;padding:2px 4px 0}
+          #dkMulti .dk-cap{font:11px system-ui,sans-serif;color:#444;padding:1px 2px}
+          #dkMulti .dk-row{display:flex;flex-wrap:wrap;gap:1px;min-height:30px;padding:1px 0}
+          #dkMulti .dk-tabs{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid #c5c9cf;margin-top:2px}
+          #dkMulti .dk-tabs span{padding:3px 9px;font:12px "Yu Gothic UI","Meiryo UI",system-ui,sans-serif;border-right:1px solid #d0d0d0;cursor:default}
+          #dkMulti .dk-tabs span.on{background:#fff;border-bottom:2px solid #3d8ee0;font-weight:700}
+          #dkStatus{display:grid;grid-template-columns:180px minmax(0,1fr) 260px 64px;gap:4px;background:#e9ebee;color:#111;font:12px "Yu Gothic UI","Meiryo UI",system-ui,sans-serif;border-top:1px solid #c5c9cf;padding:2px 4px}
+          #dkStatus>div{background:#fff;border:1px solid #c5c9cf;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}
+          #dkStatus #dkXY{font-variant-numeric:tabular-nums;text-align:right}
+          .dk-ctx{position:fixed;z-index:3001;min-width:200px}
+          .dk-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:3002;background:#333;color:#fff;padding:8px 14px;border-radius:6px;font:13px system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}
+          .dk-toast.on{opacity:.95}
+          @media (max-width:1100px){body.nb-desk{--dkR:300px}}
+        `;
+        const st = document.createElement("style"); st.id = "dkCss"; st.textContent = css; document.head.appendChild(st);
+        document.body.classList.add("nb-desk");
+        // 図面の地(白 = 図脳と同じ/黒)
+        const WHITE = { "--bg": "#ffffff", "--grid": "#1d2530", "--ink": "#000000", "--sub": "#0d3a8c", "--ok": "#c2185b" };
+        const setWhite = (on) => { window.NB_CANVAS = on ? WHITE : null; store("nb.deskWhite", on ? "1" : "0"); const u = UI(); if (u.redraw) u.redraw(); };
+        let white = true; try { white = localStorage.getItem("nb.deskWhite") !== "0"; } catch (e) { /* */ }
+        window.NB_CANVAS = white ? WHITE : null;
+        // ---------------------------------------------------------------- 働き(今のボタンを押す)
+        let toastT = 0;
+        const toast = (t) => { let d = $("dkToast"); if (!d) { d = document.createElement("div"); d.id = "dkToast"; d.className = "dk-toast"; document.body.appendChild(d); } d.textContent = t; d.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => d.classList.remove("on"), 2200); };
+        const press = (sel) => { const b = typeof sel === "string" ? document.querySelector(sel) : sel; if (!b) return false; if (b.disabled) { toast("いまは使えません(図面を開く・図形をえらぶ などが先です)"); return false; } b.click(); return true; };
+        const mode = (m) => press(`#modes [data-mode="${m}"]`);
+        const tool = (t) => { mode("edit"); return press(`#eTool [data-t="${t}"]`); };
+        const aux = (k) => { tool("aux"); press(`#eAuxKind [data-a="${k}"]`); };
+        const dim = (k) => { tool("dim"); press(`#eDimKind [data-k="${k}"]`); };
+        const meas = (k) => { mode("measure"); press(`#mSub [data-m="${k}"]`); };
+        const soon = (n) => () => toast(`「${n}」は準備中です(これから足していきます)`);
+        const openDetails = (txt) => { mode("view"); const d = [...document.querySelectorAll(".sheet details")].find((x) => (x.querySelector("summary") || {}).textContent && x.querySelector("summary").textContent.includes(txt)); if (d) { d.open = true; d.scrollIntoView({ block: "nearest" }); } else toast(`「${txt}」が見つかりません`); };
+        const focusId = (id, m) => { if (m) mode(m); const e = $(id); if (e) { e.scrollIntoView({ block: "center" }); try { e.focus(); } catch (x) { /* */ } } };
+        const A = {
+          open: () => { const f = $("file"); if (f) f.click(); },
+          save: () => { mode("edit"); press("#eOver"); },
+          dxf: () => { mode("edit"); press("#eDxf"); },
+          docs: () => { const b = document.querySelector('#ipxDocs [data-act="list"]'); if (b) b.click(); else toast("図面が 1 枚だけのときは一覧はありません"); },
+          site: () => { if (window.Genba && Genba.pick) Genba.pick(); },
+          home: () => { const a = document.querySelector('header a[href*="index"], a.ipx-home, .ipx-home'); if (a) a.click(); else location.href = "index.html"; },
+          undo: () => press("#tUndo"), reset: () => { mode("edit"); press("#eReset"); },
+          del: () => { mode("edit"); press("#eDel"); }, color: () => { mode("edit"); press("#eColorSel"); },
+          fit: () => { const u = UI(); if (u.fit) u.fit(); }, zin: () => { const u = UI(); if (u.zoom) u.zoom(2); }, zout: () => { const u = UI(); if (u.zoom) u.zoom(0.5); },
+          redraw: () => { const u = UI(); if (u.redraw) u.redraw(); }, texts: () => press("#tTexts"),
+          xs: () => { const b = document.querySelector(".ipx-xsbtn"); if (b) b.click(); else toast("3D の部品が見つかりません"); },
+          help: () => press("#helpBtn"),
+          esc: () => { for (const id of ["eLineCancel", "eAuxCancel", "eDimCancel", "eMvCancel"]) { const b = $(id); if (b && !b.disabled && b.offsetParent) { b.click(); return; } } if (UI().mode && UI().mode() === "edit") tool("sel"); },
+        };
+        // ---------------------------------------------------------------- メニュー(図脳RAPID と同じ名前の並び)。[名前, 働き, キー] / "-" は区切り / 働きが null は準備中
+        const M = [
+          ["ファイル(F)", [["開く…", A.open, "Ctrl+O"], ["図面の一覧(開いている図面)", A.docs], ["現場を選ぶ", A.site], "-", ["上書き保存(現場の図面)", A.save, "Ctrl+S"], ["DXF で書き出す", A.dxf], ["座標を CSV で書き出す", () => { mode("coord"); press("#cCsv"); }], ["座標を SIMA で書き出す", () => { mode("coord"); press("#cSima"); }], "-", ["印刷", null], ["PDF で保存", null], "-", ["一発バーンのメニューへ戻る", A.home]]],
+          ["編集(E)", [["元に戻す", A.undo, "Ctrl+Z"], ["直したことを全部もとに戻す", A.reset], "-", ["えらぶ", () => tool("sel"), "S"], ["消す(えらんだ図形)", A.del, "Delete"], ["消しゴム(タップで消す)", () => tool("erase")], ["図形移動・複写", () => tool("mv"), "M"], ["端点を動かす", () => tool("vtx")], ["線を切る", () => tool("cut")], ["文字を直す", () => tool("etext")], ["えらんだ図形の色を変える", A.color], "-", ["回転", null], ["鏡写し(ミラー)", null], ["オフセット", null], ["トリム・延長", null], ["グループ化", null]]],
+          ["表示(V)", [["全体表示", A.fit, "F2"], ["拡大", A.zin, "F3"], ["縮小", A.zout, "F4"], ["再表示", A.redraw, "F5"], "-", ["図面の文字を出す・消す", A.texts], ["画層(レイヤ)を出す・消す", () => openDetails("画層")], ["3D(断面・LandXML)", A.xs], "-", ["図面の地を白にする", () => setWhite(true)], ["図面の地を黒にする", () => setWhite(false)], ["携帯と同じ画面にする", () => { store("nb.desk", "0"); location.reload(); }]]],
+          ["作図(D)", [["線(連続線)", () => tool("line"), "F6"], ["3 点で円弧", () => aux("arc3")], ["文字", () => tool("text"), "F9"], ["× 記号(点)", () => tool("mark")], "-", ["円", null], ["多角形・長方形", null], ["楕円", null], ["曲線", null], ["ハッチング・色塗り", null]]],
+          ["補助(G)", [["補助線:水平", () => aux("h"), "F7"], ["補助線:垂直", () => aux("v")], ["補助線:角度", () => aux("ang")], ["補助線:平行", () => aux("par")], ["補助線:垂線", () => aux("perp")], ["補助線:中心線(2 等分)", () => aux("bis")], ["補助線:自由(点と点)", () => aux("free")], ["補助線:折れ線", () => aux("poly")], ["補助円", () => aux("circ")], "-", ["補助線を消す", () => aux("erase")], ["補助線を全部消す", () => { tool("aux"); press("#eAuxClear"); }]]],
+          ["ラスタ(R)", [["画像を読み込む", null], ["傾きを補正", null]]],
+          ["土木(C)", [["座標を拾う(座標の一覧)", () => mode("coord")], ["CSV・SIMA の点を読む", () => { mode("coord"); press("#cImp"); }], ["現場の点を出す・外す(点名)", () => { mode("coord"); press("#cSite"); }], ["公共座標を設定(2 点)", () => { mode("coord"); press("#gStart"); }], "-", ["縦断図", null], ["横断図", null], ["トラバース計算", null]]],
+          ["表機能(B)", [["表を作る", null], ["CSV から表", null]]],
+          ["設定(S)", [["足す図形の色", () => focusId("eColor", "edit")], ["足す図形の画層", () => focusId("eLayer", "edit")], ["吸い付く所・表示の単位", () => openDetails("吸い付く")], ["直したら自動で保存する(切替)", () => { mode("edit"); press("#eAuto"); }], "-", ["寸法線の設定", () => dim("al")]]],
+          ["ツール(T)", [["寸法線:平行", () => dim("al"), "F8"], ["寸法線:水平", () => dim("h")], ["寸法線:垂直", () => dim("v")], ["寸法線:角度", () => dim("ang")], ["寸法線:半径", () => dim("rad")], ["寸法線:直径", () => dim("dia")], ["寸法線:円弧の長さ", () => dim("arcl")], ["寸法の値を動かす", () => dim("tx")], "-", ["計測:点をつないで距離・面積", () => meas("pts")], ["計測:線をタップして長さ", () => meas("ent")]]],
+          ["ウィンドウ(W)", [["図面の一覧", A.docs], ["見る(図形の情報)", () => mode("view")]]],
+          ["ヘルプ(H)", [["使い方", A.help, "F1"], ["キーの割り当て", () => toast("Ctrl+O 開く/Ctrl+S 保存/Ctrl+Z 戻す/F2 全体/F3 拡大/F4 縮小/F5 再表示/F6 線/F7 補助線/F8 寸法線/F9 文字/S えらぶ/M 移動/Delete 消す/Esc やめる")]]],
+        ];
+        const bar = document.createElement("div"); bar.id = "dkMenu"; bar.className = "dk-bar";
+        const closeMenus = () => bar.querySelectorAll(".dk-m.open").forEach((x) => x.classList.remove("open"));
+        const dropOf = (items) => {
+          const d = document.createElement("div"); d.className = "dk-drop";
+          for (const it of items) {
+            if (it === "-") { d.appendChild(document.createElement("hr")); continue; }
+            const [name, fn, key] = it, e = document.createElement("div");
+            e.innerHTML = `<span>${name}${fn ? "" : "(準備中)"}</span><small>${key || ""}</small>`;
+            if (!fn) e.className = "off";
+            e.addEventListener("click", (ev) => { ev.stopPropagation(); closeMenus(); hideCtx(); (fn || soon(name))(); cmd(name); });
+            d.appendChild(e);
+          }
+          return d;
+        };
+        for (const [name, items] of M) {
+          const m = document.createElement("div"); m.className = "dk-m"; m.innerHTML = `<span>${name}</span>`; m.appendChild(dropOf(items));
+          m.firstChild.addEventListener("click", (e) => { e.stopPropagation(); const o = m.classList.contains("open"); closeMenus(); if (!o) m.classList.add("open"); });
+          m.firstChild.addEventListener("mouseenter", () => { if (bar.querySelector(".dk-m.open") && !m.classList.contains("open")) { closeMenus(); m.classList.add("open"); } });
+          bar.appendChild(m);
+        }
+        document.addEventListener("click", () => { closeMenus(); hideCtx(); });
+        // ---------------------------------------------------------------- ツールバー
+        const tb = document.createElement("div"); tb.id = "dkTool"; tb.className = "dk-bar";
+        const TB = [["📂", "開く", A.open], ["💾", "上書き保存", A.save], ["⬇DXF", "DXF で書き出す", A.dxf], "|", ["↶", "元に戻す", A.undo], ["🗑", "消す", A.del], "|", ["⤢ 全体", "全体表示", A.fit], ["＋", "拡大", A.zin], ["－", "縮小", A.zout], ["⟳", "再表示", A.redraw], "|", ["Ａ", "文字の表示", A.texts], ["☰", "画層", () => openDetails("画層")], ["🗻", "3D", A.xs], "|", ["□白/■黒", "図面の地", () => setWhite(!window.NB_CANVAS)], ["?", "使い方", A.help]];
+        for (const t of TB) {
+          if (t === "|") { const s = document.createElement("span"); s.className = "sep"; tb.appendChild(s); continue; }
+          const b = document.createElement("button"); b.type = "button"; b.textContent = t[0]; b.title = t[1]; b.addEventListener("click", (e) => { e.stopPropagation(); t[2](); cmd(t[1]); }); tb.appendChild(b);
+        }
+        // ---------------------------------------------------------------- 左の道具
+        const left = document.createElement("div"); left.id = "dkLeft";
+        const LT = [["作図"], ["sel", "↖", "えらぶ", () => tool("sel")], ["line", "╱", "線", () => tool("line")], ["arc3", "◠", "円弧", () => aux("arc3")], ["text", "Ａ", "文字", () => tool("text")], ["mark", "×", "記号", () => tool("mark")], ["dim", "↔", "寸法線", () => dim("al")],
+          ["補助"], ["aux:h", "─", "水平", () => aux("h")], ["aux:v", "│", "垂直", () => aux("v")], ["aux:ang", "∠", "角度", () => aux("ang")], ["aux:par", "∥", "平行", () => aux("par")], ["aux:perp", "⊥", "垂線", () => aux("perp")], ["aux:circ", "○", "補助円", () => aux("circ")],
+          ["編集"], ["erase", "⌫", "消しゴム", () => tool("erase")], ["mv", "✥", "移動", () => tool("mv")], ["vtx", "⇿", "端点", () => tool("vtx")], ["cut", "✂", "切る", () => tool("cut")], ["etext", "✎", "文字直す", () => tool("etext")], ["color", "🎨", "色", A.color],
+          ["計測"], ["m:pts", "📏", "距離面積", () => meas("pts")], ["coord", "⌖", "座標", () => mode("coord")]];
+        for (const t of LT) {
+          if (t.length === 1) { const d = document.createElement("div"); d.className = "ttl"; d.textContent = t[0]; left.appendChild(d); continue; }
+          const b = document.createElement("button"); b.type = "button"; b.dataset.k = t[0]; b.innerHTML = `<b>${t[1]}</b>${t[2]}`; b.title = t[2];
+          b.addEventListener("click", (e) => { e.stopPropagation(); t[3](); cmd(t[2]); mark(t[0]); }); left.appendChild(b);
+        }
+        const mark = (k) => left.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === k));
+        // ---------------------------------------------------------------- マルチパレット(タブで切替)
+        const MP = [
+          ["作図/文字", [["線", () => tool("line")], ["3 点円弧", () => aux("arc3")], ["文字", () => tool("text")], ["× 記号", () => tool("mark")], ["円", null], ["多角形", null], ["楕円", null], ["曲線", null]]],
+          ["編集/レイヤ/グループ", [["えらぶ", () => tool("sel")], ["消す", A.del], ["消しゴム", () => tool("erase")], ["移動・複写", () => tool("mv")], ["端点", () => tool("vtx")], ["切る", () => tool("cut")], ["文字を直す", () => tool("etext")], ["色を変える", A.color], ["画層(レイヤ)", () => openDetails("画層")], ["回転", null], ["鏡", null], ["グループ化", null]]],
+          ["補助線", [["水平", () => aux("h")], ["垂直", () => aux("v")], ["角度", () => aux("ang")], ["平行", () => aux("par")], ["垂線", () => aux("perp")], ["中心線", () => aux("bis")], ["自由", () => aux("free")], ["折れ線", () => aux("poly")], ["補助円", () => aux("circ")], ["補助線を消す", () => aux("erase")]]],
+          ["ラスタ", [["画像を読み込む", null]]],
+          ["計測", [["点をつないで距離・面積", () => meas("pts")], ["線の長さ", () => meas("ent")], ["最後の点を消す", () => { mode("measure"); press("#mBack"); }], ["はかり直す", () => { mode("measure"); press("#mClear"); }]]],
+          ["寸法/引出線/記号", [["平行", () => dim("al")], ["水平", () => dim("h")], ["垂直", () => dim("v")], ["角度", () => dim("ang")], ["半径", () => dim("rad")], ["直径", () => dim("dia")], ["円弧の長さ", () => dim("arcl")], ["値を動かす", () => dim("tx")], ["引出線", null]]],
+          ["設定", [["足す図形の色", () => focusId("eColor", "edit")], ["足す図形の画層", () => focusId("eLayer", "edit")], ["吸い付く所", () => openDetails("吸い付く")], ["図面の地 白/黒", () => setWhite(!window.NB_CANVAS)]]],
+          ["境界認識", [["境界を拾う", null]]],
+          ["土木", [["座標を拾う", () => mode("coord")], ["CSV・SIMA の点を読む", () => { mode("coord"); press("#cImp"); }], ["現場の点(点名)", () => { mode("coord"); press("#cSite"); }], ["縦断図", null], ["横断図", null]]],
+          ["測量", [["公共座標を設定(2 点)", () => { mode("coord"); press("#gStart"); }], ["座標 CSV", () => { mode("coord"); press("#cCsv"); }], ["座標 SIMA", () => { mode("coord"); press("#cSima"); }], ["トラバース", null]]],
+          ["ファイル入出力", [["開く", A.open], ["上書き保存", A.save], ["DXF で書き出す", A.dxf], ["図面の一覧", A.docs], ["PDF", null]]],
+        ];
+        const mp = document.createElement("div"); mp.id = "dkMulti";
+        mp.innerHTML = '<div class="dk-cap">マルチパレット</div><div class="dk-row" id="dkMpRow"></div><div class="dk-tabs" id="dkMpTabs"></div>';
+        const showMp = (i) => {
+          const row = mp.querySelector("#dkMpRow"); row.innerHTML = "";
+          for (const [n, fn] of MP[i][1]) { const b = document.createElement("button"); b.type = "button"; b.textContent = n + (fn ? "" : "(準備中)"); if (!fn) b.style.color = "#999"; b.addEventListener("click", (e) => { e.stopPropagation(); (fn || soon(n))(); cmd(n); }); row.appendChild(b); }
+          mp.querySelectorAll("#dkMpTabs span").forEach((s, j) => s.classList.toggle("on", j === i)); store("nb.deskMp", String(i));
+        };
+        MP.forEach(([n], i) => { const s = document.createElement("span"); s.textContent = n; s.addEventListener("click", (e) => { e.stopPropagation(); showMp(i); }); mp.querySelector("#dkMpTabs").appendChild(s); });
+        // ---------------------------------------------------------------- コマンドバー・メッセージバー・座標
+        const sb = document.createElement("div"); sb.id = "dkStatus";
+        sb.innerHTML = '<div id="dkCmd" title="実行中のコマンド">コマンドを選択してください</div><div id="dkMsg" title="メッセージ"></div><div id="dkXY">X ---  Y ---</div><div id="dkUnit"></div>';
+        const cmd = (n) => { const c = $("dkCmd"); if (c) c.textContent = n; };
+        // 並べる(header の前にメニュー・ツールバー、main の前に左の道具、最後にマルチパレット・状態)
+        const hdr = document.querySelector("header"), main = document.querySelector("main");
+        document.body.insertBefore(bar, document.body.firstChild); document.body.insertBefore(tb, bar.nextSibling);
+        document.body.insertBefore(left, main); document.body.appendChild(mp); document.body.appendChild(sb);
+        let mp0 = 0; try { mp0 = Number(localStorage.getItem("nb.deskMp")) || 0; } catch (e) { /* */ } showMp(Math.min(mp0, MP.length - 1));
+        // メッセージバー = いつもの知らせ(#status)を写す
+        const stEl = $("status"), msg = () => { const m = $("dkMsg"); if (m && stEl) { m.textContent = stEl.textContent; m.style.color = stEl.classList.contains("warn") ? "#c62828" : "#111"; } };
+        if (stEl) { new MutationObserver(msg).observe(stEl, { childList: true, characterData: true, subtree: true, attributes: true }); msg(); }
+        // 座標(カーソルの位置。公共座標の図面は X=北・Y=東 の m、そうでなければ図面の座標 m)
+        const cv = $("cv");
+        if (cv) cv.addEventListener("pointermove", (e) => {
+          const u = UI(); if (!u.toDrawing || !u.hasView || !u.hasView()) return;
+          const r = cv.getBoundingClientRect(), p = u.toDrawing(e.clientX - r.left, e.clientY - r.top), ne = u.axis && u.axis() === "northEast";
+          const f = (v) => (v / 1000).toFixed(3);
+          $("dkXY").textContent = ne ? `X(北) ${f(p[1])}   Y(東) ${f(p[0])}` : `X ${f(p[0])}   Y ${f(p[1])}`;
+          $("dkUnit").textContent = "m";
+        });
+        // ---------------------------------------------------------------- 右クリックのメニュー(図面の上)
+        let ctx = null;
+        const hideCtx = () => { if (ctx) { ctx.remove(); ctx = null; } };
+        if (cv) cv.addEventListener("contextmenu", (e) => {
+          e.preventDefault(); hideCtx();
+          ctx = dropOf([["やめる(Esc)", A.esc], ["元に戻す", A.undo], "-", ["えらぶ", () => tool("sel")], ["消す", A.del], ["移動・複写", () => tool("mv")], "-", ["全体表示", A.fit], ["拡大", A.zin], ["縮小", A.zout]]);
+          ctx.classList.add("dk-ctx"); ctx.style.display = "block"; ctx.style.left = e.clientX + "px"; ctx.style.top = e.clientY + "px"; document.body.appendChild(ctx);
+        });
+        // ---------------------------------------------------------------- キーボード
+        document.addEventListener("keydown", (e) => {
+          const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+          if (document.querySelector(".ipx-ovl")) return;   // 小窓が出ているときは小窓のキーに任せる
+          const k = e.key, c = e.ctrlKey || e.metaKey;
+          const run = (fn, n) => { e.preventDefault(); fn(); if (n) cmd(n); };
+          if (c && (k === "s" || k === "S")) return run(A.save, "上書き保存");
+          if (c && (k === "o" || k === "O")) return run(A.open, "開く");
+          if (c && (k === "z" || k === "Z") && !typing) return run(A.undo, "元に戻す");
+          if (typing) return;
+          const F = { F1: [A.help, "使い方"], F2: [A.fit, "全体表示"], F3: [A.zin, "拡大"], F4: [A.zout, "縮小"], F5: [A.redraw, "再表示"], F6: [() => tool("line"), "線"], F7: [() => aux("h"), "補助線"], F8: [() => dim("al"), "寸法線"], F9: [() => tool("text"), "文字"] };
+          if (F[k]) return run(F[k][0], F[k][1]);
+          if (k === "Delete") return run(A.del, "消す");
+          if (k === "Escape") return run(() => { closeMenus(); hideCtx(); A.esc(); }, "やめる");
+          if (!c && !e.altKey && (k === "s" || k === "S")) return run(() => tool("sel"), "えらぶ");
+          if (!c && !e.altKey && (k === "m" || k === "M")) return run(() => tool("mv"), "移動");
+        });
+        // 図面を開いた・画面の大きさが変わったら描き直す(グリッドの大きさが変わるため)
+        const re = () => { const u = UI(); if (u.redraw) u.redraw(); };
+        window.addEventListener("resize", re); setTimeout(re, 50);
+        window.IPPATSU_NOMISO_DESK = { menus: M.map((m) => m[0]), multi: MP.map((m) => m[0]), white: () => !!window.NB_CANVAS, setWhite };   // 試験用
       })();
     </script>
     <script>
