@@ -498,7 +498,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.26.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.27.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -3631,6 +3631,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       // v2.42.0(2026-12-10 しおりちゃん側 しおりちゃん「コマンドのグレーで採用されていないものを可能な限り使用できるように」):灰色だった図脳のコマンド 136 個を働くようにした(作図・接円・寸法・補助線・編集・計測・表示・画像出力。「v2.42.0 灰色だった」の段)
       // v2.43.0(2026-12-10 しおりちゃん側 しおりちゃん「グレーの続き始めてください」):灰色だった図脳のコマンドをさらに 45 個(水平/垂直線(図形・点)・線上距離垂線・接線(相対角度)・楕円(回転円)・放物線・文字箱枠・統合寸法・引出寸法線・補助相対・斜眼紙・補助線移動/複写・投影・整列・長方形修正・一括コーナー・寸法分解・レイヤ複写・ルーペ ほか。「v2.43.0 灰色の続き」の段)
       // v2.44.0(2026-12-10 しおりちゃん側 しおりちゃん「グレー項目の更新お願いします」):灰色だった図脳のコマンドをさらに 25 個(分割・結合・制御点 削除/移動/追加・曲線線分化・文字属性変更 3 種・補助線属性変更・図形寸法化・軌道指定配置・記号(仕上・面指示・データム・幾何公差・溶接・記号付き連続線)を線と文字で・選択フィルタ 4 種・プロパティ。「v2.44.0 灰色の 3 回目」の段)
+      // v2.45.0(2026-12-10 しおりちゃん側 しおりちゃん「グレーお願いします」):灰色だった図脳のコマンドをさらに 63 個(塗り 13・土木ハッチング・ラスタ 30・グループ/ブロック/部品・公差文字・テーパ引出線・寸法記号一括・線部分変換・異縮尺移動複写)。塗りの色とラスタは画面の重ね描きだけ(main.js は触らない。保存のときに知らせる)。「v2.45.0 灰色の 4 回目」の段)
       (() => {
         const UA = navigator.userAgent || "", q = location.search || "";
         let pref = null; try { pref = localStorage.getItem("nb.desk"); } catch (e) { /* */ }
@@ -4892,6 +4893,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const L = []; for (const k in r.skipK || {}) L.push(`${k} ${r.skipK[k]} 個(形が読めないため書けませんでした)`);
           if (r.auxNew) L.push(`補助線 ${r.auxNew} 本(脳みそで足した補助線は .zrd に入れていません。DXF の控えには入っています)`);
           const u = UI(); if (u.geo && u.geo() && FS.zrd && !FS.newDoc) L.push("2 点で合わせた公共座標(.zrd の座標設定は元のまま。図形は今の座標で書きました)");
+          if (window.__nbOvWarn) L.push(...window.__nbOvWarn());   // v2.45.0 塗りの色・ラスタ(画像)は .zrd に入らない
           LAST_WARN.list = L; LAST_WARN.name = name;
           if (!L.length) return;
           try { console.warn("ZRD 保存の注意:", L.join(" / ")); } catch (e) { /* */ }
@@ -5067,13 +5069,13 @@ canvas.xs-3d { background: #0b0c0e !important; }
             if (!need()) return;
             if (!hasFsa()) { A.dxf(); return; }
             let h; try { h = await window.showSaveFilePicker({ id: "nomiso-save", suggestedName: baseOf(FS.name) + ".zrd", startIn: FS.handle || FS.openHandle || undefined, types: [T_ZRD, T_DXF] }); } catch (e) { return; }
-            try { if (/\.dxf$/i.test(h.name)) { await writeTo(h, UI().dxfBytes()); if (UI().markSaved) UI().markSaved(); setMsg(`✓ DXF「${h.name}」に保存しました。`); } else await saveZrd(h); } catch (e) { setMsg("⚠ 保存できませんでした: " + e.message, true); }
+            try { if (/\.dxf$/i.test(h.name)) { await writeTo(h, UI().dxfBytes()); if (UI().markSaved) UI().markSaved(); setMsg(`✓ DXF「${h.name}」に保存しました。`); if (window.__nbOvNote) window.__nbOvNote("DXF"); } else await saveZrd(h); } catch (e) { setMsg("⚠ 保存できませんでした: " + e.message, true); }
           },
           dxf: async () => {
             if (!need()) return;
             if (!hasFsa()) { legacyMode("edit"); press("#eDxf"); idle(); return; }
             let h; try { h = await window.showSaveFilePicker({ id: "nomiso-dxf", suggestedName: baseOf(FS.name) + ".dxf", startIn: FS.handle || FS.openHandle || undefined, types: [T_DXF] }); } catch (e) { return; }
-            try { await writeTo(h, UI().dxfBytes()); setMsg(`✓ DXF「${h.name}」に保存しました(ほかの CAD・携帯版で開けます)。`); } catch (e) { setMsg("⚠ 保存できませんでした: " + e.message, true); }
+            try { await writeTo(h, UI().dxfBytes()); setMsg(`✓ DXF「${h.name}」に保存しました(ほかの CAD・携帯版で開けます)。`); if (window.__nbOvNote) window.__nbOvNote("DXF"); } catch (e) { setMsg("⚠ 保存できませんでした: " + e.message, true); }
           },
           recent: async () => { try { return (await idb.get("recent")) || []; } catch (e) { return []; } },
           docs: () => { const b = document.querySelector('#ipxDocs [data-act="list"]'); if (b) b.click(); else toast("開いている図面は 1 枚です"); },
@@ -6372,6 +6374,224 @@ canvas.xs-3d { background: #0b0c0e !important; }
             10835: "gSymPl", 10634: "gFinish", 10231: "gSurf", 10234: "gDatum", 10232: "gGeoTol", 10844: "gWeld", 12183: "gFltLt", 12184: "gFltLw", 12185: "gFltCol", 12186: "gFltKind", 11805: "gEntProp", 11659: gDwgProp });
           Object.assign(ZT, { 10620: "分割", 11874: "結合", 10617: "制御点削除", 10618: "制御点移動", 10619: "制御点追加", 10139: "曲線線分化", 11436: "補助文字属性変更", 10472: "寸法文字属性変更", 10473: "引出文字属性変更", 11104: "補助線属性変更", 11796: "図形寸法化", 12198: "配置図形選択", 12199: "軌道指定配置",
             10835: "記号付き連続線", 10634: "仕上記号", 10231: "面指示記号", 10234: "データム記号", 10232: "幾何公差記号", 10844: "溶接記号", 12183: "線種 選択フィルタ", 12184: "線幅 選択フィルタ", 12185: "線色 選択フィルタ", 12186: "要素 選択フィルタ", 11805: "図形プロパティ", 11659: "プロパティ" });
+          Object.assign(ZA, GZ);
+          // ---------------------------------------------------------------- v2.45.0 灰色の 4 回目(2026-12-10 しおりちゃん側)。塗り・土木ハッチング・ラスタ(画像)・グループ・ブロック・部品 ほか
+          // 塗りの色とラスタ(画像)は図面のファイル(.zrd・DXF)には入らない。脳みその画面の上だけに重ねて描く(この段の重ね描き。main.js は触っていない)。保存のときに「入らなかった物」で知らせる
+          const OV = { fills: new Map(), rs: [], cur: -1, show: true, doc: undefined };
+          let ovCv = null;
+          const ovEnsure = () => { const m = $("cv"); if (!m || !m.parentNode) return null; if (!ovCv || !ovCv.isConnected) { ovCv = document.createElement("canvas"); ovCv.id = "dkFillOv"; ovCv.style.cssText = "position:absolute;pointer-events:none"; m.parentNode.insertBefore(ovCv, m.nextSibling); } return m; };
+          const ovK = (u, p) => { const a = u.toScreen(p), b = u.toScreen([p[0] + 1000, p[1]]); return Math.hypot(b[0] - a[0], b[1] - a[1]) / 1000; };
+          function ovDraw() {
+            if (OV.doc !== FS.name) { if (OV.doc !== undefined) { OV.fills.clear(); OV.rs = []; OV.cur = -1; } OV.doc = FS.name; }
+            const m = ovEnsure(); if (!m) return; const W = m.clientWidth, H = m.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+            ovCv.style.left = m.offsetLeft + "px"; ovCv.style.top = m.offsetTop + "px"; ovCv.style.width = W + "px"; ovCv.style.height = H + "px";
+            if (ovCv.width !== Math.round(W * dpr) || ovCv.height !== Math.round(H * dpr)) { ovCv.width = Math.round(W * dpr); ovCv.height = Math.round(H * dpr); }
+            const g = ovCv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+            if (!hasView() || (!OV.rs.length && !OV.fills.size)) return; const u = UI(), Hd = u.hidden();
+            if (OV.show) for (const r of OV.rs) { if (r.hide) continue; const p0 = u.toScreen([r.x, r.y]), k = ovK(u, [r.x, r.y]); g.save(); g.globalAlpha = r.a; g.translate(p0[0], p0[1]); g.rotate(-rad(r.rot || 0)); g.drawImage(r.cv, 0, -r.h * k, r.w * k, r.h * k); g.restore(); }
+            for (const [key, f] of OV.fills) { const e = u.find(key); if (!e || (e.layer && Hd.has(e.layer))) continue; const P = ptsOf(e); if (P.length < 3) continue; g.beginPath(); P.forEach((p, i) => { const q = u.toScreen(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.globalAlpha = 0.45; g.fillStyle = f.c; g.fill(); }
+            g.globalAlpha = 1;
+          }
+          { const ad0 = window.NB_AFTER_DRAW; window.NB_AFTER_DRAW = () => { if (ad0) ad0(); try { ovDraw(); } catch (e) { /* 重ね描きが失敗しても図面はそのまま */ } }; }
+          window.__nbOvWarn = () => { const L = [], u = UI(), nf = [...OV.fills.keys()].filter((k) => u.find(k)).length; if (nf) L.push(`塗り ${nf} か所(輪郭の線は入っています。塗りの色は脳みその画面の上だけ)`); if (OV.rs.length) L.push(`ラスタ(画像) ${OV.rs.length} 枚(図面のファイルには入りません。脳みその画面の上だけ)`); return L; };
+          window.__nbOvNote = (what) => { const L = window.__nbOvWarn(); if (L.length) toast(`${what}に入らなかった物:${L.join("・")}`, 8000); };
+          // ---- 塗り
+          const hFillC = () => load("nb.g.fillC") || "#3d7bd9";
+          const hNewKeys = (fn) => { const u = UI(), s = new Set(u.lines().map((e) => e.key)); fn(); return u.lines().filter((e) => !s.has(e.key)).map((e) => e.key); };
+          const hFillAdd = (op) => { const K2 = hNewKeys(() => addOp(op)); for (const k of K2) OV.fills.set(k, { c: hFillC() }); ovDraw(); return K2; };
+          const hInPoly = (P, q) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+          const hClosedAt = (q) => { const u = UI(), Hd = u.hidden(); let best = null; for (const e of u.lines()) { if (e.aux || !e.closed || (e.layer && Hd.has(e.layer))) continue; const P = ptsOf(e); if (P.length < 3 || !hInPoly(P, q)) continue; const st = gRingStats(P); if (st && (!best || st.A < best.A)) best = { e, A: st.A, P }; } return best; };
+          const hFigClosed = (sx, sy) => { const k = UI().ent(sx, sy, false), e = k && UI().find(k); return e && !e.aux && e.closed ? e : null; };
+          const hFillCmd = (name, byPt) => ({ name, msg() { return byPt ? `${name}:塗る所(閉じた図形の中)をクリックしてください(続けて何か所でも)。` : `${name}:閉じた図形(円・閉じた線)を選択してください(続けて何個でも)。`; },
+            click(p, sx, sy) { const e = byPt ? (hClosedAt(p) || {}).e : hFigClosed(sx, sy); if (!e) { setMsg(byPt ? "閉じた図形の中をクリックしてください(線で囲まれただけの所は、まだ塗れません)。" : "円や閉じた線をクリックしてください。", true); return; } OV.fills.set(e.key, { c: hFillC() }); ovDraw(); setMsg(`✓ 塗りました(${OV.fills.size} か所)。色は [ハッチング・塗り修正] で変えられます。`); },
+            right() { end(); } });
+          const hRRect = (a, b, r) => { const c = [[Math.min(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.max(a[1], b[1])], [Math.min(a[0], b[0]), Math.max(a[1], b[1])]], m = [(c[3][0] + c[0][0]) / 2, (c[3][1] + c[0][1]) / 2], Q = gRoundPl([m, ...c, m], r); Q.pop(); return Q; };
+          const hRect3 = (P) => { const u = gUnit(P[0], P[1]); if (!u) return null; const n = [-u[1], u[0]], w = gDotV(n, [P[2][0] - P[1][0], P[2][1] - P[1][1]]); if (Math.abs(w) < 1e-9) return null; return [P[0], P[1], [P[1][0] + n[0] * w, P[1][1] + n[1] * w], [P[0][0] + n[0] * w, P[0][1] + n[1] * w]]; };
+          // ---- 土木ハッチング(本物の線・円で描くので .zrd・DXF にも入る)
+          const hHatch = (P, kind, sp, ang) => {
+            const a = rad(ang), c = Math.cos(a), s = Math.sin(a), R = (p) => [c * p[0] + s * p[1], -s * p[0] + c * p[1]], B = (p) => [c * p[0] - s * p[1], s * p[0] + c * p[1]], o = [];
+            const scan = (Q, step, cb) => { const ys = Q.map((p) => p[1]); for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) { const X = []; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if ((p[1] > y) !== (q[1] > y)) X.push(p[0] + (y - p[1]) * (q[0] - p[0]) / (q[1] - p[1])); } X.sort((x1, x2) => x1 - x2); for (let i = 0; i + 1 < X.length; i += 2) cb(X[i], X[i + 1], y); } };
+            const lines = (an, step) => { const a2 = rad(an), c2 = Math.cos(a2), s2 = Math.sin(a2), Q = P.map((p) => [c2 * p[0] + s2 * p[1], -s2 * p[0] + c2 * p[1]]); scan(Q, step, (x0, x1, y) => { if (x1 - x0 > 1e-9) o.push({ t: "line", pts: [[c2 * x0 - s2 * y, s2 * x0 + c2 * y], [c2 * x1 - s2 * y, s2 * x1 + c2 * y]] }); }); };
+            const inside = (q, r) => hInPoly(P, q) && P.every((p, i) => gDSeg(q, p, P[(i + 1) % P.length]) >= r);
+            const grid = (step, cb) => { const Q = P.map(R), xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]); let row = 0; for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step, row++) for (let x = Math.min(...xs) + (row % 2 ? step : step / 2); x < Math.max(...xs); x += step) cb(B([x, y])); };
+            if (kind === 2) { lines(ang, sp); lines(ang + 90, sp); }
+            else if (kind === 3) lines(ang - 45 + 45, sp);
+            else if (kind === 4) grid(sp, (q) => { const r = sp * 0.3; if (inside(q, r)) o.push({ t: "arc", x: q[0], y: q[1], r, full: true }); });
+            else if (kind === 5) { lines(ang, sp * 2); grid(sp, (q) => { const r = sp * 0.08; if (inside(q, r)) o.push({ t: "arc", x: q[0], y: q[1], r, full: true }); }); }
+            else if (kind === 6) grid(sp * 1.5, (q) => { const L = sp * 0.6, d = [Math.cos(rad(ang)) * L / 2, Math.sin(rad(ang)) * L / 2], n = [-Math.sin(rad(ang)) * sp * 0.15, Math.cos(rad(ang)) * sp * 0.15]; for (const k of [-1, 0, 1]) { const m = [q[0] + n[0] * k, q[1] + n[1] * k], A = [m[0] - d[0], m[1] - d[1]], E = [m[0] + d[0], m[1] + d[1]]; if (hInPoly(P, A) && hInPoly(P, E)) o.push({ t: "line", pts: [A, E] }); } });
+            else lines(ang, sp);
+            return o;
+          };
+          const hHatchCmd = (name, byPt) => ({ name, v: null,
+            init() { gAsk(name, [["htK", "模様(1 斜線・2 交差斜線・3 平行線・4 砂利・5 コンクリート・6 土)", 1], ["htS", "間隔", gDL(gU() * 3), true], ["htA", "角度(度)", 45]], (v) => { this.v = v; next(); }, () => { if (C === this && !this.v) end(); }); },
+            msg() { return !this.v ? `${name}:窓で模様を決めてください。` : byPt ? `${name}:ハッチングする所(閉じた図形の中)をクリックしてください。` : `${name}:閉じた図形(円・閉じた線)を選択してください。`; },
+            click(p, sx, sy) { if (!this.v) return; const e = byPt ? (hClosedAt(p) || {}).e : hFigClosed(sx, sy); if (!e) { setMsg(byPt ? "閉じた図形の中をクリックしてください。" : "円や閉じた線をクリックしてください。", true); return; } const sp = this.v.htS; if (!(sp > 0)) return; const P = ptsOf(e), ops = hHatch(P, Math.round(this.v.htK), sp, this.v.htA);
+              if (ops.length > 20000) { setMsg("間隔が細かすぎます(線が多すぎる)。", true); return; } if (!ops.length) { setMsg("この大きさでは描けません(間隔を小さく)。", true); return; } addOp(gG(ops)); setMsg(`✓ ハッチングしました(${ops.length} 本・個)。`); },
+            right() { end(); } });
+          // ---- ラスタ(画像)
+          const rsCur = () => OV.rs[OV.cur] || OV.rs[OV.rs.length - 1] || null;
+          const rsNeed = () => { const r = rsCur(); if (!r) setMsg("ラスタ(画像)がありません。[ラスタ挿入]-[ファイル読み込み] で入れてください。", true); return r; };
+          const rsAdd = (cv, x, y, w, h, name) => { const r = { cv, x, y, w, h, rot: 0, a: gL("rsA", 0.6), name: name || "画像" + (OV.rs.length + 1) }; OV.rs.push(r); OV.cur = OV.rs.length - 1; OV.show = true; ovDraw(); return r; };
+          const rsCanvas = (img) => { const c = document.createElement("canvas"); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height; c.getContext("2d").drawImage(img, 0, 0); return c; };
+          const rsLoadUrl = (url) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(rsCanvas(im)); im.onerror = () => rej(new Error("画像を読めませんでした")); im.src = url; });
+          const rsPick = () => new Promise((res) => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*,.bmp,.png,.jpg,.jpeg,.gif,.webp"; i.onchange = () => res(i.files && i.files[0]); i.click(); });
+          const rsNewCv = (W, H, fn) => { const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); fn(g); g.setTransform(1, 0, 0, 1, 0, 0); return c; };   // 回した・反転した変換を残さない(あとで消しゴムなどが逆にならないように)
+          const rsCenterSwap = (r) => { const cx = r.x + r.w / 2, cy = r.y + r.h / 2; [r.w, r.h] = [r.h, r.w]; r.x = cx - r.w / 2; r.y = cy - r.h / 2; };
+          const rsPixOp = (fn) => { const r = rsNeed(); if (!r) return; const g = r.cv.getContext("2d"), im = g.getImageData(0, 0, r.cv.width, r.cv.height), d = im.data; for (let i = 0; i < d.length; i += 4) fn(d, i); g.putImageData(im, 0, 0); ovDraw(); };
+          const rsGeo = (r, fn, msg) => { if (!r) return; fn(r); ovDraw(); if (msg) setMsg(msg); };
+          const rsTo = (r, q) => { const dx = q[0] - r.x, dy = q[1] - r.y, a = -rad(r.rot || 0), u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a); return [u / r.w * r.cv.width, (1 - v / r.h) * r.cv.height]; };   // 図面の点 → 画像の画素
+          const rsRotAbout = (r, c, da) => { const a = rad(da), dx = r.x - c[0], dy = r.y - c[1]; r.x = c[0] + dx * Math.cos(a) - dy * Math.sin(a); r.y = c[1] + dx * Math.sin(a) + dy * Math.cos(a); r.rot = (r.rot || 0) + da; };
+          const rsScaleAbout = (r, c, fx, fy) => { r.x = c[0] + (r.x - c[0]) * fx; r.y = c[1] + (r.y - c[1]) * (fy == null ? fx : fy); r.w *= fx; r.h *= fy == null ? fx : fy; };
+          const rsBoxCmd = (name, outside) => ptCmd(name, 2, ["消す範囲の 1 点目を指示してください。", "対角点を指示してください。"], (P) => { const r = rsNeed(); if (!r) return; const Q = [[P[0][0], P[0][1]], [P[1][0], P[0][1]], [P[1][0], P[1][1]], [P[0][0], P[1][1]]].map((q) => rsTo(r, q)), g = r.cv.getContext("2d"); g.save(); g.beginPath(); Q.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath();
+              if (outside) { g.globalCompositeOperation = "destination-in"; g.fillStyle = "#000"; g.fill(); } else { g.clip(); g.clearRect(0, 0, r.cv.width, r.cv.height); } g.restore(); ovDraw(); setMsg(`✓ ${name}をしました。`); },
+            (P, c) => { if (P.length === 1 && c) poly([P[0], [c[0], P[0][1]], c, [P[0][0], c[1]]], "rb", true); });
+          const rsMvCmd = (name, copy) => ({ name, b: null, msg() { return !this.b ? `${name}:基準点を指示してください。` : `${name}:${copy ? "複写" : "移動"}先の点を指示してください。`; },
+            init() { if (!rsNeed()) end(); },
+            click(p) { if (!this.b) { this.b = p; next(); return; } const r = rsCur(), d = [p[0] - this.b[0], p[1] - this.b[1]]; if (copy) { const c = rsNewCv(r.cv.width, r.cv.height, (g) => g.drawImage(r.cv, 0, 0)), n = rsAdd(c, r.x + d[0], r.y + d[1], r.w, r.h, r.name + "の写し"); n.rot = r.rot; n.a = r.a; } else { r.x += d[0]; r.y += d[1]; } ovDraw(); setMsg(`✓ ラスタを${copy ? "複写" : "移動"}しました。`); this.b = null; next(); },
+            right() { if (this.b) { this.b = null; next(); } else end(); },
+            prev(c) { if (this.b) { dot(this.b); if (c) { const r = rsCur(); if (r) { const d = [c[0] - this.b[0], c[1] - this.b[1]], o = [r.x + d[0], r.y + d[1]], a = rad(r.rot || 0), U = [Math.cos(a) * r.w, Math.sin(a) * r.w], V = [-Math.sin(a) * r.h, Math.cos(a) * r.h]; poly([o, [o[0] + U[0], o[1] + U[1]], [o[0] + U[0] + V[0], o[1] + U[1] + V[1]], [o[0] + V[0], o[1] + V[1]]], "rb", true); } } } } });
+          const rsAttr = () => { if (!rsNeed()) return; const opt = OV.rs.map((r, i) => `<option value="${i}" ${i === OV.cur || (OV.cur < 0 && i === OV.rs.length - 1) ? "selected" : ""}>${escH(r.name)}</option>`).join(""), r0 = rsCur();
+            const { w } = win("ラスタ設定・属性変更", `<label style="display:block">画像 <select id="hRsI">${opt}</select></label><label style="display:block;margin-top:6px">濃さ(0.1〜1。1 で下の図形が見えない) <input type="number" id="hRsA" step="0.1" min="0.1" max="1" value="${r0.a}" style="width:70px" /></label><label style="display:block;margin-top:6px"><input type="checkbox" id="hRsH" ${r0.hide ? "" : "checked"} /> 表示する</label><label style="display:block;margin-top:6px">名前 <input type="text" id="hRsN" value="${escH(r0.name)}" style="width:140px" /></label>`,
+              (wn) => { const i = Number(wn.querySelector("#hRsI").value), r = OV.rs[i]; if (!r) return; OV.cur = i; r.a = Math.max(0.1, Math.min(1, Number(wn.querySelector("#hRsA").value) || 0.6)); gS("rsA", r.a); r.hide = !wn.querySelector("#hRsH").checked; r.name = wn.querySelector("#hRsN").value.trim() || r.name; ovDraw(); setMsg(`✓ ラスタ「${r.name}」の設定を変えました。`); });
+            w.querySelector("#hRsI").onchange = (ev) => { const r = OV.rs[Number(ev.target.value)]; if (r) { w.querySelector("#hRsA").value = r.a; w.querySelector("#hRsH").checked = !r.hide; w.querySelector("#hRsN").value = r.name; } }; };
+          const rsInfo = () => { if (!need()) return; const row = (r, i) => `<tr><td>${i === OV.cur ? "▶" : ""}${escH(r.name)}</td><td>${r.cv.width} × ${r.cv.height} 画素</td><td>${fmtL(r.x)} , ${fmtL(r.y)}</td><td>${fmtL(r.w)} × ${fmtL(r.h)}</td><td>${+(r.rot || 0).toFixed(3)}°</td><td>${r.hide ? "隠す" : "表示"}</td></tr>`;
+            win("ラスタ情報", OV.rs.length ? `<table style="border-collapse:collapse" cellpadding="3"><tr style="color:#555"><td>名前</td><td>画素</td><td>左下</td><td>大きさ</td><td>回転</td><td></td></tr>${OV.rs.map(row).join("")}</table><div style="margin-top:6px;color:#666">ラスタは図面のファイルには入りません(脳みその画面の上だけ)。${OV.show ? "" : "いまは CAD だけ表示中。"}</div>` : "ラスタ(画像)はありません。", null); };
+          // ---- グループ・ブロック・部品(グループはまとめ直し、ブロック・部品はこの端末に覚える)
+          const hSame = (keys, f, ex) => { const u = UI(), o = []; for (const k of keys) { const e = u.find(k); if (!e || e.aux) continue; const at = { ...keep(e), ...(ex || {}) };
+              if (e.mark) { const q = f([e.x, e.y]); o.push({ t: "mark", x: q[0], y: q[1], kind: e.kind, size: e.size, ...at }); }
+              else if (e.text !== undefined) { const q = f([e.x, e.y]); o.push({ t: "text", x: q[0], y: q[1], text: e.text, height: e.height || tH(), ang: e.ang || 0, al: e.al || 0, ...at }); }
+              else if (e.arc && !(e.bulges && e.bulges.some((b) => b))) { const A = e.arc, c = f(A.center); o.push(e.closed ? { t: "arc", x: c[0], y: c[1], r: A.radius, full: true, ...at } : { t: "arc", x: c[0], y: c[1], r: A.radius, a0: A.startAngle, a1: A.endAngle, ...at }); }
+              else { const P = ptsOf(e); if (P.length > 1) o.push({ t: "line", pts: P.map(f), closed: !!e.closed, ...at }); } }
+            return o; };
+          const hXOp = (o, s, aDeg, d) => { const c = Math.cos(rad(aDeg)), si = Math.sin(rad(aDeg)), T = (p) => [d[0] + s * (c * p[0] - si * p[1]), d[1] + s * (si * p[0] + c * p[1])], L = { layer: o.layer || lay() };
+            if (o.t === "line") return { ...o, pts: o.pts.map(T), ...L };
+            if (o.t === "arc") { const q = T([o.x, o.y]); return { ...o, x: q[0], y: q[1], r: o.r * s, ...(o.full ? {} : { a0: o.a0 + aDeg, a1: o.a1 + aDeg }), ...L }; }
+            const q = T([o.x, o.y]); return o.t === "text" ? { ...o, x: q[0], y: q[1], height: o.height * s, ang: (o.ang || 0) + aDeg, ...L } : { ...o, x: q[0], y: q[1], size: (o.size || 1) * s, ...L }; };
+          const hId = (q) => q;
+          const hGrpOf = (keys) => { const u = UI(), M = new Set(); for (const k of keys) { const e = u.find(k); if (!e || e.aux) continue; for (const x of u.grp(k) || [k]) M.add(x); } return [...M]; };
+          const hReGroup = (K2, grp) => ({ t: "multi", ops: [{ t: "del", keys: K2 }, ...hSame(K2, hId, grp ? { grp: 1 } : {}).map((o) => { if (!grp) { const y = { ...o }; delete y.grp; return y; } return o; })] });
+          const hLib = (kind) => { try { return JSON.parse(load("nb.lib." + kind) || "{}") || {}; } catch (e) { return {}; } };
+          const hLibPut = (kind, L) => store("nb.lib." + kind, JSON.stringify(L));
+          const hLibReg = (kind, title) => gSelAsk(title, [], "基準点(配置するときの原点)を指示してください。", (keys, o, p, self) => {
+            const ops = hSame(keys, (q) => [q[0] - p[0], q[1] - p[1]]).map((x) => { const y = { ...x }; delete y.grp; return y; }); setSel([]); end(true); if (!ops.length) { setMsg("図形が選ばれていません。", true); return; }
+            const n = Object.keys(hLib(kind)).length; win(title, `<div>${ops.length} 個の図形を${kind}として、この端末に覚えます。</div><label style="display:block;margin-top:6px">名前 <input type="text" id="hLbN" value="${escH(kind + (n + 1))}" style="width:160px" /></label>`, (wn) => { const nm = wn.querySelector("#hLbN").value.trim(); if (!nm) return false; const L = hLib(kind); L[nm] = { ops, t: Date.now() }; hLibPut(kind, L); setMsg(`✓ ${kind}「${nm}」(${ops.length} 個の図形)を登録しました。[配置] で置けます。`); }); });
+          const hLibPlace = (kind, title) => ({ name: title, v: null,
+            init() { const L = hLib(kind), N = Object.keys(L); if (!N.length) { setMsg(`登録した${kind}がありません。先に [登録] してください。`, true); end(); return; }
+              win(title, `<label style="display:block">${kind} <select id="hLbS">${N.map((n) => `<option>${escH(n)}</option>`).join("")}</select></label><label style="display:block;margin-top:6px">倍率 <input type="number" id="hLbK" step="any" value="${gL("lbK", 1)}" style="width:80px" /></label><label style="display:block;margin-top:6px">角度(度) <input type="number" id="hLbA" step="any" value="${gL("lbA", 0)}" style="width:80px" /></label>`,
+                (wn) => { const nm = wn.querySelector("#hLbS").value, k = Number(wn.querySelector("#hLbK").value) || 1, a = Number(wn.querySelector("#hLbA").value) || 0; gS("lbK", k); gS("lbA", a); this.v = { nm, ops: L[nm].ops, k, a }; next(); }, "OK", () => { if (C === this && !this.v) end(); }); },
+            msg() { return !this.v ? `${title}:窓で${kind}を選んでください。` : `${title}:配置点を指示してください(「${this.v.nm}」。続けて何個でも)。`; },
+            op(p) { return gG(this.v.ops.map((o) => hXOp(o, this.v.k, this.v.a, p))); },
+            click(p) { if (!this.v) return; addOp(this.op(p)); setMsg(`✓ ${kind}「${this.v.nm}」を置きました。`); },
+            right() { end(); }, prev(c) { if (c && this.v) gPrevOp(this.op(c)); } });
+          const hLibCat = (kind) => () => { const L = hLib(kind), N = Object.keys(L);
+            win(`${kind}の一覧(この端末に覚えている物)`, N.length ? `<div style="color:#555">置くときは [配置]。消すものに印を付けて OK。</div>${N.map((n) => `<label style="display:block"><input type="checkbox" data-n="${escH(n)}" /> ${escH(n)} <small style="color:#777">${L[n].ops.length} 個の図形</small></label>`).join("")}` : `登録した${kind}はありません。`, (wn) => { const D = [...wn.querySelectorAll("input[data-n]:checked")].map((i) => i.dataset.n); if (D.length) { const L2 = hLib(kind); D.forEach((n) => delete L2[n]); hLibPut(kind, L2); setMsg(`✓ ${kind} ${D.length} 個を消しました。`); } }); };
+          const hExplodeCmd = (name) => gSelAsk(name, [], null, (keys) => { const K2 = hGrpOf(keys); if (!K2.length) { gDone(null, "図形が選ばれていません。"); return; } addOp(hReGroup(K2, false)); gDone(null, `✓ ${K2.length} 個をばらばらにしました。`); });
+          Object.assign(CMDS, {
+            hFCirc: () => ptCmd("塗り円", 2, ["中心点を指示してください。", "円周上の点を指示してください。"], (P) => { const r = dist(P[0], P[1]); if (r > 1e-9) hFillAdd({ t: "arc", x: P[0][0], y: P[0][1], r, full: true, layer: lay() }); }, (P, c) => { if (P.length === 1 && c) circ(P[0], dist(P[0], c), "rb"); }),
+            hFRect: () => ptCmd("塗り長方形", 2, ["1 点目を指示してください。", "対角点を指示してください。"], (P) => { if (Math.abs(P[0][0] - P[1][0]) > 1e-9 && Math.abs(P[0][1] - P[1][1]) > 1e-9) hFillAdd(gLine([P[0], [P[1][0], P[0][1]], P[1], [P[0][0], P[1][1]]], true)); }, (P, c) => { if (P.length === 1 && c) poly([P[0], [c[0], P[0][1]], c, [P[0][0], c[1]]], "rb", true); }),
+            hFRect3: () => ptCmd("塗り角長方形", 3, ["1 点目を指示してください。", "2 点目(1 辺の端)を指示してください。", "幅(対辺の点)を指示してください。"], (P) => { const Q = hRect3(P); if (Q) hFillAdd(gLine(Q, true)); }, (P, c) => { if (P.length === 1 && c) poly([P[0], c], "gh"); if (P.length === 2 && c) { const Q = hRect3([...P, c]); if (Q) poly(Q, "rb", true); } }),
+            hFRRect: () => Object.assign(ptCmd("塗り丸長方形", 2, ["1 点目を指示してください。", "対角点を指示してください。"], (P) => { const r = gL("frR", gDL(gU() * 3)) * K(); hFillAdd(gLine(hRRect(P[0], P[1], r), true)); }, (P, c) => { if (P.length === 1 && c) poly(hRRect(P[0], c, gL("frR", gDL(gU() * 3)) * K()), "rb", true); }),
+              { init() { gAsk("塗り丸長方形", [["frR", "角の半径", gDL(gU() * 3), true]], () => next()); } }),
+            hFPoly: () => Object.assign(gPtsCmd("塗り多角形", 3, (P) => gLine(P, true)), { right() { if (this.P.length >= 3) { hFillAdd(gLine(this.P.slice(), true)); this.P = []; next(); } else if (this.P.length) { this.P = []; next(); } else end(); } }),
+            hFEll: () => ptCmd("塗り楕円", 3, ["中心点を指示してください。", "長軸の端を指示してください。", "短軸(の長さ)を指示してください。"], (P) => { const E = gEllDef.c(P); if (E) hFillAdd(gLine(gEll(E.c, E.A, E.B, E.u, 0, 2 * Math.PI).slice(0, -1), true)); }, (P, c) => { if (P.length === 2 && c) { const E = gEllDef.c([...P, c]); if (E) poly(gEll(E.c, E.A, E.B, E.u, 0, 2 * Math.PI), "rb", true); } }),
+            hFillPt: () => hFillCmd("塗り(点指定)", true), hFillFig: () => hFillCmd("塗り(図形指定)", false),
+            hFillEd: () => ({ name: "ハッチング・塗り修正", msg() { return "ハッチング・塗り修正:塗った図形(又はその中)をクリックしてください。"; },
+              click(p, sx, sy) { const u = UI(); let e = hFigClosed(sx, sy); if (!e || !OV.fills.has(e.key)) { let best = null; for (const [k] of OV.fills) { const f = u.find(k); if (!f) continue; const P = ptsOf(f); if (P.length > 2 && hInPoly(P, p)) { const st = gRingStats(P); if (st && (!best || st.A < best.A)) best = { e: f, A: st.A }; } } e = best && best.e; }
+                if (!e) { setMsg("塗った図形をクリックしてください。", true); return; } const f = OV.fills.get(e.key);
+                win("ハッチング・塗り修正", `<label style="display:block">塗りの色 <input type="color" id="hFc" value="${escH(f.c)}" /></label><label style="display:block;margin-top:6px"><input type="checkbox" id="hFd" /> 塗りを消す(輪郭の線は残る)</label>`, (wn) => { if (wn.querySelector("#hFd").checked) { OV.fills.delete(e.key); setMsg("✓ 塗りを消しました。"); } else { f.c = wn.querySelector("#hFc").value; store("nb.g.fillC", f.c); setMsg("✓ 塗りの色を変えました。"); } ovDraw(); }); },
+              right() { end(); } }),
+            hHatchFig: () => hHatchCmd("土木ハッチング(図形指定)", false), hHatchPt: () => hHatchCmd("土木ハッチング(点指定)", true),
+            // ---- ラスタ
+            rsRead: () => ({ name: "ラスタ ファイル読み込み", cv: null, b: null,
+              init() { rsPick().then((f) => { if (C !== this) return; if (!f) { end(); return; } rsLoadUrl(URL.createObjectURL(f)).then((cv) => { if (C !== this) return; this.cv = cv; this.nm = f.name; next(); }, (e) => { setMsg("⚠ " + e.message, true); end(); }); }); },
+              msg() { return !this.cv ? "ラスタ ファイル読み込み:画像のファイルを選んでください。" : !this.b ? "ラスタ ファイル読み込み:配置点(画像の左下)を指示してください。" : "ラスタ ファイル読み込み:右下の点、又は幅を指示してください。"; },
+              put(w) { if (!(w > 1e-9)) return; rsAdd(this.cv, this.b[0], this.b[1], w, w * this.cv.height / this.cv.width, this.nm); setMsg(`✓ 画像「${this.nm}」を置きました(図面のファイルには入りません。画面の上だけ)。`); end(true); },
+              click(p) { if (!this.cv) return; if (!this.b) { this.b = p; next(); return; } this.put(Math.abs(p[0] - this.b[0])); },
+              num(v) { if (!this.b) return false; this.put(v); return true; },
+              right() { if (this.b) { this.b = null; next(); } else end(); },
+              prev(c) { if (this.b && c) { const w = Math.abs(c[0] - this.b[0]), h = w * this.cv.height / this.cv.width; poly([this.b, [this.b[0] + w, this.b[1]], [this.b[0] + w, this.b[1] + h], [this.b[0], this.b[1] + h]], "rb", true); } } }),
+            rsBlank: () => ({ name: "白紙ラスタ作成", v: null,
+              init() { gAsk("白紙ラスタ作成", [["rbW", "幅", gDL(gU() * 100), true], ["rbH", "高さ", gDL(gU() * 70), true]], (v) => { this.v = v; next(); }, () => { if (C === this && !this.v) end(); }); },
+              msg() { return !this.v ? "白紙ラスタ作成:窓で大きさを決めてください。" : "白紙ラスタ作成:配置点(左下)を指示してください。"; },
+              click(p) { if (!this.v) return; const W = 1200, H = Math.max(1, Math.round(W * this.v.rbH / this.v.rbW)); rsAdd(rsNewCv(W, H, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); }), p[0], p[1], this.v.rbW, this.v.rbH, "白紙"); setMsg("✓ 白紙のラスタを作りました。"); end(true); },
+              right() { end(); } }),
+            rsErase: () => ({ name: "消しゴム", s: 0,
+              init() { if (!rsNeed()) { end(); return; } gAsk("消しゴム", [["reS", "消す大きさ(1 辺)", gDL(gU() * 5), true]], (v) => { this.s = v.reS; next(); }, () => { if (C === this && !this.s) end(); }); },
+              msg() { return "消しゴム:消す所をクリックしてください(続けて何か所でも)。"; },
+              click(p) { const r = rsCur(); if (!r || !this.s) return; const q = rsTo(r, p), sx = this.s / r.w * r.cv.width, sy = this.s / r.h * r.cv.height; r.cv.getContext("2d").clearRect(q[0] - sx / 2, q[1] - sy / 2, sx, sy); ovDraw(); },
+              right() { end(); }, prev(c) { if (c && this.s) { const h = this.s / 2; poly([[c[0] - h, c[1] - h], [c[0] + h, c[1] - h], [c[0] + h, c[1] + h], [c[0] - h, c[1] + h]], "rb", true); } } }),
+            rsIn: () => rsBoxCmd("範囲内消去", false), rsOut: () => rsBoxCmd("範囲外消去", true),
+            rsMove: () => rsMvCmd("ラスタ移動", false), rsCopy: () => rsMvCmd("ラスタ複写", true),
+            rsZoom: () => ({ name: "拡大修正", f: 0,
+              init() { if (!rsNeed()) { end(); return; } gAsk("拡大修正", [["rzF", "倍率", 2]], (v) => { this.f = v.rzF; next(); }, () => { if (C === this && !this.f) end(); }); },
+              msg() { return "拡大修正:基準点を指示してください。"; },
+              click(p) { if (!(this.f > 0)) return; rsScaleAbout(rsCur(), p, this.f); ovDraw(); setMsg(`✓ ラスタを ${this.f} 倍にしました。`); end(true); }, right() { end(); } }),
+            rs2Ang: () => ptCmd("2点角度補正", 2, ["ラスタ上の 1 点目を指示してください。", "2 点目を指示してください(この 2 点が水平になるように回します)。"], (P) => { const r = rsNeed(); if (!r) return; const a = deg(Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0])); gAsk("2点角度補正", [["raA", "2 点を結ぶ線の正しい角度(度)", 0]], (v) => { rsRotAbout(r, P[0], v.raA - a); ovDraw(); setMsg(`✓ ラスタを ${+(v.raA - a).toFixed(3)}° 回しました。`); }); return "done"; }, (P, c) => { if (P.length === 1 && c) poly([P[0], c], "rb"); }),
+            rs2Len: () => ptCmd("2点距離補正", 2, ["ラスタ上の 1 点目を指示してください。", "2 点目を指示してください。"], (P) => { const r = rsNeed(); if (!r) return; const L = dist(P[0], P[1]); if (L < 1e-9) return; gAsk("2点距離補正", [["rlL", "2 点の正しい距離", gDL(L), true]], (v) => { rsScaleAbout(r, P[0], v.rlL / L); ovDraw(); setMsg(`✓ ラスタを ${+(v.rlL / L).toFixed(5)} 倍にしました。`); }); return "done"; }, (P, c) => { if (P.length === 1 && c) poly([P[0], c], "rb"); }),
+            rsCad: () => ptCmd("CAD->ラスタ変換", 2, ["ラスタにする範囲の 1 点目を指示してください。", "対角点を指示してください。"], (P) => { const box = [Math.min(P[0][0], P[1][0]), Math.min(P[0][1], P[1][1]), Math.max(P[0][0], P[1][0]), Math.max(P[0][1], P[1][1])]; if (!(box[2] > box[0] && box[3] > box[1])) return; end(true);
+              const S2 = gSvg(box, 1600); gRaster(S2, "image/png").then((bl) => rsLoadUrl(URL.createObjectURL(bl))).then((cv) => { rsAdd(cv, box[0], box[1], box[2] - box[0], box[3] - box[1], "CAD の画像"); setMsg("✓ 範囲の図形を画像(ラスタ)にしました(元の図形はそのまま)。"); }, (e) => setMsg("⚠ " + e.message, true)); return "done"; },
+              (P, c) => { if (P.length === 1 && c) poly([P[0], [c[0], P[0][1]], c, [P[0][0], c[1]]], "rb", true); }),
+            // ---- グループ・ブロック・部品
+            hGroup: () => gSelAsk("グループ化", [], null, (keys) => { const K2 = hGrpOf(keys); if (K2.length < 2) { gDone(null, "2 つ以上の図形を選んでください。"); return; } addOp(hReGroup(K2, true)); gDone(null, `✓ ${K2.length} 個を 1 つのグループにしました。`); }),
+            hGroupAdd: () => gSelAsk("グループ要素追加", [], null, (keys) => { const K2 = hGrpOf(keys); if (K2.length < 2) { gDone(null, "グループと、足す図形を選んでください。"); return; } addOp(hReGroup(K2, true)); gDone(null, `✓ グループを ${K2.length} 個にしました。`); }),
+            hGroupRm: () => gSelAsk("グループ要素除外", [], null, (keys) => { const u = UI(), S0 = new Set(keys), done = new Set(); let n = 0;
+              for (const k of keys) { const g = u.grp(k) || [k]; if (g.length < 2 || done.has(g[0])) continue; g.forEach((x) => done.add(x)); const rest = g.filter((x) => !S0.has(x)), out = g.filter((x) => S0.has(x)); if (!out.length) continue; addOp({ t: "multi", ops: [{ t: "del", keys: g.slice() }, ...hSame(rest, hId, rest.length > 1 ? { grp: 1 } : {}), ...hSame(out, hId).map((o) => { const y = { ...o }; delete y.grp; return y; })] }); n += out.length; }
+              gDone(null, n ? `✓ ${n} 個をグループから外しました。` : "グループの中の図形が選ばれていません。"); }),
+            hGroupLay: () => gSelAsk("グループレイヤ変更", [], null, (keys) => { const K2 = hGrpOf(keys); setSel([]); end(true); if (!K2.length) { setMsg("図形が選ばれていません。", true); return; } gLayWin("グループレイヤ変更", () => `<div>グループの図形 ${K2.length} 個のレイヤを変えます。</div>`, (wn, to) => { addOp({ t: "layer", keys: K2, layer: to }); setMsg(`✓ ${K2.length} 個をレイヤ「${to}」にしました。`); }); }),
+            hUngroup: () => hExplodeCmd("グループ解除"), hBlkOff: () => hExplodeCmd("ブロック解除"),
+            hBlkReg: () => hLibReg("ブロック", "ブロック登録"), hBlkPut: () => hLibPlace("ブロック", "ブロック配置"),
+            hPrtReg: () => hLibReg("部品", "部品 登録"), hPrtPut: () => hLibPlace("部品", "部品 配置"),
+            hSymReg: () => hLibReg("ユーザシンボル", "ユーザシンボル 登録"), hSymPut: () => hLibPlace("ユーザシンボル", "ユーザシンボル 配置"),
+            // ---- そのほか
+            hTolTxt: () => ({ name: "公差文字", msg() { return "公差文字:文字列(寸法の文字など)を選択してください。"; },
+              click(p, sx, sy) { const u = UI(), k = u.ent(sx, sy, true), e = k && u.find(k); if (!e || e.text === undefined) { setMsg("文字をクリックしてください。", true); return; }
+                win("公差文字", `<label style="display:block">上の公差 <input type="text" id="hTlU" value="+0.1" style="width:80px" /></label><label style="display:block;margin-top:6px">下の公差 <input type="text" id="hTlD" value="-0.1" style="width:80px" /></label>`, (wn) => { const a = wn.querySelector("#hTlU").value.trim(), b = wn.querySelector("#hTlD").value.trim(); if (!a && !b) return false; const h = e.height || tH(), t = rad(e.ang || 0), x0 = gTxW(e.text, h) + h * 0.2, P = (dx, dy) => [e.x + dx * Math.cos(t) - dy * Math.sin(t), e.y + dx * Math.sin(t) + dy * Math.cos(t)];
+                  const ops = []; if (a) { const q = P(x0, h * 0.5); ops.push({ t: "text", x: q[0], y: q[1], text: a, height: h * 0.5, ang: e.ang || 0, layer: e.layer || lay() }); } if (b) { const q = P(x0, 0); ops.push({ t: "text", x: q[0], y: q[1], text: b, height: h * 0.5, ang: e.ang || 0, layer: e.layer || lay() }); } addOp({ t: "multi", ops }); setMsg("✓ 公差文字を付けました。"); }); },
+              right() { end(); } }),
+            hTaper: () => gLdCmd("テーパ引出線", "l", (f) => { const dx = Math.abs(f.b[0] - f.a[0]), dy = Math.abs(f.b[1] - f.a[1]); return dx < 1e-9 || dy < 1e-9 ? null : "1/" + +(dx / (2 * dy)).toFixed(1); }),
+            hDimSym: () => gSelAsk("寸法記号一括", [["dsK", "記号(1 φ・2 R・3 C・4 □・5 t=・0 外す)", 1]], null, (keys, o) => { const u = UI(), T = u.texts().filter((t) => t.dimp && keys.includes(t.key)); if (!T.length) { gDone(null, "寸法が選ばれていません。"); return; } const pre = ["", "φ", "R", "C", "□", "t="][Math.round(o.dsK)] || "";
+              addOp({ t: "multi", ops: T.map((t) => ({ t: "edtext", key: t.key, text: pre + String(t.text).replace(/^(φ|Φ|R|C|□|t=)/, ""), height: t.height })) }); gDone(null, `✓ 寸法 ${T.length} 個の記号を${pre ? "「" + pre + "」に" : "外"}しました。`); }),
+            hLinePart: () => ({ name: "線部分変換", lt: null, f: null, s: null,
+              init() { gAsk("線部分変換", [["lpT", "変える線種(0 実線・1 破線・2 点線・3 一点鎖線・4 二点鎖線)", 1]], (v) => { this.lt = Math.round(v.lpT); next(); }, () => { if (C === this && this.lt == null) end(); }); },
+              msg() { return this.lt == null ? "線部分変換:窓で線種を決めてください。" : !this.f ? "線部分変換:図形(2 点の線分)を指示してください。" : !this.s ? "線部分変換:変換始点を指定してください。" : "線部分変換:変換終点を指定してください。"; },
+              click(p, sx, sy) { if (this.lt == null) return; if (!this.f) { const f = gFig(p, sx, sy, "l"); if (!f || !f.plain || f.P.length !== 2 || f.e.closed) { setMsg("2 点の線分をクリックしてください。", true); return; } this.f = f; next(); return; }
+                const { a, b } = this.f, u = gUnit(a, b), L = dist(a, b), t = (q) => Math.max(0, Math.min(L, gDotV(u, [q[0] - a[0], q[1] - a[1]]))), at = (s) => [a[0] + u[0] * s, a[1] + u[1] * s];
+                if (!this.s) { this.s = p; next(); return; } let s0 = t(this.s), s1 = t(p); if (s0 > s1) [s0, s1] = [s1, s0]; if (s1 - s0 < 1e-9) return; const K0 = keep(this.f.e), ops = [{ t: "del", keys: [this.f.k] }];
+                if (s0 > 1e-9) ops.push({ t: "line", pts: [a, at(s0)], ...K0 }); ops.push({ t: "line", pts: [at(s0), at(s1)], ...K0, lt: this.lt }); if (L - s1 > 1e-9) ops.push({ t: "line", pts: [at(s1), b], ...K0 }); addOp({ t: "multi", ops }); setMsg("✓ 線の一部の線種を変えました。"); this.f = null; this.s = null; next(); },
+              right() { if (this.s) this.s = null; else if (this.f) this.f = null; else { end(); return; } next(); },
+              prev(c) { if (this.f) { poly([this.f.a, this.f.b], "bd"); if (this.s) dot(this.s); } } }),
+            hDiffScale: () => gSelAsk("異縮尺移動複写", [["isF", "元の縮尺 1/", gU()], ["isT", "先の縮尺 1/", 50], ["isC", "0 移動・1 複写", 1]], "基準点、続けて先の点を指示してください。", (keys, o, p, self) => {
+              if (!self.b) { self.b = p; next(); return; } const s = o.isF / o.isT; if (!(s > 0)) return; const b = self.b, ops = hSame(keys, (q) => [q[0] - b[0], q[1] - b[1]]).map((x) => { const y = hXOp(x, s, 0, p); delete y.grp; return y; }); if (!Math.round(o.isC)) ops.unshift({ t: "del", keys: keys.slice() });
+              addOp({ t: "multi", ops }); gDone(self, `✓ ${keys.length} 個を 1/${o.isF} → 1/${o.isT}(${+s.toFixed(4)} 倍)で${Math.round(o.isC) ? "複写" : "移動"}しました。`); },
+              (self, c) => { if (self.b && c) { const s = self.prm.isF / self.prm.isT, b = self.b; ghost(self.keys, (q) => [c[0] + (q[0] - b[0]) * s, c[1] + (q[1] - b[1]) * s]); } }),
+          });
+          const rsImm = (fn) => () => { if (!need()) return; fn(); };
+          Object.assign(GZ, {
+            10693: "hFCirc", 10694: "hFRect", 10695: "hFRect3", 10696: "hFRRect", 10697: "hFPoly", 10698: "hFEll", 10707: "hFillPt", 10708: "hFillPt", 10199: "hFillFig", 10549: "hFillFig", 11014: "hFillEd", 11085: "hHatchFig", 11086: "hHatchPt",
+            10342: "rsRead", 11568: "rsRead", 12091: "rsBlank", 10353: "rsErase", 10354: "rsIn", 11621: "rsOut", 10361: "rsMove", 11141: "rsMove", 10362: "rsCopy", 11142: "rsCopy", 10360: "rsZoom", 10357: "rs2Ang", 10358: "rs2Len", 10359: "rsCad",
+            10343: rsImm(() => { if (!OV.rs.length) { toast("ラスタはありません"); return; } win("全消去", `ラスタ(画像) ${OV.rs.length} 枚を消しますか?(図形は消えません)`, () => { OV.rs = []; OV.cur = -1; ovDraw(); setMsg("✓ ラスタを全部消しました。"); }, "消す"); }),
+            10344: rsImm(() => { rsPixOp((d, i) => { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; }); setMsg("✓ 白黒(色)を反転しました。"); }),
+            11634: rsImm(() => { rsPixOp((d, i) => { const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 160 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }); setMsg("✓ 白黒にしました。"); }),
+            11312: rsImm(() => { rsPixOp((d, i) => { if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) d[i + 3] = 0; }); setMsg("✓ 白い所を透明にしました。"); }),
+            10345: rsImm(() => rsGeo(rsNeed(), (r) => { r.cv = rsNewCv(r.cv.width, r.cv.height, (g) => { g.translate(r.cv.width, 0); g.scale(-1, 1); g.drawImage(r.cv, 0, 0); }); }, "✓ 水平反転しました。")),
+            10346: rsImm(() => rsGeo(rsNeed(), (r) => { r.cv = rsNewCv(r.cv.width, r.cv.height, (g) => { g.translate(0, r.cv.height); g.scale(1, -1); g.drawImage(r.cv, 0, 0); }); }, "✓ 垂直反転しました。")),
+            10347: rsImm(() => rsGeo(rsNeed(), (r) => { r.cv = rsNewCv(r.cv.height, r.cv.width, (g) => { g.setTransform(0, 1, 1, 0, 0, 0); g.drawImage(r.cv, 0, 0); }); rsCenterSwap(r); }, "✓ 縦横反転しました。")),
+            10348: rsImm(() => rsGeo(rsNeed(), (r) => { r.cv = rsNewCv(r.cv.height, r.cv.width, (g) => { g.translate(0, r.cv.width); g.rotate(-Math.PI / 2); g.drawImage(r.cv, 0, 0); }); rsCenterSwap(r); }, "✓ 反時計回りに 90° 回しました。")),
+            10349: rsImm(() => rsGeo(rsNeed(), (r) => { r.cv = rsNewCv(r.cv.height, r.cv.width, (g) => { g.translate(r.cv.height, 0); g.rotate(Math.PI / 2); g.drawImage(r.cv, 0, 0); }); rsCenterSwap(r); }, "✓ 時計回りに 90° 回しました。")),
+            10350: rsImm(() => rsGeo(rsNeed(), (r) => { r.cv = rsNewCv(r.cv.width, r.cv.height, (g) => { g.translate(r.cv.width, r.cv.height); g.rotate(Math.PI); g.drawImage(r.cv, 0, 0); }); }, "✓ 180° 回しました。")),
+            10432: rsImm(() => { const r = rsNeed(); if (!r) return; gAsk("倍率補正", [["rmX", "横の倍率", 1], ["rmY", "縦の倍率", 1]], (v) => { if (v.rmX > 0 && v.rmY > 0) { rsScaleAbout(r, [r.x, r.y], v.rmX, v.rmY); ovDraw(); setMsg("✓ 倍率を補正しました。"); } }); }),
+            10352: rsImm(() => { OV.show = !OV.show; ovDraw(); toast(OV.show ? "ラスタを表示しました" : "CAD だけを表示しています(ラスタを隠した)"); }),
+            11261: rsImm(rsAttr), 10952: rsImm(rsAttr), 11231: rsImm(rsInfo), 11655: rsImm(rsInfo),
+            10055: "hGroup", 10749: "hGroupAdd", 11919: "hGroupRm", 11453: "hGroupLay", 10056: "hUngroup", 11016: "hBlkOff", 11012: "hBlkReg", 11013: "hBlkPut", 11656: hLibCat("ブロック"),
+            10201: "hPrtReg", 10200: "hPrtPut", 12300: hLibCat("部品"), 10674: "hSymReg", 10673: "hSymPut", 12302: hLibCat("ユーザシンボル"),
+            10180: "hTolTxt", 11138: "hTaper", 10953: "hDimSym", 10841: "hLinePart", 11725: "hDiffScale",
+          });
+          Object.assign(ZT, { 10693: "塗り円", 10694: "塗り長方形", 10695: "塗り角長方形", 10696: "塗り丸長方形", 10697: "塗り多角形", 10698: "塗り楕円", 10707: "ペイント(点指定)", 10708: "塗り図形(点指定)", 10199: "ペイント(図形指定)", 10549: "塗り図形(図形指定)", 11014: "ハッチング・塗り修正", 11085: "土木ハッチング(図形指定)", 11086: "土木ハッチング(点指定)",
+            10342: "ラスタ ファイル読み込み", 11568: "画像貼り付け", 12091: "白紙ラスタ作成", 10353: "消しゴム", 10354: "範囲内消去", 11621: "範囲外消去", 10361: "ラスタ移動", 11141: "ラスタシート移動", 10362: "ラスタ複写", 11142: "ラスタシート複写", 10360: "拡大修正", 10357: "2点角度補正", 10358: "2点距離補正", 10359: "CAD->ラスタ変換",
+            10343: "ラスタ全消去", 10344: "白黒反転", 11634: "カラー->モノクロ変換", 11312: "透過", 10345: "水平反転", 10346: "垂直反転", 10347: "縦横反転", 10348: "反時計90°回転", 10349: "時計90°回転", 10350: "180°回転", 10432: "倍率補正", 10352: "CAD/ラスタ切替", 11261: "ラスタ属性変更", 10952: "ラスタ設定", 11231: "ラスタ情報", 11655: "ラスタ(一覧)",
+            10055: "グループ化", 10749: "グループ要素追加", 11919: "グループ要素除外", 11453: "グループレイヤ変更", 10056: "グループ解除", 11016: "ブロック解除", 11012: "ブロック登録", 11013: "ブロック配置", 11656: "ブロック(一覧)", 10201: "部品 登録", 10200: "部品 配置", 12300: "部品カタログ", 10674: "ユーザシンボル 登録", 10673: "ユーザシンボル 配置", 12302: "ユーザシンボルカタログ",
+            10180: "公差文字", 11138: "テーパ引出線", 10953: "寸法記号一括", 10841: "線部分変換", 11725: "異縮尺移動複写" });
+          window.__nbRaster = { add: (url, x, y, w) => rsLoadUrl(url).then((cv) => rsAdd(cv, x, y, w, w * cv.height / cv.width, "試験")), list: () => OV.rs.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, rot: r.rot, a: r.a, W: r.cv.width, H: r.cv.height, hide: !!r.hide, px: (q) => 0 })), px: (i, x, y) => Array.from(OV.rs[i].cv.getContext("2d").getImageData(x, y, 1, 1).data), fills: () => [...OV.fills.keys()], show: () => OV.show };
           Object.assign(ZA, GZ);
           window.__nbGrey = { GZ, gTanCirc, gCornerOp, gSvg, gOpenEnds, gEar, gRingStats, gExport };   // 試験用
         }
