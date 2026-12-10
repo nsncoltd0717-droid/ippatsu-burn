@@ -501,7 +501,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.24.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.25.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -3632,6 +3632,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       //   ・足したコマンド:新規作成・最近使ったファイル・図面情報・印刷/範囲印刷・繰り返し・切り取り/コピー/貼り付け・線種・線幅・レイヤ変更・正多角形・楕円・ハッチング・引出線・拡大縮小・図形情報・入力属性参照・直前画面・図面枠設定・表示設定
       // v2.40.1(2026-12-10 しおりちゃん側):ファイル → 開く の種類に SFC(.sfc)・A納図(.ant)を足した(共通部品が DXF に変えてから開く。保存は今までどおり .zrd / DXF)
       // v2.42.0(2026-12-10 しおりちゃん側 しおりちゃん「コマンドのグレーで採用されていないものを可能な限り使用できるように」):灰色だった図脳のコマンド 136 個を働くようにした(作図・接円・寸法・補助線・編集・計測・表示・画像出力。「v2.42.0 灰色だった」の段)
+      // v2.43.0(2026-12-10 しおりちゃん側 しおりちゃん「グレーの続き始めてください」):灰色だった図脳のコマンドをさらに 45 個(水平/垂直線(図形・点)・線上距離垂線・接線(相対角度)・楕円(回転円)・放物線・文字箱枠・統合寸法・引出寸法線・補助相対・斜眼紙・補助線移動/複写・投影・整列・長方形修正・一括コーナー・寸法分解・レイヤ複写・ルーペ ほか。「v2.43.0 灰色の続き」の段)
       (() => {
         const UA = navigator.userAgent || "", q = location.search || "";
         let pref = null; try { pref = localStorage.getItem("nb.desk"); } catch (e) { /* */ }
@@ -5320,15 +5321,16 @@ canvas.xs-3d { background: #0b0c0e !important; }
           // ---- 寸法(連続・並列・累進)
           const gDimH = () => { const o = UI().dimOp ? UI().dimOp({}) : { h: 300 }; return o; };
           const gDimVal = (v, o) => (o.u === "m" ? (v / 1000).toFixed(o.dec) : v.toFixed(o.dec));
-          const gDimRun = (name, k, mode) => ({
+          const gDimRun = (name, k0, mode) => ({
             name, P: [], ph: 0,
-            dir() { return k === "h" ? [1, 0] : k === "v" ? [0, 1] : gUnit(this.P[0], this.P[this.P.length - 1]); },
+            kOf(at) { return typeof k0 === "function" ? k0(this.P, at) : k0; },   // v2.43.0 k0 が関数なら通過点で決める(統合寸法)
+            dir(at) { const k = this.kOf(at); return k === "h" ? [1, 0] : k === "v" ? [0, 1] : gUnit(this.P[0], this.P[this.P.length - 1]); },
             msg() { return this.ph ? `${name}:寸法線の通過点を指示してください。` : `${name}:${this.P.length ? "次点" : "始点"}を指示してください(${this.P.length} 点)。` + (this.P.length >= 2 ? "右クリックで寸法線の位置へ。" : ""); },
             click(p) { if (!this.ph) { this.P.push(p); next(); return; } const op = this.build(p); if (op) addOp(op); else setMsg("寸法線を作れませんでした。", true); this.P = []; this.ph = 0; next(); },
             right() { if (!this.ph && this.P.length >= 2) { if (!this.dir()) { setMsg("点が重なっています。", true); return; } this.ph = 1; next(); } else if (this.P.length) { this.P = []; this.ph = 0; next(); } else end(); },
             back() { if (this.ph) this.ph = 0; else this.P.pop(); next(); },
             build(at) {
-              const d = this.dir(); if (!d) return null; const n = [-d[1], d[0]], P = this.P, base = UI().dimOp, ops = [];
+              const k = this.kOf(at), d = this.dir(at); if (!d) return null; const n = [-d[1], d[0]], P = this.P, base = UI().dimOp, ops = [];
               if (!base) return null;
               const sg = gDotV(n, [at[0] - P[0][0], at[1] - P[0][1]]) >= 0 ? 1 : -1, ex = k === "al" ? { dir: d } : {}, kk = k === "al" ? "al" : k;
               if (mode === "chain") for (let i = 0; i + 1 < P.length; i++) { if (Math.abs(gDotV(d, [P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]])) > 1e-9) ops.push(base({ k: kk, pts: [P[i], P[i + 1]], at, ...ex })); }
@@ -5347,7 +5349,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               }
               return gMulti(ops);
             },
-            prev(c) { for (const p of this.P) dot(p); if (!this.ph && this.P.length && c) poly([...this.P, c], "gh"); if (this.ph && c) { const d = this.dir(); if (d) { const n = [-d[1], d[0]]; poly(this.P.map((p) => [p[0] + n[0] * gDotV(n, [c[0] - p[0], c[1] - p[1]]), p[1] + n[1] * gDotV(n, [c[0] - p[0], c[1] - p[1]])]), "rb"); } } },
+            prev(c) { for (const p of this.P) dot(p); if (!this.ph && this.P.length && c) poly([...this.P, c], "gh"); if (this.ph && c) { const d = this.dir(c); if (d) { const n = [-d[1], d[0]]; poly(this.P.map((p) => [p[0] + n[0] * gDotV(n, [c[0] - p[0], c[1] - p[1]]), p[1] + n[1] * gDotV(n, [c[0] - p[0], c[1] - p[1]])]), "rb"); } } },
           });
           // ---- 選んでから(窓で値を決めて)・クリックで仕上げるコマンド
           const gSelAsk = (name, F, cmsg, apply, pv) => {
@@ -5980,6 +5982,250 @@ canvas.xs-3d { background: #0b0c0e !important; }
             11245: "図形複写(縦横変倍)", 11130: "ミラー複写(4面)", 10046: "配列複写", 10478: "配列円弧", 10479: "配列階段", 11046: "重複線処理", 10069: "図形接続", 11132: "コーナー修正", 10480: "図形丸め接続", 10615: "一要素化", 10616: "水平垂直化",
             10726: "角取り", 10727: "丸取り", 11134: "面取り(異径)", 10450: "文字結合", 10955: "文字検索置換", 11854: "一括文字属性変更", 10291: "中心範囲", 11166: "次画面", 10462: "標準画面設定", 10463: "標準画面表示", 10758: "パ　ン",
             11431: "出力:PNG形式", 10862: "出力:JPEG形式", 10006: "出力:BMP形式", 11813: "出力:SVG形式", 11432: "出力:範囲PNG形式", 10863: "出力:範囲JPEG形式", 10009: "出力:範囲BMP形式", 12061: "非接続端点確認", 10076: "レイヤ一括消去", 11323: "選択非表示" });
+          // ---------------------------------------------------------------- v2.43.0 灰色の続き(2 回目・2026-12-10 しおりちゃん側)。ヘルプに手順の無い物(水平線(図形)など)は名前から推し量った流れ
+          const gDV = (v) => gDimVal(v, UI().dimOp ? UI().dimOp({}) : { u: "", dec: 0 });
+          const gTxW = (t, h) => h * 0.95 * [...t].reduce((s, ch) => s + (ch.charCodeAt(0) < 256 ? 0.55 : 1), 0);
+          const gLeader = (tip, p1, p2, t) => {   // 矢印 → 引出点 → 水平線の終点、文字は水平線の上
+            const h = tH(), e = [p2[0], p1[1]], w = Math.max(Math.abs(e[0] - p1[0]), gTxW(t, h)), dir = e[0] >= p1[0] ? 1 : -1, e2 = [p1[0] + dir * w, p1[1]], a = Math.atan2(p1[1] - tip[1], p1[0] - tip[0]), s = h * 0.8;
+            return { t: "multi", ops: [{ t: "line", pts: [tip, p1, e2], layer: lay(), grp: 1 }, ...[0.32, -0.32].map((da) => ({ t: "line", pts: [tip, [tip[0] + s * Math.cos(a + da), tip[1] + s * Math.sin(a + da)]], layer: lay(), grp: 1 })), { t: "text", x: dir > 0 ? p1[0] + h * 0.2 : e2[0] + h * 0.2, y: p1[1] + h * 0.25, text: t, height: h, layer: lay(), grp: 1 }] };
+          };
+          const gLdCmd = (name, want, txt) => ({ name, f: null, tip: null, p1: null,
+            msg() { return !this.f ? `${name}:${want === "c" ? "円/円弧" : "線分"}を選択してください。` : !this.p1 ? `${name}:引出点を指示してください。` : `${name}:水平線の終点を指示してください。`; },
+            click(p, sx, sy) {
+              if (!this.f) { const f = gFig(p, sx, sy, want); if (!f) { setMsg(want === "c" ? "円・円弧をクリックしてください。" : "直線をクリックしてください。", true); return; } const t = txt(f); if (!t) { setMsg("この図形には使えません。", true); return; } this.f = f; this.t = t; this.tip = gFootFig(f, f.q) || f.q; next(); return; }
+              if (!this.p1) { this.p1 = p; next(); return; }
+              addOp(gLeader(this.tip, this.p1, p, this.t)); this.f = null; this.p1 = null; next(); },
+            right() { if (this.p1) this.p1 = null; else if (this.f) this.f = null; else { end(); return; } next(); },
+            prev(c) { if (this.f) { dot(this.tip); if (c) gPrevOp(this.p1 ? gLeader(this.tip, this.p1, c, this.t) : { t: "line", pts: [this.tip, c] }); } } });
+          const gChTxt = (f) => { const L = dist(f.a, f.b); return "C" + gDV(L / Math.SQRT2); };
+          const gSlopeTxt = (f) => { const dx = Math.abs(f.b[0] - f.a[0]), dy = Math.abs(f.b[1] - f.a[1]); return dx < 1e-9 ? "垂直" : "i=" + (dy / dx * 100).toFixed(2) + "%"; };
+          const gAutoK = (P, at) => { if (!at || P.length < 2) return "al"; const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), inX = at[0] >= Math.min(...xs) && at[0] <= Math.max(...xs), inY = at[1] >= Math.min(...ys) && at[1] <= Math.max(...ys); return !inX && inY ? "v" : inX && !inY ? "h" : "al"; };
+          const gRoundPl = (P, r) => {   // 折れ線の角を半径 r で丸めた点の並び
+            if (!(r > 0) || P.length < 3) return P.slice(); const o = [P[0]];
+            for (let i = 1; i + 1 < P.length; i++) {
+              const X = P[i], u1 = gUnit(X, P[i - 1]), u2 = gUnit(X, P[i + 1]); if (!u1 || !u2) continue; const half = Math.acos(Math.max(-1, Math.min(1, gDotV(u1, u2)))) / 2; if (half < 1e-6 || half > Math.PI / 2 - 1e-6) { o.push(X); continue; }
+              const t = Math.min(r / Math.tan(half), dist(X, P[i - 1]) / 2, dist(X, P[i + 1]) / 2), rr = t * Math.tan(half), bis = gUnit([0, 0], [u1[0] + u2[0], u1[1] + u2[1]]), c = [X[0] + bis[0] * rr / Math.sin(half), X[1] + bis[1] * rr / Math.sin(half)], T1 = [X[0] + u1[0] * t, X[1] + u1[1] * t], T2 = [X[0] + u2[0] * t, X[1] + u2[1] * t];
+              const a1 = Math.atan2(T1[1] - c[1], T1[0] - c[0]); let sp = Math.atan2(T2[1] - c[1], T2[0] - c[0]) - a1; while (sp > Math.PI) sp -= 2 * Math.PI; while (sp < -Math.PI) sp += 2 * Math.PI;
+              for (let k = 0; k <= 12; k++) { const a = a1 + sp * k / 12; o.push([c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a)]); }
+            }
+            o.push(P[P.length - 1]); return o;
+          };
+          const gAuxOf = (e, f) => {   // 補助線の図形 → 点の写し方 f で写した aux の op
+            if (e.arc) { const c = f(e.arc.center), r = dist(c, f([e.arc.center[0] + e.arc.radius, e.arc.center[1]])); return gAux(e.closed ? { a: "circ", x: c[0], y: c[1], r } : { a: "arc3", x: c[0], y: c[1], r, a0: e.arc.startAngle, a1: e.arc.endAngle }); }
+            const P = ptsOf(e), a = f(P[0]), b = f(P[P.length - 1]); if (e.seg) return gAux({ a: "seg", x: a[0], y: a[1], x2: b[0], y2: b[1] }); const u = gUnit(a, b); if (!u) return null; const o = f(e.base || P[0]); return gAux({ a: "line", x: o[0], y: o[1], dx: u[0], dy: u[1] });
+          };
+          const gEndSeg = (e, end) => { const P = e.points || ptsOf(e), n = P.length; return end ? { i: n - 2, a: P[n - 2], b: P[n - 1], X: P[n - 1], vi: n - 1 } : { i: 0, a: P[0], b: P[1], X: P[0], vi: 0 }; };
+          const gPlain = (e) => e && !e.arc && !e.aux && !e.closed && e.text === undefined && !e.mark && !e.dimp && !(e.bulges && e.bulges.some((b) => b)) && (e.points || ptsOf(e)).length >= 2;
+          const gPickAux = (name, copy) => pickPhase({ name, b: null,
+            msg2() { return !this.b ? `${name}:${copy ? "複写" : "移動"}基準点を指示してください。` : `${name}:${copy ? "複写" : "移動"}先の点を指示してください。`; },
+            click2(p) { if (!this.b) { this.b = p; next(); return; } const u = UI(), d = [p[0] - this.b[0], p[1] - this.b[1]], f = (q) => [q[0] + d[0], q[1] + d[1]], A = this.keys.map((k) => u.find(k)).filter((e) => e && e.aux), ops = A.map((e) => gAuxOf(e, f)).filter(Boolean);
+              if (!ops.length) { gDone(this, "補助線が選ばれていません。"); return; } if (!copy) ops.unshift({ t: "del", keys: A.map((e) => e.key) }); addOp({ t: "multi", ops }); gDone(this, `✓ 補助線 ${A.length} 本を${copy ? "複写" : "移動"}しました。`); },
+            prev2(c) { if (this.b) { dot(this.b); if (c) { const u = UI(), d = [c[0] - this.b[0], c[1] - this.b[1]]; for (const k of this.keys) { const e = u.find(k); if (e && e.aux) gPrevOp(gAuxOf(e, (q) => [q[0] + d[0], q[1] + d[1]])); } } } } });
+          const gProjM = (face, aDeg) => { const a = rad(aDeg), c = Math.cos(a), s = Math.sin(a); return face === 0 ? [[c, s], [-c, s]] : face === 1 ? [[c, -s], [0, 1]] : [[c, s], [0, 1]]; };   // [x 軸の行き先, y 軸の行き先]
+          const gProj = (name, copy) => gSelAsk(name, [["pjF", "面(0 平面・1 左側面・2 右側面)", 2], ["pjA", "角度(度)", 30]], "基準点、続けて先の点を指示してください。", (keys, o, p, self) => {
+            if (!self.b) { self.b = p; next(); return; } const M = gProjM(Math.round(o.pjF), o.pjA), b = self.b, f = (q) => { const x = q[0] - b[0], y = q[1] - b[1]; return [p[0] + M[0][0] * x + M[1][0] * y, p[1] + M[0][1] * x + M[1][1] * y]; };
+            const ops = gCopyOps(keys, f, 1); if (!copy) ops.unshift({ t: "del", keys: keys.slice() }); addOp({ t: "multi", ops }); gDone(self, `✓ ${keys.length} 個を投影${copy ? "複写" : "移動"}しました。`); },
+            (self, c) => { if (self.b && c) { const o = self.prm, M = gProjM(Math.round(o.pjF), o.pjA), b = self.b; ghost(self.keys, (q) => { const x = q[0] - b[0], y = q[1] - b[1]; return [c[0] + M[0][0] * x + M[1][0] * y, c[1] + M[0][1] * x + M[1][1] * y]; }); } });
+          const gBBox = (keys) => { const u = UI(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const k of keys) { const e = u.find(k); if (!e) continue; const P = e.text !== undefined || e.mark ? [[e.x, e.y]] : ptsOf(e); for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } } return x0 <= x1 ? [x0, y0, x1, y1] : null; };
+          const gLayWin = (title, extra, ok) => { const u = UI(), L = [...new Set([...u.lines(), ...u.texts(), ...u.marks()].map((e) => e.layer).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "ja"));
+            const opt = L.map((l) => `<option value="${escH(l)}">${escH(l)}</option>`).join("");
+            const { w } = win(title, extra(opt) + `<label style="display:block;margin-top:6px">先のレイヤ <select id="gLyTo"><option value="">(下に新しい名前)</option>${opt}</select> <input type="text" id="gLyNew" placeholder="新しいレイヤ名" style="width:120px" /></label>`, (wn) => { const to = wn.querySelector("#gLyNew").value.trim() || wn.querySelector("#gLyTo").value; if (!to) return false; return ok(wn, to); }); return w; };
+          Object.assign(CMDS, {
+            gHLf: () => gHVf("水平線(図形)", 0), gVLf: () => gHVf("垂直線(図形)", 1),
+            gPerpOn: () => ({ name: "線上距離垂線", f: null, s: null, u: null, q: null,
+              msg() { return !this.f ? "線上距離垂線:線分を選択してください(クリックした側の端から測ります)。" : !this.q ? `線上距離垂線:端からの距離を指示してください(数字 + Enter・点でも)。` : "線上距離垂線:終点又は、長さを指示してください。"; },
+              click(p, sx, sy) {
+                if (!this.f) { const f = gFig(p, sx, sy, "l"); if (!f) { setMsg("直線をクリックしてください。", true); return; } const near = dist(f.q, f.a) <= dist(f.q, f.b); this.f = f; this.s = near ? f.a : f.b; this.u = gUnit(this.s, near ? f.b : f.a); next(); return; }
+                if (!this.q) { this.setQ(gDotV(this.u, [p[0] - this.s[0], p[1] - this.s[1]])); return; }
+                const n = [-this.u[1], this.u[0]], L = gDotV(n, [p[0] - this.q[0], p[1] - this.q[1]]); this.mk(L); },
+              setQ(d) { this.q = [this.s[0] + this.u[0] * d, this.s[1] + this.u[1] * d]; next(); },
+              mk(L) { if (Math.abs(L) < 1e-9) return; const n = [-this.u[1], this.u[0]]; addOp(gLine([this.q, [this.q[0] + n[0] * L, this.q[1] + n[1] * L]])); this.q = null; next(); },
+              num(v) { if (!this.f) return false; if (!this.q) { this.setQ(v); return true; } const c = gCur() || this.q, n = [-this.u[1], this.u[0]]; this.mk(gDotV(n, [c[0] - this.q[0], c[1] - this.q[1]]) < 0 ? -v : v); return true; },
+              right() { if (this.q) this.q = null; else if (this.f) this.f = null; else { end(); return; } next(); },
+              prev(c) { if (this.f) { poly([this.f.a, this.f.b], "bd"); dot(this.s); } if (this.q) { dot(this.q); if (c) { const n = [-this.u[1], this.u[0]], L = gDotV(n, [c[0] - this.q[0], c[1] - this.q[1]]); poly([this.q, [this.q[0] + n[0] * L, this.q[1] + n[1] * L]], "rb"); } } else if (this.f && c) dot(gOnDir(this.s, this.u, c)); } }),
+            gTanRel: () => { const o = gTanDir("接線(相対角度)", "par"), c0 = o.click; o.click = function (p, sx, sy) { if (this.f && !this.u) { if (this.wait) return; const g = gFig(p, sx, sy, "l"); if (!g) { setMsg("基準の直線をクリックしてください。", true); return; } const b = Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]); this.wait = 1; gAsk("接線(相対角度)", [["trA", "基準の線からの角度(度・左回り +)", 30]], (v) => { this.wait = 0; const t = b + rad(v.trA); this.setU([Math.cos(t), Math.sin(t)]); }, () => { this.wait = 0; }); return; } c0.call(this, p, sx, sy); }; return o; },
+            gWideC: () => Object.assign(gPtsCmd("幅付きコーナー連続線", 2, (P) => { const w = gL("wdW", gDL(gU() * 2)) * K(), r = gL("wcR", gDL(gU() * 3)) * K(); if (!(w > 0)) return null; const Q0 = P.filter((p, i) => !i || dist(p, P[i - 1]) > 1e-9); if (Q0.length < 2) return null; const Q = gRoundPl(Q0, Math.max(r, w / 2 + 1e-6)); return gLine([...gOffPl(Q, w / 2), ...gOffPl(Q, -w / 2).reverse()], true); }, "(幅・丸めは始めの窓で)"),
+              { init() { gAsk("幅付きコーナー連続線", [["wdW", "線の幅", gDL(gU() * 2), true], ["wcR", "コーナーの丸め半径(中心線)", gDL(gU() * 3), true]], () => next()); } }),
+            gTA1f: () => ({ name: "接円弧(1図形)", f: null, c: null,
+              msg() { return !this.f ? "接円弧(1図形):図形を選択してください。" : !this.c ? "接円弧(1図形):中心点を指示してください。" : "接円弧(1図形):円周上の始点を指示してください。"; },
+              geo(c) { const T = gFootFig(this.f, c); return T && dist(T, c) > 1e-9 ? { T, r: dist(T, c) } : null; },
+              click(p, sx, sy) { if (!this.f) { const f = gFig(p, sx, sy); if (!f) { setMsg("線・円・円弧をクリックしてください。", true); return; } this.f = f; next(); return; }
+                if (!this.c) { if (!this.geo(p)) { setMsg("図形の上の点は中心にできません。", true); return; } this.c = p; next(); return; }
+                const g = this.geo(this.c), u = gUnit(this.c, p); if (!u) return; const S = [this.c[0] + u[0] * g.r, this.c[1] + u[1] * g.r], A = gArcOver(this.c, [g.T, S]); if (A) addOp({ t: "arc", x: this.c[0], y: this.c[1], r: g.r, a0: A.a0, a1: A.a1, layer: lay() }); this.f = null; this.c = null; next(); },
+              right() { if (this.c) this.c = null; else if (this.f) this.f = null; else { end(); return; } next(); },
+              prev(c) { if (this.f) outlineKeys([this.f.k], "bd"); if (!c || !this.f) return; const cc = this.c || c, g = this.geo(cc); if (!g) return; dot(cc); if (!this.c) circ(cc, g.r, "rb"); else { const u = gUnit(cc, c); if (u) { const A = gArcOver(cc, [g.T, [cc[0] + u[0] * g.r, cc[1] + u[1] * g.r]]); if (A) poly(arcPts(cc, g.r, A.a0, A.a1 - A.a0), "rb"); } } } }),
+            gEllRot: () => gEllRotCmd("楕円(回転円)", false), gEArcRot: () => gEllRotCmd("楕円弧(回転円)", true),
+            gParab: () => ptCmd("放物線", 3, ["始点を指示してください。", "終点を指示してください。", "頂点(通過点)を指示してください。"], (P) => { const o = gParabOp(P[0], P[1], P[2]); if (o) addOp(o); else setMsg("放物線になりません(頂点を始点と終点の間の外に)。", true); },
+              (P, c) => { for (const p of P) dot(p); if (P.length === 1 && c) poly([P[0], c], "gh"); if (P.length === 2 && c) gPrevOp(gParabOp(P[0], P[1], c)); }),
+            gTxtBox: () => ({ name: "文字箱枠", t: "", P: [],
+              init() { textDlg("文字箱枠", this.t, tH(), (t) => { this.t = t; next(); }, () => { if (C === this && !this.t) end(); }); },
+              msg() { return !this.t ? "文字箱枠:文字を入れてください。" : `文字箱枠:枠の${this.P.length ? "対角点" : "1 点目"}を指示してください(「${this.t}」を枠に収めます)。`; },
+              op(a, b) { const x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), W = Math.abs(b[0] - a[0]), H = Math.abs(b[1] - a[1]); if (W < 1e-9 || H < 1e-9) return null; const h = Math.min(H, W / gTxW(this.t, 1)); return { t: "text", x: x0 + (W - gTxW(this.t, h)) / 2, y: y0 + (H - h) / 2, text: this.t, height: h, layer: lay() }; },
+              click(p) { if (!this.t) return; if (!this.P.length) { this.P = [p]; next(); return; } const o = this.op(this.P[0], p); if (o) addOp(o); this.P = []; next(); },
+              right() { if (this.P.length) { this.P = []; next(); } else this.init(); },
+              prev(c) { if (this.P.length && c) { const a = this.P[0]; poly([a, [c[0], a[1]], c, [a[0], c[1]]], "zb", true); gPrevOp(this.op(a, c)); } } }),
+            gTxtIns: () => ({ name: "文字挿入", msg() { return "文字挿入:基準点を指示してください(続けて何個でも)。"; },
+              click(p) { textDlg("文字挿入", "", tH(), (t, h) => { if (t) addOp({ t: "text", x: p[0], y: p[1], text: t, height: h, layer: lay() }); next(); }, () => next()); },
+              right() { end(); } }),
+            gDimAuto: () => ({ name: "統合寸法", P: [],
+              msg() { return ["統合寸法:始点を指示してください。", "統合寸法:終点を指示してください。", "統合寸法:通過点を指示してください(マウスの位置で水平・垂直・距離が決まります)。"][this.P.length]; },
+              op(at) { const [a, b] = this.P, k = gAutoK(this.P, at), d = gUnit(a, b); if (!d || !UI().dimOp) return null; if ((k === "h" && Math.abs(a[0] - b[0]) < 1e-9) || (k === "v" && Math.abs(a[1] - b[1]) < 1e-9)) return null; return UI().dimOp({ k, pts: [a, b], at, ...(k === "al" ? { dir: d } : {}) }); },
+              click(p) { if (this.P.length < 2) { this.P.push(p); next(); return; } const o = this.op(p); if (o) addOp(o); else setMsg("寸法になりません。", true); this.P = []; next(); },
+              right() { if (this.P.length) { this.P = []; next(); } else end(); },
+              prev(c) { for (const p of this.P) dot(p); if (this.P.length === 1 && c) poly([this.P[0], c], "gh"); if (this.P.length === 2 && c) { const k = gAutoK(this.P, c); lbl(c, k === "h" ? "水平" : k === "v" ? "垂直" : "距離"); } } }),
+            gDimAutoRun: () => gDimRun("連続統合寸法", gAutoK, "chain"),
+            gChDim: () => ({ name: "面取り寸法", f: null,
+              msg() { return !this.f ? "面取り寸法:線分(面取りの線)を選択してください。" : "面取り寸法:終点(文字を書く所)を指示してください。"; },
+              click(p, sx, sy) { if (!this.f) { const f = gFig(p, sx, sy, "l"); if (!f) { setMsg("直線をクリックしてください。", true); return; } this.f = f; next(); return; } const m = [(this.f.a[0] + this.f.b[0]) / 2, (this.f.a[1] + this.f.b[1]) / 2]; addOp(gLeader(m, p, [p[0] + (p[0] >= m[0] ? 1 : -1), p[1]], gChTxt(this.f))); this.f = null; next(); },
+              right() { if (this.f) { this.f = null; next(); } else end(); },
+              prev(c) { if (this.f) { poly([this.f.a, this.f.b], "bd"); if (c) { const m = [(this.f.a[0] + this.f.b[0]) / 2, (this.f.a[1] + this.f.b[1]) / 2]; gPrevOp(gLeader(m, c, [c[0] + (c[0] >= m[0] ? 1 : -1), c[1]], gChTxt(this.f))); } } } }),
+            gLdR: () => gLdCmd("引出寸法線－半径", "c", (f) => "R" + gDV(f.r)), gLdD: () => gLdCmd("引出寸法線－直径", "c", (f) => "φ" + gDV(f.r * 2)),
+            gLdC: () => gLdCmd("引出寸法線－面取", "l", gChTxt), gLdK: () => gLdCmd("引出寸法線－角丸", "c", (f) => "R" + gDV(f.r)), gSlopeL: () => gLdCmd("勾配引出線", "l", gSlopeTxt),
+            // ---- 補助
+            gAuxRel: () => ({ name: "補助相対", f: null, a: null,
+              msg() { return !this.f ? "補助相対:図形(線)を選択してください。" : this.a == null ? "補助相対:通過点又は、角度を指示してください(角度は数字 + Enter・線からの左回り)。" : `補助相対:基準点又は、間隔を指示してください(${+this.a.toFixed(4)}°。続けて何本でも)。`; },
+              base() { return deg(Math.atan2(this.f.b[1] - this.f.a[1], this.f.b[0] - this.f.a[0])); },
+              click(p, sx, sy) { if (!this.f) { const f = gFig(p, sx, sy, "l"); if (!f) { setMsg("直線をクリックしてください。", true); return; } this.f = f; next(); return; }
+                if (this.a == null) { const ft = gFoot(p, this.f.a, this.f.b); if (dist(p, ft) < 1e-9) return; this.a = deg(Math.atan2(p[1] - this.f.a[1], p[0] - this.f.a[0])) - this.base(); addOp(gAuxL(p, this.base() + this.a)); next(); return; }
+                addOp(gAuxL(p, this.base() + this.a)); next(); },
+              num(v, c, raw) { if (!this.f) return false; if (this.a == null) { this.a = raw; next(); return true; } const u = gUnit(this.f.a, this.f.b); addOp(gAuxL([this.f.a[0] + u[0] * v, this.f.a[1] + u[1] * v], this.base() + this.a)); next(); return true; },
+              right() { if (this.a != null) this.a = null; else if (this.f) this.f = null; else { end(); return; } next(); },
+              prev(c) { if (this.f) poly([this.f.a, this.f.b], "bd"); if (c && this.f && this.a != null) gPrevOp(gAuxL(c, this.base() + this.a)); else if (c && this.f) poly([this.f.a, c], "gh"); } }),
+            gAuxArcL: () => ({ name: "補助円弧長", f: null, p: null, sg: 0,
+              msg() { return !this.f ? "補助円弧長:1 点目(円・円弧の上の点、端点など)を指示してください。" : !this.sg ? "補助円弧長:どちら側かを指示してください。" : "補助円弧長:端点からの距離(円弧の長さ)を指示してください(数字 + Enter・点でも)。"; },
+              ang(q) { return Math.atan2(q[1] - this.f.c[1], q[0] - this.f.c[0]); },
+              click(p, sx, sy) { if (!this.f) { const f = gFig(p, sx, sy, "c"); if (!f) { setMsg("円・円弧の上を指示してください。", true); return; } this.f = f; this.p = gFootFig(f, p); next(); return; }
+                if (!this.sg) { let d = this.ang(p) - this.ang(this.p); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; this.sg = d >= 0 ? 1 : -1; next(); return; }
+                let d = (this.ang(p) - this.ang(this.p)) * this.sg; while (d < 0) d += 2 * Math.PI; this.mk(d * this.f.r); },
+              num(v) { if (!this.sg) return false; this.mk(v); return true; },
+              mk(L) { const t = this.ang(this.p) + this.sg * L / this.f.r; addOp(gAuxL(this.f.c, deg(t))); this.f = null; this.p = null; this.sg = 0; next(); },
+              right() { if (this.sg) this.sg = 0; else if (this.f) this.f = null; else { end(); return; } next(); },
+              prev(c) { if (this.f) { outlineKeys([this.f.k], "bd"); dot(this.p); if (c && this.sg) { const t = this.ang(c); poly([this.f.c, [this.f.c[0] + this.f.r * Math.cos(t), this.f.c[1] + this.f.r * Math.sin(t)]], "rb"); } } } }),
+            gAuxPt: () => ({ name: "補助点", msg() { return "補助点:点を指示してください(続けて何点でも)。"; }, op(p) { const s = gU() * 1.5; return gMulti([gAux({ a: "seg", x: p[0] - s, y: p[1], x2: p[0] + s, y2: p[1] }), gAux({ a: "seg", x: p[0], y: p[1] - s, x2: p[0], y2: p[1] + s })]); }, click(p) { addOp(this.op(p)); }, right() { end(); }, prev(c) { if (c) gPrevOp(this.op(c)); } }),
+            gAuxTxt: () => ({ name: "補助文字", t: "", h: 0, b: null,
+              init() { textDlg("補助文字", this.t, this.h || tH(), (t, h) => { this.t = t; this.h = h; next(); }, () => { if (C === this && !this.t) end(); }); },
+              msg() { return !this.t ? "補助文字:文字を入れてください。" : !this.b ? "補助文字:基準点を指示してください(補助線のレイヤに書きます)。" : "補助文字:方向角度を指示してください(点・数字 + Enter)。"; },
+              mk(a) { addOp({ t: "text", x: this.b[0], y: this.b[1], text: this.t, height: this.h, ang: a, layer: "補助線" }); this.b = null; next(); },
+              click(p) { if (!this.t) return; if (!this.b) { this.b = p; next(); return; } this.mk(dist(this.b, p) < 1e-9 ? 0 : deg(Math.atan2(p[1] - this.b[1], p[0] - this.b[0]))); },
+              num(v, c, raw) { if (!this.b) return false; this.mk(raw); return true; },
+              right() { if (this.b) { this.b = null; next(); } else end(); },
+              prev(c) { if (this.b) { dot(this.b); if (c) poly([this.b, c], "gh"); } } }),
+            gAuxIso: () => ({ name: "斜眼紙", b: null, n: gL("isoN", 10),
+              msg() { return !this.b ? `斜眼紙:格子点を指示してください(片側 ${this.n} 本ずつ)。` : "斜眼紙:間隔を入力してください(点・数字 + Enter)。"; },
+              ops(d) { if (!(d > 1e-9)) return null; const o = []; for (const a of [30, 90, 150]) { const nr = rad(a + 90), un = [Math.cos(nr), Math.sin(nr)], sp = a === 90 ? d * Math.sqrt(3) / 2 : d * Math.sqrt(3) / 2; for (let i = -this.n; i <= this.n; i++) o.push(gAuxL([this.b[0] + un[0] * sp * i, this.b[1] + un[1] * sp * i], a)); } return gMulti(o); },
+              click(p) { if (!this.b) { this.b = p; next(); return; } const o = this.ops(dist(this.b, p)); if (o) addOp(o); this.b = null; next(); },
+              num(v) { if (!this.b || !(v > 0)) return false; addOp(this.ops(v)); this.b = null; next(); return true; },
+              right() { if (this.b) { this.b = null; next(); } else end(); },
+              prev(c) { if (this.b) { dot(this.b); if (c) poly([this.b, c], "gh"); } } }),
+            gAuxMv: () => gPickAux("補助線移動", false), gAuxCp: () => gPickAux("補助線複写", true),
+            // ---- 編集
+            gProjMv: () => gProj("投影移動", false), gProjCp: () => gProj("投影複写", true),
+            gAlign: () => gSelAsk("図形整列移動", [["alM", "そろえ方(1 左・2 左右の中央・3 右・4 上・5 上下の中央・6 下)", 1]], null, (keys, o) => {
+              const u = UI(), seen = new Set(), G = []; for (const k of keys) { if (seen.has(k)) continue; const g = (u.grp(k) || [k]).filter((x) => keys.includes(x)); g.forEach((x) => seen.add(x)); G.push(g.length ? g : [k]); }
+              const B = G.map(gBBox), m = Math.round(o.alM), ok = B.filter(Boolean); if (G.length < 2 || !ok.length) { gDone(null, "2 つ以上の図形(グループ)を選んでください。"); return; }
+              const ref = m === 1 ? Math.min(...ok.map((b) => b[0])) : m === 3 ? Math.max(...ok.map((b) => b[2])) : m === 2 ? ok.reduce((s, b) => s + (b[0] + b[2]) / 2, 0) / ok.length : m === 4 ? Math.max(...ok.map((b) => b[3])) : m === 6 ? Math.min(...ok.map((b) => b[1])) : ok.reduce((s, b) => s + (b[1] + b[3]) / 2, 0) / ok.length;
+              const ops = []; G.forEach((g, i) => { const b = B[i]; if (!b) return; const v = m === 1 ? b[0] : m === 3 ? b[2] : m === 2 ? (b[0] + b[2]) / 2 : m === 4 ? b[3] : m === 6 ? b[1] : (b[1] + b[3]) / 2, d = ref - v; if (Math.abs(d) < 1e-9) return; ops.push({ t: "move", keys: g, dx: m <= 3 ? d : 0, dy: m <= 3 ? 0 : d }); });
+              if (ops.length) addOp({ t: "multi", ops }); gDone(null, `✓ ${G.length} 組をそろえました(${ops.length} 組を動かした)。`); }),
+            gRectFix: () => ({ name: "長方形修正", e: null, i: 0,
+              msg() { return !this.e ? "長方形修正:長方形を選択してください(動かす角の近く)。" : "長方形修正:対角点(動かす角の新しい位置)を指示してください。"; },
+              pts(p) { const P = this.e.points, i = this.i, F = P[(i + 2) % 4], A = P[(i + 3) % 4], B = P[(i + 1) % 4], ua = [A[0] - F[0], A[1] - F[1]], ub = [B[0] - F[0], B[1] - F[1]], s = gLin([[ua[0], ub[0]], [ua[1], ub[1]]], [p[0] - F[0], p[1] - F[1]]); if (!s) return null; const Q = P.slice(); Q[(i + 3) % 4] = [F[0] + ua[0] * s[0], F[1] + ua[1] * s[0]]; Q[(i + 1) % 4] = [F[0] + ub[0] * s[1], F[1] + ub[1] * s[1]]; Q[i] = [p[0], p[1]]; return Q; },
+              click(p, sx, sy) { if (!this.e) { const k = UI().ent(sx, sy, false), e = k && UI().find(k); if (!e || !e.closed || e.arc || !e.points || e.points.length !== 4 || (e.bulges && e.bulges.some((b) => b))) { setMsg("4 つの角の閉じた線(長方形)をクリックしてください。", true); return; } const q = gRaw(p, sx, sy); let bi = 0; e.points.forEach((v, j) => { if (dist(v, q) < dist(e.points[bi], q)) bi = j; }); this.e = e; this.i = bi; next(); return; }
+                const Q = this.pts(p); if (Q) addOp(gMulti([{ t: "del", keys: [this.e.key] }, { t: "line", pts: Q, closed: true, ...keep(this.e) }])); this.e = null; next(); },
+              right() { if (this.e) { this.e = null; next(); } else end(); },
+              prev(c) { if (this.e) { outlineKeys([this.e.key], "bd"); dot(this.e.points[this.i]); if (c) { const Q = this.pts(c); if (Q) poly(Q, "rb", true); } } } }),
+            gArcFix2: () => ({ name: "円弧修正２点", e: null,
+              msg() { return !this.e ? "円弧修正２点:円弧を選択してください。" : "円弧修正２点:円周上の点、又は半径を指示してください(始点・終点はそのまま)。"; },
+              ends() { const A = this.e.arc, c = A.center, r = A.radius; return [[c[0] + r * Math.cos(rad(A.startAngle)), c[1] + r * Math.sin(rad(A.startAngle))], [c[0] + r * Math.cos(rad(A.endAngle)), c[1] + r * Math.sin(rad(A.endAngle))]]; },
+              arcBy(p) { const [S, E] = this.ends(); return arc3(S, p, E); },
+              arcR(R) { const [S, E] = this.ends(), A = this.e.arc, m = [(S[0] + E[0]) / 2, (S[1] + E[1]) / 2], L = dist(S, E), h2 = R * R - L * L / 4; if (h2 < 0 || L < 1e-9) return null; const n = [-(E[1] - S[1]) / L, (E[0] - S[0]) / L], mid = rad(A.startAngle + a360(A.endAngle - A.startAngle) / 2), M = [A.center[0] + A.radius * Math.cos(mid), A.center[1] + A.radius * Math.sin(mid)], sg = gDotV(n, [M[0] - m[0], M[1] - m[1]]) >= 0 ? 1 : -1, big = a360(A.endAngle - A.startAngle) > 180, h = Math.sqrt(h2), sag = big ? R + h : R - h; return arc3(S, [m[0] + n[0] * sg * sag, m[1] + n[1] * sg * sag], E); },
+              mk(A) { if (!A) { setMsg("その円弧は作れません。", true); return; } const [S] = this.ends(), s1 = a360(deg(Math.atan2(S[1] - A.c[1], S[0] - A.c[0]))), fw = Math.abs(a360(s1 - A.a0)) < 1e-6 || Math.abs(a360(s1 - A.a0) - 360) < 1e-6; const a0 = fw ? A.a0 : A.a0 + A.sp, a1 = fw ? A.a0 + A.sp : A.a0 + 360; addOp(gMulti([{ t: "del", keys: [this.e.key] }, { t: "arc", x: A.c[0], y: A.c[1], r: A.r, a0: A.a0, a1: A.a0 + A.sp, ...keep(this.e) }])); void a0; void a1; this.e = null; next(); },
+              click(p, sx, sy) { if (!this.e) { const k = UI().ent(sx, sy, false), e = k && UI().find(k); if (!e || !e.arc || e.closed || e.aux) { setMsg("円弧をクリックしてください。", true); return; } this.e = e; next(); return; } this.mk(this.arcBy(p)); },
+              num(v) { if (!this.e || !(v > 0)) return false; this.mk(this.arcR(v)); return true; },
+              right() { if (this.e) { this.e = null; next(); } else end(); },
+              prev(c) { if (this.e) { outlineKeys([this.e.key], "bd"); if (c) { const A = this.arcBy(c); if (A) poly(arcPts(A.c, A.r, A.a0, A.sp), "rb"); } } } }),
+            gJoinAll: () => gSelAsk("一括図形接続", [["jaL", "面取りの線とみなす長さ(これ以下)", gDL(gU() * 10), true]], null, (keys, o) => {
+              const u = UI(), E = keys.map((k) => u.find(k)).filter(Boolean), tol = gPx() * 2 + 1e-6, lines = E.filter(gPlain), used = new Set(), ops = [], del = [];
+              const endAt = (q, skip) => { for (const e of lines) { if (e === skip) continue; for (const end of [0, 1]) { const s = gEndSeg(e, end); if (!used.has(e.key + ":" + s.vi) && dist(s.X, q) <= tol) return { e, s }; } } return null; };
+              for (const x of E) {
+                let ends; if (x.arc && !x.closed && !x.aux) { const A = x.arc, c = A.center, r = A.radius; ends = [[c[0] + r * Math.cos(rad(A.startAngle)), c[1] + r * Math.sin(rad(A.startAngle))], [c[0] + r * Math.cos(rad(A.endAngle)), c[1] + r * Math.sin(rad(A.endAngle))]]; }
+                else if (gPlain(x) && (x.points || ptsOf(x)).length === 2 && dist(...(x.points || ptsOf(x))) <= o.jaL) ends = (x.points || ptsOf(x)).slice(); else continue;
+                const h1 = endAt(ends[0], x), h2 = endAt(ends[1], x); if (!h1 || !h2 || h1.e === h2.e || h1.e === x || h2.e === x) continue;
+                const X = segInt(h1.s.a, h1.s.b, h2.s.a, h2.s.b); if (!X) continue;
+                used.add(h1.e.key + ":" + h1.s.vi); used.add(h2.e.key + ":" + h2.s.vi); del.push(x.key);
+                ops.push({ t: "vtx", key: h1.e.key, i: h1.s.vi, x: X[0], y: X[1] }, { t: "vtx", key: h2.e.key, i: h2.s.vi, x: X[0], y: X[1] });
+              }
+              if (!del.length) { gDone(null, "角丸め・面取りの部分は見つかりませんでした。"); return; } addOp({ t: "multi", ops: [{ t: "del", keys: del }, ...ops] }); gDone(null, `✓ ${del.length} か所の角丸め・面取りを消して接続しました。`); }),
+            gCornerAll: () => gSelAsk("一括コーナー処理", [["caK", "処理(1 角丸め・2 面取り)", 1], ["caS", "大きさ(丸めの半径・面取りの幅)", gDL(gU() * 3), true]], null, (keys, o) => {
+              const u = UI(), lines = keys.map((k) => u.find(k)).filter(gPlain), tol = gPx() * 2 + 1e-6, used = new Set(), ops = [], kind = Math.round(o.caK) === 2 ? "chamfer" : "fillet", prm = kind === "fillet" ? { flR: o.caS } : { chD1: o.caS }; let n = 0;
+              const fOf = (e, s) => { const P = e.points || ptsOf(e), other = s.vi === 0 ? s.b : s.a; return { k: e.key, e, q: [(s.X[0] + other[0]) / 2, (s.X[1] + other[1]) / 2], t: "l", a: s.a, b: s.b, i: s.i, plain: true, P }; };
+              for (let i = 0; i < lines.length; i++) for (const e1 of [0, 1]) { const s1 = gEndSeg(lines[i], e1); if (used.has(lines[i].key + ":" + s1.vi)) continue;
+                for (let j = i + 1; j < lines.length; j++) { let hit = false; for (const e2 of [0, 1]) { const s2 = gEndSeg(lines[j], e2); if (used.has(lines[j].key + ":" + s2.vi) || dist(s1.X, s2.X) > tol) continue;
+                  const r = gCornerOp(kind, prm, fOf(lines[i], s1), fOf(lines[j], s2)); if (typeof r === "string" || !r) continue; ops.push(...r.ops); used.add(lines[i].key + ":" + s1.vi); used.add(lines[j].key + ":" + s2.vi); n++; hit = true; break; } if (hit) break; } }
+              if (ops.length) addOp({ t: "multi", ops }); gDone(null, n ? `✓ ${n} か所の角を${kind === "fillet" ? "丸め" : "面取り"}ました。` : "つながった角は見つかりませんでした。"); }),
+            gTxtRef: () => ({ name: "文字属性参照", msg() { return "文字属性参照:文字を選択してください(その高さを文字設定にします)。"; },
+              click(p, sx, sy) { const k = UI().ent(sx, sy, true), e = k && UI().find(k); if (!e || e.text === undefined) { setMsg("文字をクリックしてください。", true); return; } const onP = zget("文字設定", "文字/用紙上のサイズで指定する", true) !== false, s = paper ? paper.s : 1, v = onP ? e.height / s : e.height; zput("文字設定", "文字/文字高", +v.toFixed(4)); setMsg(`✓ 文字の高さを ${+v.toFixed(3)}${onP ? "(用紙の mm)" : ""} にしました(文字設定)。`); end(true); },
+              right() { end(); } }),
+            gTxtRepl: () => ({ name: "文章置き換え", msg() { return "文章置き換え:文章(文字)を選択してください。"; },
+              click(p, sx, sy) { const k = UI().ent(sx, sy, true), e = k && UI().find(k); if (!e || e.text === undefined || e.dimp) { setMsg("文字をクリックしてください。", true); return; } textDlg("文章置き換え", e.text, e.height || tH(), (t, h) => { if (t) addOp({ t: "edtext", key: e.key, text: t, height: h }); next(); }, () => next()); },
+              right() { end(); } }),
+            gTxtAll: () => gSelAsk("一括文字編集", [], null, (keys) => { const u = UI(), T = keys.map((k) => u.find(k)).filter((e) => e && e.text !== undefined && !e.dimp); if (!T.length) { gDone(null, "文字が選ばれていません。"); return; }
+              const { w } = win("一括文字編集", `<div>${T.length} 個の文字を書きかえます。</div><label style="display:block;margin-top:6px">新しい文字<input type="text" id="gTa" value="${escH(T[0].text)}" style="width:240px" /></label><small style="color:#666">{n} と書くと 1・2・3… の番号になります。</small>`, (wn) => { const s = wn.querySelector("#gTa").value; if (!s) return false; addOp({ t: "multi", ops: T.map((e, i) => ({ t: "edtext", key: e.key, text: s.split("{n}").join(String(i + 1)), height: e.height })) }); setMsg(`✓ ${T.length} 個の文字を書きかえました。`); }); setSel([]); end(true); void w; }),
+            gLaySel: () => gSelAsk("レイヤ選択移動複写", [], null, (keys) => { const sel2 = keys.slice(); setSel([]); end(true); gLayWin("レイヤ選択移動複写", () => `<div>${sel2.length} 個</div><label><input type="radio" name="gLm" value="m" checked /> 移動</label> <label><input type="radio" name="gLm" value="c" /> 複写</label>`, (wn, to) => { const cp = wn.querySelector('input[name="gLm"]:checked').value === "c"; addOp(cp ? { t: "multi", ops: gCopyOps(sel2, (q) => q, 1).map((x) => ({ ...x, layer: to })) } : { t: "layer", keys: sel2, layer: to }); setMsg(`✓ ${sel2.length} 個をレイヤ「${to}」へ${cp ? "複写" : "移動"}しました。`); }); }),
+            gLayCopy: () => ({ name: "レイヤ一括複写", K: null, to: "", b: null,
+              init() { gLayWin("レイヤ一括複写", (opt) => `<label>元のレイヤ <select id="gLyFr">${opt}</select></label>`, (wn, to) => { const fr = wn.querySelector("#gLyFr").value, u = UI(); this.K = [...u.lines(), ...u.texts(), ...u.marks()].filter((e) => e.layer === fr && e.key && !e.aux && !e.dimp).map((e) => e.key); this.to = to; if (!this.K.length) { setMsg("そのレイヤに図形がありません。", true); return false; } next(); }); setTimeout(() => { if (C === this && !this.K) setMsg("レイヤ一括複写:窓でレイヤを決めてください。"); }, 0); },
+              msg() { return !this.K ? "レイヤ一括複写:窓でレイヤを決めてください。" : !this.b ? `レイヤ一括複写:複写基準点を指示してください(${this.K.length} 個 → 「${this.to}」)。` : "レイヤ一括複写:複写先の点を指示してください。"; },
+              click(p) { if (!this.K) return; if (!this.b) { this.b = p; next(); return; } const d = [p[0] - this.b[0], p[1] - this.b[1]]; addOp({ t: "multi", ops: gCopyOps(this.K, (q) => [q[0] + d[0], q[1] + d[1]], 1).map((x) => ({ ...x, layer: this.to })) }); setMsg(`✓ ${this.K.length} 個をレイヤ「${this.to}」へ複写しました。`); end(true); },
+              right() { if (this.b) { this.b = null; next(); } else end(); },
+              prev(c) { if (this.b && c) { dot(this.b); ghost(this.K, (q) => [q[0] + c[0] - this.b[0], q[1] + c[1] - this.b[1]]); } } }),
+            gExplode: () => gSelAsk("寸法・引出線分解", [], null, (keys) => { const u = UI(), M = new Set(); for (const k of keys) { const e = u.find(k); if (!e) continue; const g = u.grp(k) || [k]; if (g.length > 1 || e.dimp || e.grp) g.forEach((x) => M.add(x)); }
+              const K2 = [...M]; if (!K2.length) { gDone(null, "寸法・引出線(まとまった図形)が選ばれていません。"); return; } const ops = gCopyOps(K2, (q) => q, 1); addOp({ t: "multi", ops: [{ t: "del", keys: K2 }, ...ops] }); gDone(null, `✓ ${K2.length} 個をばらばらの線と文字にしました。`); }),
+            gLoupe: () => ({ name: "ルーペ", z: false, msg() { return this.z ? "ルーペ:右クリックで元の大きさに戻ります。" : "ルーペ:拡大して見る所をクリックしてください(4 倍)。"; },
+              click(p) { if (this.z) return; viewSave(); const s = S(p); UI().zoomAt(s[0], s[1], 4); this.z = true; next(); },
+              right() { if (this.z) viewBack(); end(); } }),
+          });
+          function gHVf(name, vert) {
+            return { name, o: null,
+              msg() { return !this.o ? `${name}:図形を選択してください(線ならクリックした側の端・円なら中心から引きます)。` : `${name}:終点又は、長さを指示してください。`; },
+              to(p) { return vert ? [this.o[0], p[1]] : [p[0], this.o[1]]; },
+              click(p, sx, sy) { if (!this.o) { const f = gFig(p, sx, sy); if (!f) { setMsg("線・円をクリックしてください。", true); return; } this.o = f.t === "c" ? f.c : dist(f.q, f.a) <= dist(f.q, f.b) ? f.a : f.b; next(); return; } const q = this.to(p); if (dist(q, this.o) > 1e-9) addOp(gLine([this.o, q])); this.o = null; next(); },
+              num(v) { if (!this.o) return false; const c = gCur() || this.o, sg = (vert ? c[1] - this.o[1] : c[0] - this.o[0]) < 0 ? -1 : 1; this.click(vert ? [this.o[0], this.o[1] + sg * v] : [this.o[0] + sg * v, this.o[1]]); return true; },
+              right() { if (this.o) { this.o = null; next(); } else end(); },
+              prev(c) { if (this.o) { dot(this.o); if (c) poly([this.o, this.to(c)], "rb"); } } };
+          }
+          function gEllRotCmd(name, arc) {
+            return { name, c: null, r: null, tl: null, u: null, P: [],
+              msg() { return `${name}:` + (!this.c ? "中心点を指示してください。" : this.r == null ? "円周上の点、又は半径を指示してください。" : this.tl == null ? "傾き角度を指示してください(度。数字 + Enter・点なら短い軸の長さ)。" : !this.u ? "方向点、又は角度を指示してください。" : this.P.length === 0 ? "円周上の始点、又は角度を指示してください。" : "円周上の終点、又は角度を指示してください(左回り)。"); },
+              E() { return { c: this.c, A: this.r, B: this.r * Math.cos(rad(this.tl)), u: this.u }; },
+              ell() { const E = this.E(); return E.B > 1e-9 ? E : null; },
+              go() { const E = this.ell(); if (!E) { setMsg("傾きが 90° では楕円になりません。", true); this.tl = null; next(); return; } if (!arc) { addOp(gLine(gEll(E.c, E.A, E.B, E.u, 0, 2 * Math.PI).slice(0, -1), true)); this.reset(); } next(); },
+              reset() { this.c = null; this.r = null; this.tl = null; this.u = null; this.P = []; },
+              parOf(p) { return gEllPar(this.ell(), p); },
+              arcGo() { const E = this.ell(); let [t0, t1] = this.P; if (t1 <= t0) t1 += 2 * Math.PI; addOp(gLine(gEll(E.c, E.A, E.B, E.u, t0, t1, 64))); this.reset(); next(); },
+              click(p) { if (!this.c) { this.c = p; next(); return; } if (this.r == null) { const r = dist(this.c, p); if (r > 1e-9) this.r = r; next(); return; }
+                if (this.tl == null) { const b = Math.min(this.r, dist(this.c, p)); this.tl = deg(Math.acos(b / this.r)); next(); return; }
+                if (!this.u) { const u = gUnit(this.c, p); if (!u) return; this.u = u; this.go(); return; }
+                this.P.push(this.parOf(p)); if (this.P.length === 2) this.arcGo(); else next(); },
+              num(v, cc, raw) { if (!this.c) return false; if (this.r == null) { if (v > 0) { this.r = v; next(); } return true; } if (this.tl == null) { this.tl = raw; next(); return true; } if (!this.u) { this.u = [Math.cos(rad(raw)), Math.sin(rad(raw))]; this.go(); return true; }
+                const E = this.ell(), t = rad(raw), q = [E.c[0] + E.u[0] * Math.cos(t) - E.u[1] * Math.sin(t), E.c[1] + E.u[1] * Math.cos(t) + E.u[0] * Math.sin(t)]; this.P.push(this.parOf([E.c[0] + (q[0] - E.c[0]) * E.A, E.c[1] + (q[1] - E.c[1]) * E.A])); if (this.P.length === 2) this.arcGo(); else next(); return true; },
+              right() { if (this.P.length) this.P = []; else if (this.u) this.u = null; else if (this.tl != null) this.tl = null; else if (this.r != null) this.r = null; else if (this.c) this.c = null; else { end(); return; } next(); },
+              prev(c) { if (!this.c) return; dot(this.c); if (!c) return; if (this.r == null) { circ(this.c, dist(this.c, c), "rb"); return; } if (this.tl == null || !this.u) { const u = this.u || gUnit(this.c, c) || [1, 0], B = this.tl == null ? Math.min(this.r, dist(this.c, c)) : this.r * Math.cos(rad(this.tl)); if (B > 1e-9) poly(gEll(this.c, this.r, B, u, 0, 2 * Math.PI), "rb", true); return; }
+                const E = this.ell(); if (!E) return; poly(gEll(E.c, E.A, E.B, E.u, 0, 2 * Math.PI), arc ? "gh" : "rb", true); if (this.P.length === 1) { const t0 = this.P[0]; let t1 = this.parOf(c); if (t1 <= t0) t1 += 2 * Math.PI; poly(gEll(E.c, E.A, E.B, E.u, t0, t1, 64), "rb"); } } };
+          }
+          function gParabOp(a, b, v) { const u = gUnit(a, b); if (!u) return null; const L = dist(a, b), n = [-u[1], u[0]], xv = gDotV(u, [v[0] - a[0], v[1] - a[1]]), yv = gDotV(n, [v[0] - a[0], v[1] - a[1]]); if (xv <= 1e-9 || xv >= L - 1e-9 || Math.abs(yv) < 1e-9) return null; const k = yv / (xv * (xv - L)), o = []; for (let i = 0; i <= 48; i++) { const x = L * i / 48, y = k * x * (x - L); o.push([a[0] + u[0] * x + n[0] * y, a[1] + u[1] * x + n[1] * y]); } return gLine(o); }
+          const gAuxLay = () => { if (!need()) return; const u = UI(), h = u.hidden().has("補助線"); u.setHidden("補助線", !h); toast(h ? "補助線のレイヤを表示しました" : "補助線のレイヤを隠しました"); };
+          Object.assign(GZ, {
+            10150: "gHLf", 10151: "gHL", 10153: "gVLf", 10154: "gVL", 11303: "gPerpOn", 11129: "gTanRel", 10954: "gWideC", 10162: "gTA1f", 10134: "gEllRot", 10136: "gEArcRot", 11793: "gParab",
+            10141: "gTxtBox", 10143: "gTxtIns", 11167: "gDimAuto", 11168: "gDimAutoRun", 10178: "gChDim", 10193: "gLdR", 10194: "gLdD", 10195: "gLdC", 11040: "gLdK", 11137: "gSlopeL",
+            10261: "gAuxRel", 10266: "gAuxArcL", 10956: "gAuxPt", 11403: "gAuxTxt", 10267: "gAuxIso", 10671: "gAuxMv", 10670: "gAuxCp",
+            10060: "gProjMv", 10047: "gProjCp", 11466: "gAlign", 10129: "gRectFix", 10063: "gArcFix2", 10902: "gJoinAll", 11131: "gCornerAll",
+            10476: "gTxtRef", 10876: "gTxtRepl", 11989: "gTxtAll", 10769: "gLaySel", 10075: "gLayCopy", 10204: "gExplode", 10506: "gExplode",
+            10483: "gLoupe", 11654: gAuxLay, 11658: gStdShow,
+          });
+          Object.assign(ZT, { 10150: "水平線(図形)", 10151: "水平線(点)", 10153: "垂直線(図形)", 10154: "垂直線(点)", 11303: "線上距離垂線", 11129: "接線(相対角度)", 10954: "幅付きコーナー連続線", 10162: "接円弧(1図形)", 10134: "楕円(回転円)", 10136: "楕円弧(回転円)", 11793: "放物線",
+            10141: "文字箱枠", 10143: "文字挿入", 11167: "統合寸法", 11168: "連続統合寸法", 10178: "面取り寸法", 10193: "引出寸法線－半径", 10194: "引出寸法線－直径", 10195: "引出寸法線－面取", 11040: "引出寸法線－角丸", 11137: "勾配引出線",
+            10261: "補助相対", 10266: "補助円弧長", 10956: "補助点", 11403: "補助文字", 10267: "斜眼紙", 10671: "補助線移動", 10670: "補助線複写", 10060: "投影移動", 10047: "投影複写", 11466: "図形整列移動", 10129: "長方形修正", 10063: "円弧修正２点",
+            10902: "一括図形接続", 11131: "一括コーナー処理", 10476: "文字属性参照", 10876: "文章置き換え", 11989: "一括文字編集", 10769: "レイヤ選択移動複写", 10075: "レイヤ一括複写", 10204: "寸法分解", 10506: "引出線分解", 10483: "ルーペ", 11654: "補助レイヤ", 11658: "標準画面" });
+          Object.assign(ZA, GZ);
           window.__nbGrey = { GZ, gTanCirc, gCornerOp, gSvg, gOpenEnds, gEar, gRingStats, gExport };   // 試験用
         }
         // コマンドヒストリ(最近使ったコマンド 16。はじめは図脳のいまの中身)
