@@ -498,7 +498,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.30.1</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.31.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -3636,6 +3636,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       // v2.47.0(2026-12-11 しおりちゃん側 しおりちゃん「グレーもっといっちゃって」):灰色だった図脳のコマンドをさらに 29 個(前面へ・パラメトリック・寸法/引出属性・風船・グループ一覧・ラスタの多点/メッシュ補正・境界認識・マスク・点線消去・HPGL/IGES/NC・録画・環境の控え ほか)。main.js・.zrd を書く所は触らない。「v2.47.0 灰色の 6 回目」の段)
       // v2.48.0(2026-12-11 ゆきちゃん側 ゆきちゃん「3D の表示を全画面に・LandXML の取込みを分かりやすく」):①ファイル/表示/土木メニューの分かりやすい方に「📥 3D データ(LandXML)を取り込む…」「3D データで保存…」を上の方へ追加(今まではファイル→ファイル入力→LandXML形式 と深かった)。②「🗻 3D(立体)を全画面で見る」= A.v3(IPPATSU_XS.v3open、ipx-v3 は元から inset:0 の全画面)をメニューに追加。③3D 断面の帯を desk で大きく(56vh→72vh)・3D タブのキャンバスに min-height。desk.js のみ(携帯・ippatsu_xs.js・main.js・.zrd は無変更)。「v2.48.0 3D と LandXML」の段)
       // v2.48.1(2026-12-11 ゆきちゃん「3D が全画面にならない」):①「🗻 3D(立体)を全画面で見る」= A.v3 は、面が未読込だと今まで言葉だけ出て開かなかった→面が無ければ先に LandXML を読んでから全画面(ipx-v3)で開くように。②3D 断面の帯に「⛶ 全画面/元の大きさ」切替ボタン(desk だけ。body.dk-xs-full で .xs-panel を inset:0・100vh に)。desk.js のみ。「v2.48.1 3D 全画面」の段)
+      // v2.49.0(2026-12-11 ゆきちゃん「灰色の続き」第1波):灰色だった図脳コマンドを 7 個(名前で 7)働くように。①マップビュー[11189]=全体の小さな地図＋今見ている赤枠、クリックでそこへ移動(読むだけ・mapView)②全図面PDF形式[11575]=1図面なので印刷(PDF)と同じ[A.print]③ヘルプ:図脳RAPIDPRO21マニュアル[13104]・オプションヘルプ[11728]→この版の「使い方」[A.help]④図脳クラブ[12092]・ライセンス認証[11729]・アドイン情報[11139]→この版は自作で該当機能なしの案内[win]。残り灰色 130→123。desk.js のみ(main.js・.zrd・携帯は無変更)。「v2.49.0 灰色 第1波」の段)
       (() => {
         const UA = navigator.userAgent || "", q = location.search || "";
         let pref = null; try { pref = localStorage.getItem("nb.desk"); } catch (e) { /* */ }
@@ -4832,6 +4833,54 @@ canvas.xs-3d { background: #0b0c0e !important; }
           for (const m of u.marks()) { if (Hd.has(m.layer) || m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1) continue; const s = Math.max((m.size || 400) * k / 2, 3); g.beginPath(); g.moveTo(X(m.x) - s, Y(m.y) - s); g.lineTo(X(m.x) + s, Y(m.y) + s); g.moveTo(X(m.x) + s, Y(m.y) - s); g.lineTo(X(m.x) - s, Y(m.y) + s); g.strokeStyle = "#000"; g.lineWidth = 1; g.stroke(); }
           return cv;
         }
+        // ---------------------------------------------------------------- v2.49.0 マップビュー(全体の小さな地図＋今見ている枠。クリックでそこへ移動)。読むだけ(図面は変えない)。desk.js のみ
+        let mapT = null;
+        function mapBounds() {
+          const u = UI(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, any = false;
+          const ext = (x, y) => { if (!isFinite(x) || !isFinite(y)) return; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; any = true; };
+          const Hd = u.hidden ? u.hidden() : new Set();
+          for (const e of u.lines()) { if (e.aux || Hd.has(e.layer)) continue; for (const p of ptsOf(e)) ext(p[0], p[1]); }
+          if (u.marks) for (const m of u.marks()) { if (Hd.has(m.layer)) continue; ext(m.x, m.y); }
+          for (const t of u.texts()) { if (Hd.has(t.layer)) continue; ext(t.x, t.y); }
+          if (!any) return null;
+          const dx = (x1 - x0) || 1, dy = (y1 - y0) || 1; return { x0: x0 - dx * 0.03, y0: y0 - dy * 0.03, x1: x1 + dx * 0.03, y1: y1 + dy * 0.03 };
+        }
+        function mapDraw() {
+          const p = $("dkMap"); if (!p || p.hidden) return; const cv = p.querySelector("canvas"); if (!cv) return;
+          const u = UI(), bb = mapBounds(), w = cv.clientWidth || 220, h = cv.clientHeight || 150, dpr = window.devicePixelRatio || 1;
+          if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+          const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+          if (!bb) { g.fillStyle = "#888"; g.font = "12px sans-serif"; g.fillText("図面がありません", 10, 20); p.__map = null; return; }
+          const mg = 6, k = Math.min((w - 2 * mg) / (bb.x1 - bb.x0), (h - 2 * mg) / (bb.y1 - bb.y0)), ox = (w - (bb.x1 - bb.x0) * k) / 2, oy = (h - (bb.y1 - bb.y0) * k) / 2;
+          const MX = (x) => ox + (x - bb.x0) * k, MY = (y) => h - oy - (y - bb.y0) * k, Hd = u.hidden ? u.hidden() : new Set();
+          g.strokeStyle = "#333"; g.lineWidth = 0.6; g.beginPath(); let n = 0;
+          for (const e of u.lines()) { if (e.aux || Hd.has(e.layer)) continue; const P = ptsOf(e); if (P.length < 2) continue; g.moveTo(MX(P[0][0]), MY(P[0][1])); for (let i = 1; i < P.length; i++) g.lineTo(MX(P[i][0]), MY(P[i][1])); if (e.closed) g.lineTo(MX(P[0][0]), MY(P[0][1])); if (++n > 4000) break; }
+          g.stroke();
+          const m = $("cv"); if (m && hasView()) { const [vx0, vy1] = u.toDrawing(0, 0), [vx1, vy0] = u.toDrawing(m.clientWidth, m.clientHeight); const L = MX(Math.min(vx0, vx1)), R = MX(Math.max(vx0, vx1)), T = MY(Math.max(vy0, vy1)), B = MY(Math.min(vy0, vy1)); g.strokeStyle = "#d00"; g.lineWidth = 1.4; g.strokeRect(L, T, R - L, B - T); }
+          p.__map = { bb, k, ox, oy, h };
+        }
+        function mapView() {
+          if (!need()) return;
+          let p = $("dkMap");
+          if (!p) {
+            const st = document.createElement("style"); st.textContent =
+              ".dk-map{position:fixed;right:calc(var(--dkRw,0px) + 24px);bottom:calc(var(--dkB,48px) + 28px);z-index:360;background:#f0f0f0;border:1px solid #808080;box-shadow:2px 2px 8px rgba(0,0,0,.3);font:12px \"Meiryo UI\",sans-serif}" +
+              ".dk-map .mh{display:flex;align-items:center;gap:4px;background:#0a246a;color:#fff;padding:2px 4px}.dk-map .mh b{flex:1;font-size:12px}.dk-map .mh button{font:inherit;border:1px solid #adadad;background:#e1e1e1;color:#000;min-height:0;padding:0 6px;cursor:pointer;border-radius:0}" +
+              ".dk-map canvas{display:block;width:220px;height:150px;margin:6px;background:#fff;border:1px solid #c0c0c0;cursor:crosshair}";
+            document.head.appendChild(st);
+            p = document.createElement("div"); p.id = "dkMap"; p.className = "dk-map"; p.setAttribute("data-noipx", "");
+            p.innerHTML = '<div class="mh"><b>マップビュー</b><button type="button" data-m="fit">全体</button><button type="button" data-m="close">✕</button></div><canvas></canvas>';
+            body.appendChild(p);
+            p.querySelector('[data-m="close"]').addEventListener("click", () => { p.hidden = true; if (mapT) { clearInterval(mapT); mapT = null; } });
+            p.querySelector('[data-m="fit"]').addEventListener("click", () => { const u = UI(); if (u.fit) u.fit(); redraw(); mapDraw(); });
+            p.querySelector("canvas").addEventListener("click", (e) => {
+              const info = p.__map; if (!info) return; const cv = p.querySelector("canvas"), r = cv.getBoundingClientRect();
+              const wx = info.bb.x0 + (e.clientX - r.left - info.ox) / info.k, wy = info.bb.y0 + (info.h - info.oy - (e.clientY - r.top)) / info.k;
+              const u = UI(), cr = cvR(), s = u.toScreen([wx, wy]); u.pan(cr.width / 2 - s[0], cr.height / 2 - s[1]); redraw(); mapDraw();
+            });
+          }
+          p.hidden = false; mapDraw(); if (!mapT) mapT = setInterval(mapDraw, 500);
+        }
         function printDlg(box) {
           if (!need()) return; calcPaper();
           const b = box || (paper ? [paper.P[0], paper.P[2]] : null); if (!b) return;
@@ -5161,6 +5210,11 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const ZA = {
           57600: A.newDoc, 57601: A.open, 57602: A.close, 57603: A.save, 57604: A.saveAs, 10001: A.info, 10460: A.clear, 12030: A.docs, 11569: A.info,
           11452: A.print, 11798: A.prRange, 10961: A.dxf, 10960: A.open, 90100: A.landOpen, 90101: A.landSave, 57607: A.print, 57609: A.prRange, 10578: A.print, 10681: A.print, 57606: A.print, 57665: A.home, 1: "recent",
+          11575: A.print, 11189: mapView,   // v2.49.0 全図面PDF形式(1図面なので印刷=PDF と同じ)・マップビュー
+          13104: A.help, 11728: A.help,   // v2.49.0 図脳RAPIDPRO21マニュアル・オプションヘルプ → この版の「使い方」
+          12092: () => win("この版について", `<div style="line-height:1.7">脳みそバーン無敵CAD(一発バーン forWindows)は、図脳RAPID の並びに合わせた<b>自作</b>のアプリです。<br>図脳クラブ(会員サービス)はこの版にはありません。<br><small style="color:#555">図脳RAPID・図脳クラブは株式会社フォトロンの製品・サービスです。</small></div>`, () => {}, "OK"),
+          11729: () => win("この版について", `<div style="line-height:1.7">脳みそバーン無敵CAD(一発バーン forWindows)は<b>自作</b>のアプリで、ライセンス認証は要りません(どなたでもそのまま使えます)。<br><small style="color:#555">図脳RAPID は株式会社フォトロンの製品です。</small></div>`, () => {}, "OK"),
+          11139: () => win("この版について", `<div style="line-height:1.7">脳みそバーン無敵CAD(一発バーン forWindows)は<b>自作</b>のアプリです。アドイン(拡張機能)はありません。<br><small style="color:#555">図脳RAPID は株式会社フォトロンの製品です。</small></div>`, () => {}, "OK"),   // v2.49.0 図脳クラブ・ライセンス認証・アドイン情報 → この版の案内(図脳の製品機能は無い)
           57643: A.undo, 57644: A.redo, 57635: A.cut, 57634: A.copy, 57637: A.paste, 10497: () => end(),
           10041: "move", 10042: "copy", 11908: "rotate", 11909: "rotate", 10058: "erase", 10593: delSel, 11244: "scale",
           10043: "mirror", 10052: "mirror", 10053: "mirror", 10054: "mirror", 10044: "mirror", 10049: "mirror", 10050: "mirror", 10051: "mirror",
