@@ -498,7 +498,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.30.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.30.1</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -3635,6 +3635,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       // v2.46.0(2026-12-11 しおりちゃん側 しおりちゃん「グレー宜しく」):灰色だった図脳のコマンドをさらに 37 個(ラスタの整形・補正・合成・RV 変換、TIFF/BMP/SVG の入出力、文字図形化・ブロック置換・引出寸法線 ほか)。main.js・.zrd を書く所は触らない。「v2.46.0 灰色の 5 回目」の段)
       // v2.47.0(2026-12-11 しおりちゃん側 しおりちゃん「グレーもっといっちゃって」):灰色だった図脳のコマンドをさらに 29 個(前面へ・パラメトリック・寸法/引出属性・風船・グループ一覧・ラスタの多点/メッシュ補正・境界認識・マスク・点線消去・HPGL/IGES/NC・録画・環境の控え ほか)。main.js・.zrd を書く所は触らない。「v2.47.0 灰色の 6 回目」の段)
       // v2.48.0(2026-12-11 ゆきちゃん側 ゆきちゃん「3D の表示を全画面に・LandXML の取込みを分かりやすく」):①ファイル/表示/土木メニューの分かりやすい方に「📥 3D データ(LandXML)を取り込む…」「3D データで保存…」を上の方へ追加(今まではファイル→ファイル入力→LandXML形式 と深かった)。②「🗻 3D(立体)を全画面で見る」= A.v3(IPPATSU_XS.v3open、ipx-v3 は元から inset:0 の全画面)をメニューに追加。③3D 断面の帯を desk で大きく(56vh→72vh)・3D タブのキャンバスに min-height。desk.js のみ(携帯・ippatsu_xs.js・main.js・.zrd は無変更)。「v2.48.0 3D と LandXML」の段)
+      // v2.48.1(2026-12-11 ゆきちゃん「3D が全画面にならない」):①「🗻 3D(立体)を全画面で見る」= A.v3 は、面が未読込だと今まで言葉だけ出て開かなかった→面が無ければ先に LandXML を読んでから全画面(ipx-v3)で開くように。②3D 断面の帯に「⛶ 全画面/元の大きさ」切替ボタン(desk だけ。body.dk-xs-full で .xs-panel を inset:0・100vh に)。desk.js のみ。「v2.48.1 3D 全画面」の段)
       (() => {
         const UA = navigator.userAgent || "", q = location.search || "";
         let pref = null; try { pref = localStorage.getItem("nb.desk"); } catch (e) { /* */ }
@@ -3683,6 +3684,9 @@ canvas.xs-3d { background: #0b0c0e !important; }
           body.nb-desk .ipx-xsbtn{right:calc(var(--dkRw,0px) + 30px)!important;bottom:calc(var(--dkB,48px) + 44px)!important}
           body.nb-desk .xs-panel{max-height:72vh!important}
           body.nb-desk .xs-panel .xs-3d:not([hidden]){min-height:46vh!important}
+          body.nb-desk.dk-xs-full .xs-panel{top:0!important;left:0!important;right:0!important;bottom:0!important;max-height:100vh!important;height:100vh!important;z-index:2147482001!important}
+          body.nb-desk.dk-xs-full .xs-panel .xs-3d:not([hidden]){min-height:72vh!important}
+          body.nb-desk .xs-panel .xs-head .dk-xsfull{margin-left:4px}
           #dkMenu,#dkTool,#dkTabs,.dk-vbar,#dkStatus,#dkRulL,#dkRulB,#dkRulC,#dkMpTab,#dkMulti,#dkSbV,#dkSbH,#dkSbC,#dkFloat,#dkLeft{position:fixed;z-index:20;box-sizing:border-box;user-select:none;-webkit-user-select:none;font:12px ${F};color:#000}
           /* メニューバー(左にアプリのアイコン) */
           #dkMenu{z-index:40;left:0;right:0;top:0;height:20px;display:flex;align-items:stretch;background:#fff;border-bottom:1px solid #f0f0f0;padding:0 2px}
@@ -5099,8 +5103,30 @@ canvas.xs-3d { background: #0b0c0e !important; }
           layerTo: () => { const s = sel(), ly = lay(); if (!s.length) { toast("レイヤを変える図形を先に選んでください"); return; } addOp({ t: "layer", keys: s, layer: ly }); setMsg(`✓ ${s.length} 個をレイヤ「${ly}」に移しました(入力レイヤ)。`); },
           fit: () => { viewSave(); const u = UI(); if (u.fit) u.fit(); }, zin: (fast) => { viewSave(); const u = UI(); if (u.zoom) u.zoom(zoomF(fast)); }, zout: (fast) => { viewSave(); const u = UI(); if (u.zoom) u.zoom(1 / zoomF(fast)); }, back: viewBack,
           redraw: () => { calcPaper(); redraw(); }, texts: () => press("#tTexts"),
-          xs: () => { const b = document.querySelector(".ipx-xsbtn"); if (b) b.click(); else toast("3D の部品が見つかりません"); },
-          v3: () => { const X = window.IPPATSU_XS; if (X && X.v3open) X.v3open(); else { const b = document.querySelector(".ipx-3dbtn"); if (b) b.click(); else toast("3D の部品が見つかりません"); } },   // v2.48.0 3D(立体)を全画面で見る(ipx-v3。読み込んだ LandXML など設計の面が要る)
+          xs: () => {   // v2.48.1 断面の帯に「⛶ 全画面」切替を足す(desk だけ)
+            const b = document.querySelector(".ipx-xsbtn"); if (!b) { toast("3D の部品が見つかりません"); return; }
+            b.click();
+            document.body.classList.remove("dk-xs-full");   // 開くときは元の大きさから
+            setTimeout(() => {
+              const head = document.querySelector(".xs-panel .xs-head"); if (!head) return;
+              let fb = head.querySelector(".dk-xsfull");
+              if (!fb) {
+                fb = document.createElement("button"); fb.type = "button"; fb.className = "dk-xsfull";
+                fb.addEventListener("click", () => { const on = document.body.classList.toggle("dk-xs-full"); fb.textContent = on ? "⛶ 元の大きさ" : "⛶ 全画面"; });
+                const close = head.querySelector('[data-xs="close"]'); head.insertBefore(fb, close || null);
+                const panel = document.querySelector(".xs-panel");
+                if (panel) panel.addEventListener("click", (e) => { if (e.target.closest('[data-xs="close"]')) { document.body.classList.remove("dk-xs-full"); fb.textContent = "⛶ 全画面"; } });
+              }
+              fb.textContent = document.body.classList.contains("dk-xs-full") ? "⛶ 元の大きさ" : "⛶ 全画面";
+            }, 60);
+          },
+          v3: async () => {   // v2.48.0 3D(立体)を全画面で見る(ipx-v3)。v2.48.1 面が無ければ先に LandXML を読んでから全画面で開く
+            const X = window.IPPATSU_XS;
+            if (!X || !X.v3open) { const b = document.querySelector(".ipx-3dbtn"); if (b) b.click(); else toast("3D の部品が見つかりません"); return; }
+            const has = () => { const s = X.state || {}; return (s.surf && s.surf.m >= 3) || !!s.gl; };
+            if (!has()) { setMsg("3D(立体)を全画面で見るには、まず 3D データ(LandXML など)が要ります。ファイルを選んでください。"); try { await A.landOpen(); } catch (e) { /* 取消 */ } }
+            if (has()) X.v3open(); else setMsg("3D データが読み込めませんでした。LandXML(.xml)など、面のあるデータを選んでください。", true);
+          },
           help: () => deskHelp(),
           paper: () => { store("nb.deskPaper", load("nb.deskPaper") === "0" ? "1" : "0"); drawFrame(); },
           rul: () => { body.classList.toggle("dk-norul"); store("nb.deskRul", body.classList.contains("dk-norul") ? "0" : "1"); layout(); },
