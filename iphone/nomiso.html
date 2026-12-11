@@ -501,7 +501,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.29.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.30.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -3637,6 +3637,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       // v2.45.0(2026-12-10 しおりちゃん側 しおりちゃん「グレーお願いします」):灰色だった図脳のコマンドをさらに 63 個(塗り 13・土木ハッチング・ラスタ 30・グループ/ブロック/部品・公差文字・テーパ引出線・寸法記号一括・線部分変換・異縮尺移動複写)。塗りの色とラスタは画面の重ね描きだけ(main.js は触らない。保存のときに知らせる)。「v2.45.0 灰色の 4 回目」の段)
       // v2.46.0(2026-12-11 しおりちゃん側 しおりちゃん「グレー宜しく」):灰色だった図脳のコマンドをさらに 37 個(ラスタの整形・補正・合成・RV 変換、TIFF/BMP/SVG の入出力、文字図形化・ブロック置換・引出寸法線 ほか)。main.js・.zrd を書く所は触らない。「v2.46.0 灰色の 5 回目」の段)
       // v2.47.0(2026-12-11 しおりちゃん側 しおりちゃん「グレーもっといっちゃって」):灰色だった図脳のコマンドをさらに 29 個(前面へ・パラメトリック・寸法/引出属性・風船・グループ一覧・ラスタの多点/メッシュ補正・境界認識・マスク・点線消去・HPGL/IGES/NC・録画・環境の控え ほか)。main.js・.zrd を書く所は触らない。「v2.47.0 灰色の 6 回目」の段)
+      // v2.48.0(2026-12-11 ゆきちゃん側 ゆきちゃん「3D の表示を全画面に・LandXML の取込みを分かりやすく」):①ファイル/表示/土木メニューの分かりやすい方に「📥 3D データ(LandXML)を取り込む…」「3D データで保存…」を上の方へ追加(今まではファイル→ファイル入力→LandXML形式 と深かった)。②「🗻 3D(立体)を全画面で見る」= A.v3(IPPATSU_XS.v3open、ipx-v3 は元から inset:0 の全画面)をメニューに追加。③3D 断面の帯を desk で大きく(56vh→72vh)・3D タブのキャンバスに min-height。desk.js のみ(携帯・ippatsu_xs.js・main.js・.zrd は無変更)。「v2.48.0 3D と LandXML」の段)
       (() => {
         const UA = navigator.userAgent || "", q = location.search || "";
         let pref = null; try { pref = localStorage.getItem("nb.desk"); } catch (e) { /* */ }
@@ -3683,6 +3684,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
             min-height:0!important;overflow:auto!important;margin:0!important;border-radius:0!important;transform:none!important;box-shadow:none!important;border-left:2px groove #fff!important;z-index:5;grid-column:auto!important;grid-row:auto!important;font-size:12px}
           body.nb-desk.dk-panel{--dkRw:340px}
           body.nb-desk .ipx-xsbtn{right:calc(var(--dkRw,0px) + 30px)!important;bottom:calc(var(--dkB,48px) + 44px)!important}
+          body.nb-desk .xs-panel{max-height:72vh!important}
+          body.nb-desk .xs-panel .xs-3d:not([hidden]){min-height:46vh!important}
           #dkMenu,#dkTool,#dkTabs,.dk-vbar,#dkStatus,#dkRulL,#dkRulB,#dkRulC,#dkMpTab,#dkMulti,#dkSbV,#dkSbH,#dkSbC,#dkFloat,#dkLeft{position:fixed;z-index:20;box-sizing:border-box;user-select:none;-webkit-user-select:none;font:12px ${F};color:#000}
           /* メニューバー(左にアプリのアイコン) */
           #dkMenu{z-index:40;left:0;right:0;top:0;height:20px;display:flex;align-items:stretch;background:#fff;border-bottom:1px solid #f0f0f0;padding:0 2px}
@@ -5100,6 +5103,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           fit: () => { viewSave(); const u = UI(); if (u.fit) u.fit(); }, zin: (fast) => { viewSave(); const u = UI(); if (u.zoom) u.zoom(zoomF(fast)); }, zout: (fast) => { viewSave(); const u = UI(); if (u.zoom) u.zoom(1 / zoomF(fast)); }, back: viewBack,
           redraw: () => { calcPaper(); redraw(); }, texts: () => press("#tTexts"),
           xs: () => { const b = document.querySelector(".ipx-xsbtn"); if (b) b.click(); else toast("3D の部品が見つかりません"); },
+          v3: () => { const X = window.IPPATSU_XS; if (X && X.v3open) X.v3open(); else { const b = document.querySelector(".ipx-3dbtn"); if (b) b.click(); else toast("3D の部品が見つかりません"); } },   // v2.48.0 3D(立体)を全画面で見る(ipx-v3。読み込んだ LandXML など設計の面が要る)
           help: () => deskHelp(),
           paper: () => { store("nb.deskPaper", load("nb.deskPaper") === "0" ? "1" : "0"); drawFrame(); },
           rul: () => { body.classList.toggle("dk-norul"); store("nb.deskRul", body.classList.contains("dk-norul") ? "0" : "1"); layout(); },
@@ -7672,10 +7676,10 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const COLS = () => CAD16.map(([n, h]) => [`<span class="dk-sw" style="background:${h}"></span> ${n}`, () => A.col(h), "", ""]);
         A.col = (h) => { const s = sel(); if (s.length) { addOp({ t: "color", keys: s, color: h === "#000000" ? "" : h }); setMsg(`✓ ${s.length} 個を ${colName(h)} にしました。`); } else { setPen({ color: h }); setMsg(`入力の線色を ${colName(h)} にしました(これから描く図形)。`); } };
         const XTRA = {
-          "ファイル(F)": [-1, ["DXF で保存…", A.dxf, "", "dxf"], ["座標(SIMA・CSV)の入力…", A.csvIn, "", "csv"], ["座標 CSV 出力…", A.csvOut, "", "csv"], ["座標 SIMA 出力…", A.simaOut, "", "csv"], ["現場を選ぶ…", A.site, "", "site"], "-"],
+          "ファイル(F)": [-1, ["📥 3D データ(LandXML)を取り込む…", A.landOpen, "", "xml"], ["3D データ(LandXML)で保存…", A.landSave, "", "xml"], ["DXF で保存…", A.dxf, "", "dxf"], ["座標(SIMA・CSV)の入力…", A.csvIn, "", "csv"], ["座標 CSV 出力…", A.csvOut, "", "csv"], ["座標 SIMA 出力…", A.simaOut, "", "csv"], ["現場を選ぶ…", A.site, "", "site"], "-"],
           "編集(E)": [0, "-", ["選択を外す", A.unsel, "Esc"], ["直したことを全部もとに戻す", A.reset, ""]],
           "表示(V)": [0, "-", ["文字の表示 入/切", A.texts, "", "txt"], ["用紙枠の表示 入/切", A.paper, "", "frame"], ["定規の表示 入/切", A.rul, "", "dim"], ["浮きパレット(7) 出す/しまう", A.fl, "", "panel"], ["詳しい操作パネル(右)入/切", () => panel(), "", "panel"],
-            ["図面の地を白にする", () => setWhite(true), "", "wb"], ["図面の地を黒にする", () => setWhite(false), "", "wb"], ["3D(断面・LandXML)", A.xs, "", "xs"], ["携帯と同じ画面にする", () => { store("nb.desk", "0"); location.reload(); }, ""]],
+            ["図面の地を白にする", () => setWhite(true), "", "wb"], ["図面の地を黒にする", () => setWhite(false), "", "wb"], ["3D(断面)で測る", A.xs, "", "xs"], ["🗻 3D(立体)を全画面で見る", A.v3, "", "xs"], ["📥 3D データ(LandXML)を取り込む…", A.landOpen, "", "xml"], ["携帯と同じ画面にする", () => { store("nb.desk", "0"); location.reload(); }, ""]],
           "補助(G)": [0, "-", ["補助線(2 点)", go("auxF"), "", "aF"], ["補助線(折れ線)", go("auxPl"), "", "pline"]],
           "設定(S)": [0, "-", ["直したら自動で保存 入/切", A.auto, "", "save"]],
           "ツール(T)": [0, "-", ["詳しい操作パネル(右)入/切", () => panel(), "", "panel"]],
@@ -7685,7 +7689,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const iR = M.findIndex((m) => m[0] === "ラスタ(R)") + 1;
         M.splice(iR, 0,
           ["土木(C)", [["座標リスト(座標を拾う)", go("coord"), "", "coord"], ["SIMA・CSV 入力(点を読む)", A.csvIn, "", "csv"], ["現場の点(点名)を出す/外す", A.site2, "", "site"], ["公共座標設定(2 点)", go("geo"), "", "coord"], "-",
-            ["座標 CSV 出力", A.csvOut, "", "csv"], ["座標 SIMA 出力", A.simaOut, "", "csv"], ["面積計算(計測)", go("mArea"), "", "area"], ["3D(断面・LandXML)", A.xs, "", "xs"], "-",
+            ["座標 CSV 出力", A.csvOut, "", "csv"], ["座標 SIMA 出力", A.simaOut, "", "csv"], ["面積計算(計測)", go("mArea"), "", "area"], ["📥 3D データ(LandXML)を取り込む…", A.landOpen, "", "xml"], ["3D(断面)で測る", A.xs, "", "xs"], ["🗻 3D(立体)を全画面で見る", A.v3, "", "xs"], "-",
             ["ヘロン入力", null], ["ヘロン面積計算", null], ["三斜入力", null], ["三斜面積計算", null], ["トラバース", null], ["縦断図作成(帯表)", null], ["車両旋回軌跡図", null], ["旗上げ", null]]],
           ["表機能(B)", [["座標の表(座標リスト)", go("coord"), "", "csv"], ["表作成", null, "", ""]]]);
         const bar = document.createElement("div"); bar.id = "dkMenu";
