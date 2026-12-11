@@ -885,7 +885,7 @@ function excelLines(state) {
   const out = [];
   for (const lb of bodyLabels().slice(0, CFG.adopt)) {
     const lines = String(state.board.f[lb] || '').split('\n').map(s => s.trim()).filter(Boolean);
-    lines.forEach((l, j) => out.push(CFG.withLabel ? (j ? '　' + l : `${lb}：${l}`) : l));
+    lines.forEach((l, j) => out.push(CFG.withLabel && lb !== '備考' ? (j ? '　' + l : `${lb}：${l}`) : l));   // v2.35.0 備考は見出しを付けない
   }
   return out;
 }
@@ -1080,9 +1080,9 @@ async function buildXlsx(entries) {   // entries: [{jpg:Uint8Array, w, h, lines:
     const r = +attr(m[0], 'r'), cells = new Map();
     for (const c of (m[2] || '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const ref = attr(c[0], 'r'), cn = colNum(ref.match(/^[A-Z]+/)[0]);
-      cells.set(cn, { a: c[1].replace(/\s r="[^"]*"/, ''), inner: c[2] == null ? null : c[2] });
+      cells.set(cn, { a: c[1].replace(/\sr="[^"]*"/, ''), inner: c[2] == null ? null : c[2] });
     }
-    rows.set(r, { a: m[1].replace(/\s r="[^"]*"/, '').replace(/\s spans="[^"]*"/, ''), cells });
+    rows.set(r, { a: m[1].replace(/\sr="[^"]*"/, '').replace(/\sspans="[^"]*"/, ''), cells });
   }
   const mcM = sx.match(/<mergeCells[^>]*>([\s\S]*?)<\/mergeCells>/);
   let merges = mcM ? [...mcM[1].matchAll(/<mergeCell ref="([^"]+)"/g)].map(m => m[1]) : [];
