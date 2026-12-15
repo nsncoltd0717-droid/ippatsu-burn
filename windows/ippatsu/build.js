@@ -50,6 +50,7 @@ function prepare() {
   if (!/<h1 class="hm">写真ペン太郎<small>v/.test(fs.readFileSync(path.join(APP, 'pen.html'), 'utf8'))) throw new Error('pen.html の題名が見つかりません');
   for (const f of ['desktop.js', 'desktop.css']) fs.copyFileSync(path.join(REPO, 'windows', 'pen', f), path.join(APP, f));
   for (const f of ['common.js', 'common.css', 'rail.html']) fs.copyFileSync(path.join(HERE, f), path.join(APP, 'win', f));
+  fs.copyFileSync(path.join(HERE, 'pe_cad.html'), path.join(APP, 'pe_cad.html'));   // 0.6.4 ぺの試作
   for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest']) fs.copyFileSync(path.join(REPO, f), path.join(APP, f));
   for (const d of ['libredwg', 'pdfjs', 'ipx', 'opening']) fs.cpSync(path.join(REPO, 'vendor', d), path.join(APP, 'vendor', d), { recursive: true });
   fs.copyFileSync(path.join(REPO, 'icon-512.png'), path.join(HERE, 'icon.png'));
@@ -68,7 +69,7 @@ async function build() {
     dir: HERE, out: DIST, name: EXE, executableName: EXE,
     platform: 'win32', arch: 'x64', overwrite: true, asar: true, prune: true,
     appVersion: pkg.version, appCopyright: '一発バーン',
-    ignore: [/^\/node_modules($|\/)/, /^\/(common\.(js|css)|rail\.html)$/, /^\/引継ぎ/, /^\/icon\.ico$/, /^\/dist($|\/)/, /^\/build\.js$/, /^\/README\.md$/, /^\/\.gitignore$/],
+    ignore: [/^\/node_modules($|\/)/, /^\/(common\.(js|css)|rail\.html|pe_cad\.html)$/, /^\/引継ぎ/, /^\/icon\.ico$/, /^\/dist($|\/)/, /^\/build\.js$/, /^\/README\.md$/, /^\/\.gitignore$/],
     win32metadata: { CompanyName: '一発バーン', FileDescription: NAME, ProductName: NAME, InternalName: NAME },
   });
   const outDir = outs[0];
