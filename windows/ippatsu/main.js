@@ -36,11 +36,14 @@ const APPS = [
   { key: 'utsushi', file: 'utsushi.html', name: 'こっそり写し太郎', short: '写し', mark: '⑤', color: '#c2255c' },
   { key: 'pen', file: 'pen.html', name: '写真ペン太郎', short: 'ペン', mark: '⑥', color: '#e8590c' },
   { key: 'hisoka', file: 'hisoka.html', name: 'ひそかに調べ太郎', short: 'ひそか', mark: '⑦', color: '#0c8599' },
+  // 0.6.4：ぺ(Codex)の試作。脳みそ v0.31.0 を元にした図脳風の画面(試作03 マルチパレット)。本物の脳みそ(①)はそのまま
+  { key: 'pe', file: 'pe_cad.html', name: 'ぺ試作 脳みそCAD(試作03)', short: 'ぺ試作', mark: '試', color: '#868e96' },
 ];
 // 「アプリの更新」で取ってくる物：配る名前 → 公開ページの場所
 const WEB_FILES = {
   'index.html': 'index.html', 'nomiso.html': 'nomiso.html', 'sumi.html': 'sumi.html', 'kamashi.html': 'kamashi.html',
   'kurukuru.html': 'kurukuru.html', 'utsushi.html': 'utsushi.html', 'pen.html': 'pen.html', 'hisoka.html': 'hisoka.html',
+  'pe_cad.html': 'windows/ippatsu/pe_cad.html',
   'desktop.js': 'windows/pen/desktop.js', 'desktop.css': 'windows/pen/desktop.css',
   'win/common.js': 'windows/ippatsu/common.js', 'win/common.css': 'windows/ippatsu/common.css', 'win/rail.html': 'windows/ippatsu/rail.html',
 };
@@ -312,7 +315,7 @@ async function update() {
   const got = {};
   for (const [name, rel] of Object.entries(WEB_FILES)) {
     try { got[name] = await fetchBuf(rel); } catch (e) {
-      if (name.endsWith('.html') && !name.startsWith('win/')) return { ok: false, error: 'インターネットにつながらないか、公開ページが開けません。' + e.message };
+      if (name.endsWith('.html') && !name.startsWith('win/') && name !== 'pe_cad.html') return { ok: false, error: 'インターネットにつながらないか、公開ページが開けません。' + e.message };
     }
   }
   for (const n of Object.keys(got)) {
