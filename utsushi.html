@@ -288,6 +288,10 @@
     '#ipxOp.two .s1{opacity:0}#ipxOp.two .s2{opacity:1}',
     '#ipxOp .s2 .pic{position:absolute;top:-2%;right:-2%;bottom:-2%;left:-2%;background:center 30%/cover no-repeat;transform:scale(1.02)}',
     '#ipxOp .s2 video.pic{top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;transform:none}',
+    // v2.57.1:横長の画面(PC・横にした携帯)では縦長の動画を切らずに全体を見せる(高さに合わせて真ん中。左右は待ち絵をぼかして暗く)。縦長の画面は今までのまま
+    '#ipxOp.wide .s2 video.pic{object-fit:contain;object-position:center center}',
+    '#ipxOp .s2 .bg{display:none;position:absolute;top:-6%;right:-6%;bottom:-6%;left:-6%;background:center/cover no-repeat;filter:blur(22px) brightness(.45)}',
+    '#ipxOp.wide .s2 .bg{display:block}',
     '#ipxOp.two .s2 div.pic{animation:ipxZoom ' + (T2 + 900) + 'ms ease-out forwards}',
     '#ipxOp .s2 .shade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(8,20,45,.0) 45%,rgba(8,20,45,.55) 72%,rgba(8,20,45,.92) 100%)}',
     '#ipxOp .s2 .ttl{position:absolute;left:0;right:0;bottom:calc(var(--oh,1vh)*7 + env(safe-area-inset-bottom));text-align:center;color:#fff;opacity:0;transform:translateY(14px)}',
@@ -321,7 +325,7 @@
   var el = document.createElement('div'); el.id = 'ipxOp'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML =
     (C.nologo ? '' : '<div class="sc s1"><div class="lg"><img alt="GRANTES" src="' + C.logo + '"><\/div><\/div>') +
-    '<div class="sc s2">' + (MOV ? '<video class="pic" playsinline preload="auto" disablepictureinpicture controlslist="nofullscreen nodownload noremoteplayback"' + (C.poster ? ' poster="' + C.poster + '"' : '') + '><\/video>' : '<div class="pic" style="background-image:url(\'' + C.girl + '\')"><\/div>') + '<div class="shade"><\/div>' +
+    '<div class="sc s2">' + (MOV && C.poster ? '<div class="bg" style="background-image:url(\'' + C.poster + '\')"><\/div>' : '') + (MOV ? '<video class="pic" playsinline preload="auto" disablepictureinpicture controlslist="nofullscreen nodownload noremoteplayback"' + (C.poster ? ' poster="' + C.poster + '"' : '') + '><\/video>' : '<div class="pic" style="background-image:url(\'' + C.girl + '\')"><\/div>') + '<div class="shade"><\/div>' +
     '<div class="ttl"><b>' + esc(C.name || '一発バーン') + '<\/b>' + (C.ver ? '<i>' + esc(C.ver) + '<\/i>' : '') + '<small>GRANTES<\/small><\/div><div class="bar"><\/div><\/div>' +
     '<div class="catch"><\/div><div class="skip">▶ タップでスキップ<\/div>' + (MOV ? '<div class="snd">🔊 音を出す<\/div>' : '');
   // <body> がまだ無くても、<html> に直接つけて最初から全面を覆う(下の画面がちらっと見えないように)
@@ -336,6 +340,7 @@
     var S = el.style;
     S.right = 'auto'; S.bottom = 'auto'; S.left = (v ? v.offsetLeft : 0) + 'px'; S.top = (v ? v.offsetTop : 0) + 'px'; S.width = w + 'px'; S.height = h + 'px';
     S.setProperty('--ow', (w / 100) + 'px'); S.setProperty('--oh', (h / 100) + 'px');
+    el.classList.toggle('wide', w > h * 0.9);   // v2.57.1:横長(ほぼ正方形より横に広い)
   }
   fit();
   if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
@@ -351,36 +356,75 @@
     // v2.12.0:動画は HTML に埋めず別のファイル(C.movie は URL)。取ってきて Blob URL にする(data: の動画は iPhone で流れないことがあり、
     // Android のアプリは .mp4 の種類を知らせないため)。取れない・遅いときは動画をやめて絵で進む
     vid.addEventListener('ended', function () { close(); });
+    // v2.57.1(ゆきちゃん「スマホで、最初は早送りで次回以降は動きません」):読めない動画(error)は絵へ。速さはいつも 1 倍
+    vid.addEventListener('error', function () { noMovie(); });
+    try { vid.defaultPlaybackRate = 1; vid.playbackRate = 1; } catch (e) { }
+    vid.addEventListener('canplaythrough', function () { ready = true; if (waitPlay) { waitPlay = false; play(); } });
+    vid.addEventListener('loadeddata', function () { if (vid && vid.readyState >= 3) ready = true; });
     try {
       if (/^[A-Za-z0-9+\/=]{200}/.test(C.movie)) {   // 古い形(base64)
         var bin = atob(C.movie), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         vurl = URL.createObjectURL(new Blob([u8], { type: 'video/mp4' })); vid.src = vurl;
       } else fetch(C.movie).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
         if (done || !vid) return;
-        vurl = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); vid.src = vurl;
-        if (el.classList.contains('two')) play();
+        if (!b || b.size < 1000 || (b.type && !/video|octet|mp4/i.test(b.type))) throw 0;   // v2.57.1:動画でない物(404 の画面など)を流さない
+        vurl = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); vid.src = vurl; try { vid.load(); } catch (x) { }
+        if (el.classList.contains('two')) startWhenReady();
       }).catch(function () { noMovie(); });
     } catch (e) { noMovie(); }
   }
+  var ready = false, waitPlay = false, tWait = 0, watch = 0, retried = false, started = false;
   function noMovie() {   // 動画が使えない → 女の子の絵(または待ち絵)で今までどおり
     if (!vid || done) return;
+    clearInterval(watch); clearTimeout(tWait); waitPlay = false;
+    var old = vid; vid = null;
+    try { old.pause(); old.removeAttribute('src'); old.load(); } catch (e) { }
+    if (vurl) { try { URL.revokeObjectURL(vurl); } catch (e) { } vurl = ''; }
     var d = document.createElement('div'); d.className = 'pic'; d.style.backgroundImage = "url('" + (C.girl || C.poster || '') + "')";
-    vid.parentNode.replaceChild(d, vid); vid = null;
+    if (old.parentNode) old.parentNode.replaceChild(d, old);
     var s = el.querySelector('.snd'); if (s) s.remove();
+    var bg = el.querySelector('.s2 .bg'); if (bg) bg.remove();
     if (el.classList.contains('two')) { clearTimeout(t2); t2 = setTimeout(close, 3400); }
   }
+  // v2.57.1:十分に読めてから(canplaythrough。最大 1.5 秒待つ)0 秒から流す。読み切る前に流すと、遅い携帯ではコマが音や時計に追いつこうとまとめて飛ぶ(早送りに見える)
+  function startWhenReady() {
+    if (!vid || done) return;
+    if (ready || vid.readyState >= 4) { play(); return; }
+    waitPlay = true; clearTimeout(tWait);
+    tWait = setTimeout(function () { if (waitPlay && vid) { waitPlay = false; play(); } }, 1500);
+  }
   function play() {
+    if (!vid || done) return;
     var snd = el.querySelector('.snd');
-    var mute = function () { try { vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () { }); if (snd) snd.classList.add('on'); } catch (e) { } };
-    try { vid.currentTime = 0; vid.muted = false; var pp = vid.play(); if (pp && pp.catch) pp.catch(mute); } catch (e) { mute(); }
+    var mute = function () { try { if (!vid) return; vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () { }); if (snd) snd.classList.add('on'); } catch (e) { } };
+    try { vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play(); if (pp && pp.catch) pp.catch(mute); } catch (e) { mute(); }
+    // 流れ始めたかを currentTime の進みで見張る。1.2 秒進まなければ 1 回だけ読み直して流し直し、それでもだめなら絵に替えて短く閉じる(止まった待ち絵を 10 秒見せない)
+    clearInterval(watch); started = false;
+    var last = -1, still = 0, t0 = Date.now();
+    watch = setInterval(function () {
+      if (!vid || done) { clearInterval(watch); return; }
+      if (document.hidden) return;   // 裏に回っている間は数えない
+      var ct = vid.currentTime || 0;
+      if (ct > 0.05) started = true;
+      if (Math.abs(vid.playbackRate - 1) > 1e-6) { try { vid.playbackRate = 1; } catch (e) { } }
+      if (ct === last && !vid.ended) still += 250; else still = 0;
+      last = ct;
+      if (still >= 1200 || (!started && Date.now() - t0 > 2200)) {
+        if (!retried) { retried = true; still = 0; t0 = Date.now(); try { var src = vid.src; vid.pause(); vid.removeAttribute('src'); vid.load(); vid.src = src; vid.load(); } catch (e) { } ready = false; clearInterval(watch); startWhenReady(); clearTimeout(t2); t2 = setTimeout(close, T2); }
+        else noMovie();
+      }
+    }, 250);
   }
   function two() {
     el.classList.add('two');
     if (vid && !vurl) {   // 動画がまだ届いていない:1.5 秒だけ待って、だめなら絵で進む
       setTimeout(function () { if (!vurl) noMovie(); }, 1500);
-    } else if (vid) play();
+    } else if (vid) startWhenReady();
     t2 = setTimeout(close, vid || !MOV ? T2 : 3400);
   }
+  // v2.57.1:画面を離れたら(ほかのアプリ・画面を消す)動画を止めて閉じ、動画のメモリを放す。次に開いたときに前の動画が残らないように
+  document.addEventListener('visibilitychange', function () { if (document.hidden && el.classList.contains('two')) close(); });
+  window.addEventListener('pagehide', function () { close(); });
   // 女の子の絵を先に読み込んでおく(切り替えで白くならないように)
   if (!vid && !C.nologo) { var pre = new Image(); pre.src = C.girl; }   // ロゴなし(すぐ絵)のときは要らない(同じ絵を 2 回取りに行かない)
   if (C.nologo) two(); else t1 = setTimeout(two, T1);
