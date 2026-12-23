@@ -884,7 +884,7 @@
     <script>window.IPPATSU_APP = "kurukuru";</script>
     <script src="vendor/ipx/common_fdd368acbd.js"></script>
     <script src="vendor/ipx/xs_05c729687e.js"></script>
-    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.41.0", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
+    <script>window.IPPATSU_OPENING = { name: "くるくる回し太郎", ver: "v0.41.1", girl: "vendor/opening/opening_girl_479cca19.webp", nologo: true, key: "ipx.op.kurukuru" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -1032,7 +1032,12 @@
     if (!vid || done) return;
     var snd = el.querySelector('.snd');
     var mute = function () { try { if (!vid) return; vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () { }); if (snd) snd.classList.add('on'); } catch (e) { } };
-    try { vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play(); if (pp && pp.catch) pp.catch(mute); } catch (e) { mute(); }
+    // v2.60.1(ゆきちゃん「グラン君の声(スマホ)が出ないです」):音なしに替えるのは、端末に音つきの自動再生を止められた(NotAllowedError)ときだけ。
+    // 読み直しで止めたとき(AbortError)などは音ありのまま(前はどの失敗でも音なしになり、やり直しのあとも音が出なかった)。音ありで流れたら 🔊 を隠す
+    try {
+      vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play();
+      if (pp && pp.then) pp.then(function () { if (vid && !vid.muted && snd) snd.classList.remove('on'); }, function (err) { if (err && err.name === 'NotAllowedError') mute(); });
+    } catch (e) { mute(); }
     // 流れ始めたかを currentTime の進みで見張る。1.2 秒進まなければ 1 回だけ読み直して流し直し、それでもだめなら絵に替えて短く閉じる(止まった待ち絵を 10 秒見せない)
     clearInterval(watch); started = false;
     var last = -1, still = 0, t0 = Date.now();
@@ -1068,11 +1073,19 @@
     if (e.cancelable) e.preventDefault(); e.stopPropagation();
     if (done) return;
     var tg = e.target;
-    if (vid && tg && tg.classList && tg.classList.contains('snd')) { vid.muted = false; tg.classList.remove('on'); try { vid.play(); } catch (x) { } return; }   // 🔊 は音を出すだけ
+    if (vid && tg && tg.classList && tg.classList.contains('snd')) return;   // 🔊 は音を出すだけ(スキップにならない)。音を出すのは指を離したとき(下の sndUp)
     close();
   }
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { el.addEventListener(n, tap, { capture: true, passive: false }); });
-  ['click', 'touchend', 'pointerup', 'mouseup'].forEach(function (n) { el.addEventListener(n, function (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, { capture: true, passive: false }); });
+  // v2.60.1:🔊 は指を離したとき(touchend・pointerup・click。携帯ではここで「さわった」と認められる)に音を出す。押したとき(touchstart)だと音つきが止められて動画が止まることがある。
+  // 音ありで流せなければ音なしに戻して 🔊 を残す
+  function sndUp(e) {
+    var tg = e.target;
+    if (done || !vid || !tg || !tg.classList || !tg.classList.contains('snd') || !tg.classList.contains('on')) return;
+    vid.muted = false; tg.classList.remove('on');
+    try { var p3 = vid.play(); if (p3 && p3.catch) p3.catch(function () { if (vid) { vid.muted = true; try { vid.play(); } catch (y) { } tg.classList.add('on'); } }); } catch (x) { }
+  }
+  ['click', 'touchend', 'pointerup', 'mouseup'].forEach(function (n) { el.addEventListener(n, function (e) { sndUp(e); if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, { capture: true, passive: false }); });
   function docTap(e) { if (!done && document.getElementById('ipxOp')) tap(e); }   // 覆いに指が届かない端末でも(画面のどこでも)
   document.addEventListener('touchstart', docTap, { capture: true, passive: false });
   window.IPPATSU_OPENING_CLOSE = close;
@@ -1190,7 +1203,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.41.0</small></h1>
+      <h1>くるくる回し太郎 <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.41.1</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面か点ファイルをひらく" /></div>
       <button class="ghost hbtn" id="ctlBtn" type="button" aria-label="杭ナビ操作盤">🎛</button>
       <button class="ghost hbtn" id="menuBtn" type="button" aria-label="メニュー">メニュー</button>
@@ -3972,12 +3985,33 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
           pirorin: [[988, 0, 0.08], [1319, 0.08, 0.08], [1976, 0.16, 0.2]],   // ピロリン
           pii: [[2400, 0, 0.3]],                                // ピー
         };
-        let actx = null;
+        let actx = null, vGesture = 0;
+        // v0.41.1(ゆきちゃん「グラン君の声(スマホ)が出ないです」):止まっている(suspended・iPhone の interrupted)ときはいつも起こす。閉じていたら作り直す
         function audioCtx() {
-          try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) { actx = null; }
+          try {
+            if (actx && actx.state === "closed") { actx = null; vReset(); }
+            if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+            if (actx.state !== "running") { const p = actx.resume(); if (p && p.then) p.then(vFlush, () => { }); }
+          } catch (e) { actx = null; }
           return actx;
         }
-        document.addEventListener("pointerdown", audioCtx, { capture: true, passive: true });   // 最初に触ったときに音を使えるようにしておく(あとでサーチ完了でも鳴るように)
+        document.addEventListener("pointerdown", () => { vGesture = Date.now(); audioCtx(); }, { capture: true, passive: true });   // 最初に触ったときに音を使えるようにしておく(あとでサーチ完了でも鳴るように)
+        // v0.41.1:ほかのアプリ・画面を消したあと戻ったら、止まった音を起こす(Android の WebView は裏で AudioContext が止まる)
+        const acWake = () => { if (!document.hidden && actx && actx.state !== "running") { try { const p = actx.resume(); if (p && p.then) p.then(vFlush, () => { }); } catch (e) { } } };
+        document.addEventListener("visibilitychange", acWake); window.addEventListener("pageshow", acWake); window.addEventListener("focus", acWake);
+        // 音が動くまで待つ(最大 0.8 秒)。動かないとき、画面にさわった直後(1 秒以内)なら作り直す(さわっていないと作り直しても動かないので、作り直さない)
+        const tmo = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+        async function acReady() {
+          let ac = audioCtx(); if (!ac) return null;
+          if (ac.state === "running") return ac;
+          await tmo(ac.resume().catch(() => { }), 800);
+          if (ac.state === "running") return ac;
+          if (Date.now() - vGesture > 1000) return null;
+          try { ac.close(); } catch (e) { }
+          actx = null; vReset(); ac = audioCtx(); if (!ac) return null;
+          await tmo(ac.resume().catch(() => { }), 800);
+          return ac.state === "running" ? ac : null;
+        }
         function beep(kind, force) {
           const id = kind === "meas" ? "cfgSndMeas" : "cfgSndSearch";
           const name = $(id) ? $(id).value : "piron", tones = SOUNDS[name];
@@ -4006,30 +4040,49 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
         //   chikazuite 近づいてきたのだ(杭打ち 3 m 以内)・mouchotto もうちょっとなのだ(30 cm 以内)・koko ここなのだ(誤差の範囲)
         // Android の WebView は画面にさわる前に音を出せないので、最初のタップで AudioContext を起こして、声を読み込んで(デコードして)おく。同じ声は 3 秒あける。
         const VOICE = window.IPPATSU_VOICE || {};
-        const vBuf = {}, vLast = {};
-        let vLoading = false;
+        const vBuf = {}, vLast = {}, vSt = {};   // vSt[声] = { busy: 読み込み中の Promise, fails: 続けて失敗した数, next: 次に読み直してよい時刻, err: 理由 }
+        let vPend = null;   // 読めていない・音が止まっているときに、待って鳴らす声(1.5 秒以内に用意できたら鳴らす)
         const voiceOn = () => sndMode() !== "beep";
-        function voiceLoad() {
-          if (vLoading || !Object.keys(VOICE).length) return;
-          const ac = audioCtx(); if (!ac) return;
-          vLoading = true;
-          for (const k in VOICE) fetch(VOICE[k]).then((r) => (r.ok ? r.arrayBuffer() : null))
-            .then((b) => (b ? new Promise((ok, ng) => ac.decodeAudioData(b, ok, ng)) : null)).then((buf) => { if (buf) vBuf[k] = buf; }).catch(() => { /* 声が無くても電子音は鳴る */ });
+        function vReset() { for (const k in vBuf) delete vBuf[k]; for (const k in vSt) delete vSt[k]; }   // 音を作り直したら声も読み直す
+        // v0.41.1:声を 1 つずつ読む。失敗しても次に使うときに読み直す(続けて失敗したら 2・4・8…最大 30 秒あける)。前は 1 回失敗すると二度と読まなかった
+        function voiceLoadOne(k) {
+          if (vBuf[k]) return Promise.resolve(true);
+          const st = vSt[k] || (vSt[k] = { busy: null, fails: 0, next: 0, err: "" });
+          if (st.busy) return st.busy;
+          if (Date.now() < st.next) return Promise.resolve(false);
+          const ac = audioCtx(); if (!ac) { st.err = "この端末では音を出せません"; return Promise.resolve(false); }
+          st.busy = fetch(VOICE[k]).then((r) => { if (!r.ok) throw new Error("声のファイルを取れません(" + r.status + ")"); return r.arrayBuffer(); }, () => { throw new Error("声のファイルを取れません(通信)"); })
+            .then((b) => new Promise((ok, ng) => { try { const p = ac.decodeAudioData(b, ok, () => ng(new Error("声のファイルを読めません"))); if (p && p.catch) p.catch(() => ng(new Error("声のファイルを読めません"))); } catch (e) { ng(new Error("声のファイルを読めません")); } }))
+            .then((buf) => { if (actx === ac) vBuf[k] = buf; st.fails = 0; st.err = ""; st.busy = null; vFlush(); return !!vBuf[k]; },
+              (e) => { st.fails++; st.err = (e && e.message) || "声を読めません"; st.next = st.fails < 2 ? 0 : Date.now() + Math.min(30000, 1000 * Math.pow(2, st.fails - 1)); st.busy = null; return false; });
+          return st.busy;
         }
+        function voiceLoad() { if (!Object.keys(VOICE).length) return; for (const k in VOICE) voiceLoadOne(k); }
         document.addEventListener("pointerdown", voiceLoad, { capture: true, passive: true });
-        function voice(key, delay, force) {
-          if ((!voiceOn() && !force) || !VOICE[key]) return false;
-          const ac = audioCtx(); if (!ac) return false;
-          voiceLoad();
-          const buf = vBuf[key], now = Date.now();
-          if (!buf || (!force && now - (vLast[key] || 0) < 3000)) return false;
+        function vPlay(key, delay) {
+          const ac = actx, buf = vBuf[key]; if (!ac || !buf || ac.state !== "running") return false;
           if (sndMode() === "voice") delay = 0.02;   // 電子音が無いので待たない
-          vLast[key] = now;
+          vLast[key] = Date.now();
           const vol = Math.max(0, Math.min(1.5, Number(($("cfgVoiceVol") || {}).value || 1)));
           const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = vol;
           s.buffer = buf; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + (delay == null ? 0.35 : delay));   // 電子音のあとに
           if (window.__voiceLog) window.__voiceLog.push(key);
           return true;
+        }
+        function vFlush() {   // 待っていた声を、用意ができたら鳴らす(1.5 秒を過ぎたらやめる)
+          const p = vPend; if (!p) return;
+          if (Date.now() - p.t > 1500) { vPend = null; return; }
+          if (actx && actx.state === "running" && vBuf[p.key]) { vPend = null; vPlay(p.key, p.delay); }
+        }
+        // 鳴らせたら true。まだ鳴らせない(声を読んでいる・音が止まっている)ときは false を返し、queue なら 1.5 秒以内に用意できれば鳴らす
+        function voice(key, delay, force, queue) {
+          if ((!voiceOn() && !force) || !VOICE[key]) return false;
+          const ac = audioCtx(); if (!ac) return false;
+          if (!force && Date.now() - (vLast[key] || 0) < 3000) return false;
+          if (vBuf[key] && ac.state === "running") { vPend = null; return vPlay(key, delay); }
+          voiceLoadOne(key);
+          if (queue !== false) vPend = { key, delay, t: Date.now() };
+          return false;
         }
         // 杭打ちの近づき:段階(0 遠い・1 3 m 以内・2 30 cm 以内・3 誤差の範囲)が、その点でいちばん近づいた段階を超えたときだけ声。
         // 杭を立て直して出たり入ったりしても繰り返さない。下の段階に 6 秒以上いたら(離れて出直したら)もう一度言う。点を変えたら最初から
@@ -4040,10 +4093,23 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
           const lv = g.ok ? 3 : g.r <= 300 ? 2 : g.r <= 3000 ? 1 : 0, now = Date.now();
           if (lv < vNearPeak) { if (!vNearBelow) vNearBelow = now; else if (now - vNearBelow > 6000) { vNearPeak = lv; vNearBelow = 0; } }
           else vNearBelow = 0;
-          if (lv > vNearPeak) { voice(["", "chikazuite", "mouchotto", "koko"][lv], lv === 3 ? 0.45 : 0.15); vNearPeak = lv; }
+          // v0.41.1:鳴らせたときだけ段階を進める(声がまだ読めていない・音が止まっているときは、次の位置の知らせでまた試す。前は鳴らなくても進めて、その段階の声が二度と出なかった)
+          if (lv > vNearPeak) { const k = ["", "chikazuite", "mouchotto", "koko"][lv]; if (voice(k, lv === 3 ? 0.45 : 0.15, false, false) || !voiceOn() || !VOICE[k] || Date.now() - (vLast[k] || 0) < 3000) vNearPeak = lv; }
           vNearLvl = lv;
         }
-        window.kurukuruVoice = { play: voice, near: voiceNear, loaded: () => Object.keys(vBuf), state: () => ({ vNearLvl, vNearPeak }) };   // 試験用
+        // v0.41.1:⚙ の「🔊 グラン君の声を試す」。鳴らせないときは理由を短く出す
+        async function voiceTest() {
+          if (!Object.keys(VOICE).length || !VOICE.tsugi) return "この画面には声のファイルが入っていません。";
+          if (!audioCtx()) return "この端末では音を出せません(音の部品 AudioContext が使えません)。";
+          const ac = await acReady();
+          if (!ac) return "音が止められています。画面にさわってから、もう一度押してください。";
+          if (vSt.tsugi) vSt.tsugi.next = 0;   // 試すときは待たずに読み直す
+          if (!(await tmo(voiceLoadOne("tsugi"), 8000))) return "グラン君の声を読めません(" + ((vSt.tsugi && vSt.tsugi.err) || "時間切れ") + ")。電波のある所で、もう一度押してください。";
+          voiceLoad();   // ほかの声も読み直しておく
+          vPlay("tsugi", 0.02);
+          return (sndMode() === "beep" ? "「鳴らす音」が「電子音だけ」なので、作業の中では声は出ません(ここでは試しに鳴らしました)。" : "グラン君の声を鳴らしました。") + "聞こえないときは、端末のメディアの音量(音楽・動画の音量)を上げてください。";
+        }
+        window.kurukuruVoice = { play: voice, near: voiceNear, loaded: () => Object.keys(vBuf), state: () => ({ vNearLvl, vNearPeak, ac: actx && actx.state, st: JSON.parse(JSON.stringify(vSt, (k, v) => (k === "busy" ? !!v : v))) }), test: voiceTest, ctx: () => actx };   // 試験用
 
         // ================================================================ 杭打ちの誘導(プリズムの今の位置 → 出す点までの 前後・左右・上下)と近づき音
         // プリズムの位置 = 器械点 + 水平距離 ×(方向角 = 杭ナビの水平角 + 向きのずれ hOff)。器械設置で器械点と hOff が決まっていると出る。
@@ -4986,7 +5052,7 @@ setStatus("🔗 くるくる中継が見つかりません。Termux で中継を
 
         $("sndMeasTest").addEventListener("click", () => beep("meas", true));
         $("sndSearchTest").addEventListener("click", () => beep("search", true));
-        $("sndVoiceTest").addEventListener("click", () => { audioCtx(); voiceLoad(); setTimeout(() => { if (!voice("tsugi", 0.02, true)) setStatus("グラン君の声を読み込み中です。もう一度押してください。"); }, 300); });
+        $("sndVoiceTest").addEventListener("click", () => { vGesture = Date.now(); audioCtx(); setStatus("グラン君の声を用意しています…"); voiceTest().then(setStatus, (e) => setStatus("グラン君の声を鳴らせません(" + ((e && e.message) || e) + ")。")); });
 
         // ---- メニューのタイル
         const SOON = {

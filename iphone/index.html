@@ -172,7 +172,7 @@
     <script src="vendor/ipx/ios_f85f40675d.js"></script>
     <script src="vendor/ipx/common_abc51c9d78.js"></script>
     <script>window.IPPATSU_IOS && IPPATSU_IOS.afterCommon && IPPATSU_IOS.afterCommon();</script>
-    <script>window.IPPATSU_OPENING = { name: "一発バーン", ver: "v2.60.0", logo: "vendor/opening/opening_logo_efcc8fdb.webp", girl: "vendor/opening/opening_girl_479cca19.webp", movie: "vendor/opening/opening_movie_28987426.mp4", poster: "vendor/opening/opening_movie_c1e8b858.webp" };
+    <script>window.IPPATSU_OPENING = { name: "一発バーン", ver: "v2.63.0", logo: "vendor/opening/opening_logo_efcc8fdb.webp", girl: "vendor/opening/opening_girl_479cca19.webp", movie: "vendor/opening/opening_movie_28987426.mp4", poster: "vendor/opening/opening_movie_c1e8b858.webp" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
 // 11-24 音つきに:まず音ありで流し、端末に止められたら(iPhone など)音なしで流して「🔊 音を出す」を出す。押すと音が出る(スキップにはならない)。
@@ -320,7 +320,12 @@
     if (!vid || done) return;
     var snd = el.querySelector('.snd');
     var mute = function () { try { if (!vid) return; vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () { }); if (snd) snd.classList.add('on'); } catch (e) { } };
-    try { vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play(); if (pp && pp.catch) pp.catch(mute); } catch (e) { mute(); }
+    // v2.60.1(ゆきちゃん「グラン君の声(スマホ)が出ないです」):音なしに替えるのは、端末に音つきの自動再生を止められた(NotAllowedError)ときだけ。
+    // 読み直しで止めたとき(AbortError)などは音ありのまま(前はどの失敗でも音なしになり、やり直しのあとも音が出なかった)。音ありで流れたら 🔊 を隠す
+    try {
+      vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play();
+      if (pp && pp.then) pp.then(function () { if (vid && !vid.muted && snd) snd.classList.remove('on'); }, function (err) { if (err && err.name === 'NotAllowedError') mute(); });
+    } catch (e) { mute(); }
     // 流れ始めたかを currentTime の進みで見張る。1.2 秒進まなければ 1 回だけ読み直して流し直し、それでもだめなら絵に替えて短く閉じる(止まった待ち絵を 10 秒見せない)
     clearInterval(watch); started = false;
     var last = -1, still = 0, t0 = Date.now();
@@ -356,11 +361,19 @@
     if (e.cancelable) e.preventDefault(); e.stopPropagation();
     if (done) return;
     var tg = e.target;
-    if (vid && tg && tg.classList && tg.classList.contains('snd')) { vid.muted = false; tg.classList.remove('on'); try { vid.play(); } catch (x) { } return; }   // 🔊 は音を出すだけ
+    if (vid && tg && tg.classList && tg.classList.contains('snd')) return;   // 🔊 は音を出すだけ(スキップにならない)。音を出すのは指を離したとき(下の sndUp)
     close();
   }
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { el.addEventListener(n, tap, { capture: true, passive: false }); });
-  ['click', 'touchend', 'pointerup', 'mouseup'].forEach(function (n) { el.addEventListener(n, function (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, { capture: true, passive: false }); });
+  // v2.60.1:🔊 は指を離したとき(touchend・pointerup・click。携帯ではここで「さわった」と認められる)に音を出す。押したとき(touchstart)だと音つきが止められて動画が止まることがある。
+  // 音ありで流せなければ音なしに戻して 🔊 を残す
+  function sndUp(e) {
+    var tg = e.target;
+    if (done || !vid || !tg || !tg.classList || !tg.classList.contains('snd') || !tg.classList.contains('on')) return;
+    vid.muted = false; tg.classList.remove('on');
+    try { var p3 = vid.play(); if (p3 && p3.catch) p3.catch(function () { if (vid) { vid.muted = true; try { vid.play(); } catch (y) { } tg.classList.add('on'); } }); } catch (x) { }
+  }
+  ['click', 'touchend', 'pointerup', 'mouseup'].forEach(function (n) { el.addEventListener(n, function (e) { sndUp(e); if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, { capture: true, passive: false }); });
   function docTap(e) { if (!done && document.getElementById('ipxOp')) tap(e); }   // 覆いに指が届かない端末でも(画面のどこでも)
   document.addEventListener('touchstart', docTap, { capture: true, passive: false });
   window.IPPATSU_OPENING_CLOSE = close;
@@ -463,7 +476,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
     </style>
   </head>
   <body>
-    <header><h1>一発バーン <small>v2.60.0</small></h1></header>
+    <header><h1>一発バーン <small>v2.63.0</small></h1></header>
     <p class="lead">現場を選んでから、使うアプリを選んでください。4本のアプリは、ここで選んだ現場の図面と座標を使います。</p>
 
     <h2>いまの現場</h2>
@@ -474,7 +487,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
 
     <h2>アプリ</h2>
     <a class="app" href="nomiso.html" style="--c:#d9480f">
-      <i>①</i><b>脳みそバーン無敵CAD</b><small>v0.42.0</small><span>いろいろな図面(DXF・DWG・図脳・SFC・A納図)を開いて、見る・測る・直す。座標の CSV・SIMA を図面に出して書き出せる。直した図面は現場に上書き保存して、一撃・かまし太郎で使える</span>
+      <i>①</i><b>脳みそバーン無敵CAD</b><small>v0.45.0</small><span>いろいろな図面(DXF・DWG・図脳・SFC・A納図)を開いて、見る・測る・直す。座標の CSV・SIMA を図面に出して書き出せる。直した図面は現場に上書き保存して、一撃・かまし太郎で使える</span>
     </a>
     <a class="app" href="sumi.html" style="--c:#2b8a3e">
       <i>②</i><b>ECP一撃逃墨太郎</b><small>v1.4.0</small><span>図面の線を選んで寸法・座標を出し、トップレイアウト・SIMAに書き出す</span>
@@ -483,7 +496,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
       <i>③</i><b>一発かまし太郎</b><small>v1.3.2</small><span>点を拾って座標・寸法を出し、杭ナビ用に書き出す</span>
     </a>
     <a class="app" href="kurukuru.html" style="--c:#7048e8">
-      <i>④</i><b>くるくる回し太郎</b><small>v0.41.0</small><span>杭ナビの据え付けと点の誘導。杭ナビ操作盤と LIVE</span>
+      <i>④</i><b>くるくる回し太郎</b><small>v0.41.1</small><span>杭ナビの据え付けと点の誘導。杭ナビ操作盤と LIVE</span>
     </a>
     <a class="app" href="utsushi.html" style="--c:#c2255c">
       <i>⑤</i><b>こっそり写し太郎</b><small>v0.6.0</small><span>工事写真。黒板を入れて撮る・工種ツリー・写真帳・保存先へ</span>
@@ -514,7 +527,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
     <footer>
       現場(図面・座標・設定・くるくるの器械点や打った杭・工事写真・写真帳・3D)はこの端末の中に保存します。「☁ クラウド共有」で Google ドライブのフォルダ「一発バーン現場共有」に接続すると、同じフォルダに接続した携帯・パソコンと自動で受け渡します(この端末の現場は消えません)。手で渡すとき・バックアップは「⬇ 保存」で1つのファイル(genba_〜.zip)にします。ECP一撃測量とは、ECP の kurukuru_〜.json を「⬆ 現場のファイルを取り込む」で読み、こちらからは「📤 ECP一撃測量向けに書き出す」で渡します。<br />
       電波のない所でも、一度開いたことがあれば使えます。電波のある所で開くと新しい版に入れ替わります。アプリの左上の ⌂ でこの画面に戻ります。<br />
-      作成 20261223
+      作成 20261224
     </footer>
     <script>
       (() => {

@@ -503,7 +503,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.42.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.45.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -961,7 +961,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           for (const m of origMarks) M.set(m.key, m);
           // v2.39.0 足す図形の色・線種(lt)・線幅(lw)・まとまり(grp:引出線・ハッチングなどを 1 つで選ぶ)
           // v0.37.0 文字の書式(Windows 版):fn 字体名・wr 全角 1 文字の幅 / 文字高・cs 文字の送り(1 = 文字間なし)・ls 行の送り(1 = 行間なし)
-        const TSK = ["fn", "wr", "cs", "ls", "bd", "it"], tst = (op) => { const o = {}; for (const k of TSK) if (op[k] != null && op[k] !== "") o[k] = op[k]; return o; };
+        const TSK = ["fn", "wr", "cs", "ls", "bd", "it", "fix"], tst =(op) => { const o = {}; for (const k of TSK) if (op[k] != null && op[k] !== "") o[k] = op[k]; return o; };
         const sty = (op, n) => ({ ...(op.color ? { color: op.color } : {}), ...(op.lt ? { lt: op.lt } : {}), ...(op.lw > 1 ? { lw: op.lw } : {}), ...(op.grp ? { grp: "G" + String(n).split("m")[0] } : {}) });
           const one = (op, n) => {   // v2.38.0 1 つの直し(n はキーの番号。まとめた直し multi の中は「番号m順」)
             if (op.t === "del") for (const k of op.keys) { L.delete(k); T.delete(k); M.delete(k); }
@@ -1104,7 +1104,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const vUnit = (a) => { const L = Math.hypot(a[0], a[1]); return L > 1e-12 ? [a[0] / L, a[1] / L] : null; };
         const vAng = (a) => Math.atan2(a[1], a[0]) * 180 / Math.PI, vDir = (deg) => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)];
         const n360 = (a) => ((a % 360) + 360) % 360;
-        function dimVal(v, op) { return op.u === "m" ? (v / 1000).toFixed(op.dec) : v.toFixed(op.dec); }
+        function dimVal(v, op) { if (op.sc > 0) v = v / op.sc;   // v0.44.0 Windows 版の部分図(縮尺のちがう部分図で描いた寸法)。携帯の寸法には sc が無いので今までどおり
+          return op.u === "m" ? (v / 1000).toFixed(op.dec) : v.toFixed(op.dec); }
         function dmsStr(deg) {
           let s = Math.round(deg * 3600); const d = Math.floor(s / 3600); s -= d * 3600; const m = Math.floor(s / 60); s -= m * 60;
           return `${d}°${String(m).padStart(2, "0")}′${String(s).padStart(2, "0")}″`;
@@ -2097,7 +2098,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             }
             const k = entAt(sx, sy);
             if (!k) { setStatus("そばに図形がありません。拡大してからタップしてください。", true); return; }
-            const gk = grpKeys(k);
+            const gk = window.NB_SELGRP ? window.NB_SELGRP(k) : grpKeys(k);   // v0.43.0 Windows 版のグループ編集(携帯では NB_SELGRP が無いので今までどおり)
             if (sel.has(k)) gk.forEach((x) => sel.delete(x)); else gk.forEach((x) => sel.add(x));
             selChanged();
           } else if (eTool === "line" && aKind !== "poly") auxTap(sx, sy);
@@ -2120,7 +2121,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               const k = entAt(sx, sy);
               if (!k) { setStatus("そばに図形がありません。拡大して、動かしたい図形をタップしてください。", true); return; }
               if (!mvSt) mvSt = { keys: [] };
-              const gk = grpKeys(k), i = mvSt.keys.indexOf(k); if (i >= 0) mvSt.keys = mvSt.keys.filter((x) => !gk.includes(x)); else mvSt.keys.push(...gk.filter((x) => !mvSt.keys.includes(x)));
+              const gk = window.NB_SELGRP ? window.NB_SELGRP(k) : grpKeys(k), i = mvSt.keys.indexOf(k); if (i >= 0) mvSt.keys = mvSt.keys.filter((x) => !gk.includes(x)); else mvSt.keys.push(...gk.filter((x) => !mvSt.keys.includes(x)));
               if (!mvSt.keys.length) mvSt = null;
               mvUi();
               setStatus(mvSt ? `① ${mvSt.keys.length} 個えらびました(もう一度タップで外す)。ほかにも動かすならタップ、決まったら下の「② 元の点をえらぶ」。` : "動かしたい図形をタップしてください。");
@@ -2165,7 +2166,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           } else if (eTool === "erase") {   // 消しゴム:タップした図形(線・文字・記号・補助線)をすぐ消す
             const k = entAt(sx, sy);
             if (!k) { setStatus("そばに図形がありません。拡大してからタップしてください。", true); return; }
-            const gk = grpKeys(k);
+            const gk = window.NB_SELGRP ? window.NB_SELGRP(k) : grpKeys(k);   // v0.43.0 Windows 版のグループ編集(携帯では NB_SELGRP が無いので今までどおり)
             addOp({ t: "del", keys: gk }); gk.forEach((x) => sel.delete(x));
             setStatus(`✓ ${gk.length > 1 ? "寸法線を" : ""}消しました(↶ 戻す で戻せます)。続けてタップすると消せます。`);
           } else if (eTool === "dim") dimTap(sx, sy);
@@ -3523,12 +3524,14 @@ canvas.xs-3d { background: #0b0c0e !important; }
           // v2.40.0 レイヤの色(図脳の表示設定「表示色 = レイヤ色」で使う。見るだけ。保存には使わない)
           const hx = (a) => "#" + a.map((v) => v.toString(16).padStart(2, "0")).join("");
           const lcol = new Map(); for (const l of B.layers) if (l.tail && l.tail.length >= 4) lcol.set(l.lid, hx([l.tail[1], l.tail[2], l.tail[3]]));
+          // v2.63.0 レイヤの線幅(図脳 21 で確かめた: 記録 0xc の 12 バイトずつ [0x12,6,レイヤ番号,幅,1]。幅 1〜5 = 極細〜極太、6 = 1.50 mm は極太で見せる。7 以上は確かめていないので付けない)。レイヤの線種は .zrd に残らない(図脳で保存して開き直すと実線)
+          const llw = new Map(); try { const r = B.recs.find((x) => x.t === 0xc); if (r) { const dv = new DataView(c.buffer, c.byteOffset), n0 = dv.getUint32(r.p, true); for (let k = 0; k < n0 && r.p + 16 + 12 * k <= r.p + r.n; k++) { const q = r.p + 4 + 12 * k; if (dv.getUint16(q, true) !== 0x12) continue; const w = c[q + 10]; if (w >= 2 && w <= 6) llw.set(dv.getUint32(q + 6, true), Math.min(5, w)); } } } catch (x) { /* 読めなければ付けない */ }
           for (const e of [...O.lines, ...O.texts, ...O.marks]) {
             const i = map.keyRec.get(e.key); if (i === undefined) continue; const s = style(i); if (!s) continue;
             if (lcol.has(s.lid)) e.lc = lcol.get(s.lid);
-            if (e.text !== undefined && c[B.subs[i].p - 6] === 6 && c[B.subs[i].p - 5] === 1) { try { const P = textParts(c.subarray(B.subs[i].p, B.subs[i].p + B.subs[i].n)); if (P.fn) e.fn = P.fn; if (P.h > 0 && P.w > 0) e.wr = Math.round(2 * P.w / P.h * 1e6) / 1e6; if (P.cs > 0 && Math.abs(P.cs - 1) > 1e-9) e.cs = P.cs; if (P.ls > 0 && Math.abs(P.ls - 1) > 1e-9) e.ls = P.ls; if (P.tail.length >= 21) { if (P.tail[2]) e.bd = 1; if (P.tail[1]) e.it = 1; } } catch (x) { /* 読めない記録はそのまま */ } }   // v0.37.0
+            if (e.text !== undefined && c[B.subs[i].p - 6] === 6 && c[B.subs[i].p - 5] === 1) { try { const P = textParts(c.subarray(B.subs[i].p, B.subs[i].p + B.subs[i].n)); if (P.fn) e.fn = P.fn; if (P.h > 0 && P.w > 0) e.wr = Math.round(2 * P.w / P.h * 1e6) / 1e6; if (P.cs > 0 && Math.abs(P.cs - 1) > 1e-9) e.cs = P.cs; if (P.ls > 0 && Math.abs(P.ls - 1) > 1e-9) e.ls = P.ls; if (P.tail.length >= 21) { if (P.tail[2]) e.bd = 1; if (P.tail[1]) e.it = 1; if (P.tail[19]) e.fix = 1; } } catch (x) { /* 読めない記録はそのまま */ } }   // v0.37.0
             // v2.50.0 図形の線種・線幅は .zrd の記録がいちばん確か(DXF にしたときの値は消す)。レイヤの線種・線幅は .zrd のどこにあるか確かめられていないので付けない(=実線・極細)
-            if (s.lt) e.lt = s.lt; else delete e.lt; if (s.lw > 1) e.lw = s.lw; else delete e.lw; delete e.llt; delete e.llw; delete e.ltBy; delete e.lwBy; delete e.cBy;
+            if (s.lt) e.lt = s.lt; else delete e.lt; if (s.lw > 1) e.lw = s.lw; else delete e.lw; delete e.llt; delete e.llw; delete e.ltBy; delete e.lwBy; delete e.cBy; if (llw.has(s.lid)) e.llw = llw.get(s.lid);
             const [r, g2, b] = s.rgb;
             if (!e.color && !(r === g2 && g2 === b && (r < 40 || r > 235))) { e.color = "#" + [r, g2, b].map((v) => v.toString(16).padStart(2, "0")).join(""); }
             n++;
@@ -3573,7 +3576,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
               const sp = src && c[src.p - 6] === 6 && c[src.p - 5] === 1 ? (() => { try { return textParts(c.subarray(src.p, src.p + src.n)); } catch (x) { return null; } })() : null;
               const P = sp || tplText, height = e.height > 0 ? e.height : 300, w = e.wr > 0 ? height * e.wr / 2 : height * (P.h > 0 ? P.w / P.h : 0.36);
               const fontB = e.fn && e.fn !== P.fn ? (() => { const r = ui.sjis(String(e.fn)), u = new Uint8Array(4 + r.length + 1); dvOf(u).setUint32(0, r.length + 1, true); u.set(r, 4); return u; })() : P.font;   // v0.37.0 字体
-              const tail = P.tail.slice(), cs = e.cs > 0 ? e.cs : P.cs > 0 ? P.cs : 1, ls = e.ls > 0 ? e.ls : P.ls > 0 ? P.ls : 1; if (tail.length >= 21) { dvOf(tail).setFloat64(3, cs, true); dvOf(tail).setFloat64(11, ls, true); if (e.bd != null) tail[2] = e.bd ? (tail[2] || 1) : 0; if (e.it != null) tail[1] = e.it ? (tail[1] || 1) : 0; }   // v0.39.0 末尾の 2 番目 = 太字・1 番目 = 斜体(図脳で確かめた)
+              const tail = P.tail.slice(), cs = e.cs > 0 ? e.cs : P.cs > 0 ? P.cs : 1, ls = e.ls > 0 ? e.ls : P.ls > 0 ? P.ls : 1; if (tail.length >= 21) { dvOf(tail).setFloat64(3, cs, true); dvOf(tail).setFloat64(11, ls, true); if (e.bd != null) tail[2] = e.bd ? (tail[2] || 1) : 0; if (e.it != null) tail[1] = e.it ? (tail[1] || 1) : 0; if (e.fix != null) tail[19] = e.fix ? 1 : 0; }   // v0.39.0 末尾の 2 番目 = 太字・1 番目 = 斜体(図脳で確かめた)
               const anchor = [0, 1, 2, 0, 4, 0][e.al] || 0, col = anchor % 3, row = Math.floor(anchor / 3);
               const at = D([e.x, e.y]), ang = (e.ang || 0) * Math.PI / 180 + xf.rot, ca = Math.cos(ang), sa = Math.sin(ang), span = raw.length * w + (raw.length - 1) * w * (cs - 1), bh = height * ls;
               const dx = -span * col / 2, dy = -bh * row / 2, x0 = at[0] + dx * ca - dy * sa, y0 = at[1] + dx * sa + dy * ca;
@@ -3783,7 +3786,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
         // 直せる寸法か。直せないときは理由の文字
         function dimWhy(d) {
           const S = d.segs, m = S[3].length, kind = d.set[0];
-          if (kind !== 8 && kind !== 0) return "この種類の寸法(角度・半径・直径・斜め距離など)はまだ直せません";
+          // v2.63.0 種類(設定の 0 番目)は図脳 21 で描いて確かめた:8 = 水平・垂直・平行・斜め距離、0 = 連続、3 = 角度、6 = 直径、7 = 半径(5 = 円弧長らしい・未確認)
+          if (kind !== 8 && kind !== 0) return "この種類の寸法(" + ({ 3: "角度", 5: "円弧長", 6: "直径", 7: "半径" }[kind] || "角度・半径・直径など") + "寸法)はまだ寸法のまま直せません";
           if (m < 2 || S[0].length !== m || S[1].length !== m || S[2].length !== m || S[4].length !== 2 || d.arrows.length !== m || d.kids.length !== m - 1 || d.set[41] !== m) return "この形の寸法はまだ直せません";
           if (d.kids.some((k) => k[0] !== 0x10c || !kidText(k[1]))) return "寸法の文字が読めません";
           const u = sub(S[1][m - 1], S[1][0]); if (len(u) < 1e-9) return "寸法線の長さが 0 です";
@@ -4400,7 +4404,9 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const panI = (dx, dy) => { const u = UI(); (u.panI || u.pan)(dx, dy); }, zoomI = (sx, sy, f) => { const u = UI(); (u.zoomAtI || u.zoomAt)(sx, sy, f); };   // v2.41.0 動かしている間は軽く
         const legacyMode = (m) => press(`#modes [data-mode="${m}"]`);
         const legacyTool = (t) => { legacyMode("edit"); const b = document.querySelector(`#eTool [data-t="${t}"]`); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); };
-        const K = () => (UI().unit && UI().unit() === "m" ? 1000 : 1);   // 表示の単位 → 図面(mm)
+        // v0.44.0 部分図:作図・編集中の部分図の縮尺(基本図から見た倍率 [横, 縦])・描いた図形に部分図の名前を付ける・部分図の色。中身は第8波の所で入れる
+        let pvF = () => [1, 1], pvO = () => [0, 0], pvTag = (o) => o, pvAfter = () => {}, pvDraw = null;
+        const K = () => (UI().unit && UI().unit() === "m" ? 1000 : 1) * pvF()[0];   // 表示の単位 → 図面(mm)。v0.44.0 部分図の中では その部分図の縮尺の長さ
         const NE = () => !!(UI().axis && UI().axis() === "northEast");
         const fmtL = (v) => { const d = zget("計測設定", "/距離", null); return (d != null && Number.isFinite(v) ? (v / K()).toFixed(Number(d)) : UI().fmtL ? UI().fmtL(v) : v.toFixed(1)) + " " + (UI().unit ? UI().unit() : ""); };   // v2.40.0 計測設定の桁数
         const deg = (r) => r * 180 / Math.PI, rad = (d) => d * Math.PI / 180;
@@ -4482,7 +4488,14 @@ canvas.xs-3d { background: #0b0c0e !important; }
         };
         const ghostCls = () => (window.NB_CANVAS ? "gk" : "gw");
         let hvK = null, hvA = [];
-        const hoverFig = (k) => { if (!k) { hvK = null; return; } if (k !== hvK || !hvA.length) { hvK = k; hvA = UI().grp(k); } figG("hv", hvA, "hv"); };
+        // v0.43.0 編集 > グループ > グループ編集(入 = グループを 1 要素で選ぶ・切 = 仮に分解して 1 本ずつ)・グループ編集一時切替(次の 1 回の選択だけ逆)。
+        //   効くのは この版のグループ(引出線・ハッチングなどの まとまり G…)だけ。寸法(線・矢印・文字)はいつも 1 つで選ぶ。図形は変えない(選び方だけ)
+        let grpTmp = false;
+        const grpEdOn = () => load("nb.grpEd") !== "0";
+        const grpUser = (e) => !!(e && e.grp && /^G/.test(String(e.grp)) && !e.dimp && !e.zdim);
+        const selG = (k, use) => { const on = grpEdOn() !== grpTmp; if (use) grpTmp = false; const u = UI(); if (on) return u.grp(k); return grpUser(u.find(k)) ? [k] : u.grp(k); };
+        window.NB_SELGRP = (k) => selG(k, true);   // main.js の「何もしていない時のクリックで選ぶ」もこれを使う(携帯には無い)
+        const hoverFig = (k) => { if (!k) { hvK = null; return; } if (k !== hvK || !hvA.length) { hvK = k; hvA = selG(k); } figG("hv", hvA, "hv"); };
         // カーソルのすぐそば(線は 6 画素・文字は箱の中)にある図形。画面のどこを押しても 1 点目を取れるように、脳みその ent(22 画素)より狭くする
         const nearPx = (e, sx, sy) => {
           if (!e) return false;
@@ -4552,6 +4565,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           if (!gC) return;
           while (gC.firstChild) gC.removeChild(gC.firstChild);
           if (!hasView()) return;
+          if (pvDraw) try { pvDraw(); } catch (e) { /* */ }   // v0.44.0 非アクティブ部分図色
           if (C && C.prev) try { C.prev(curSnap ? [curSnap.x, curSnap.y] : null); } catch (e) { /* */ }
           dynDraw();   // v0.41.0
           if (C && C.tip && lastPos) tipDraw(C.tip());
@@ -4669,7 +4683,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           if (pen.color && op.color === undefined && !op.keep && ["line", "arc", "text", "mark", "dim"].includes(op.t)) op.color = pen.color;   // v2.40.0 線色(CAD 標準色)
           if (op.t === "multi") (op.ops || []).forEach(withPen); return op; };
         let preAdd = null;
-        const addOp = (op) => { if (preAdd) preAdd(); redoSt = []; UI().addOp(withPen(seqOp(op))); opsN = (UI().ops() || []).length; };
+        const addOp = (op) => { if (preAdd) preAdd(); redoSt = []; UI().addOp(pvTag(withPen(seqOp(op)))); opsN = (UI().ops() || []).length; pvAfter(); };
         function idle() {
           if (!hasView()) return;
           if (UI().mode && UI().mode() !== "edit") legacyMode("edit");
@@ -4713,7 +4727,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           add(ks) { this.c = null; if (!ks.length) { this.sp = this.keys.length ? 2 : 0; next(); setMsg("範囲の中に図形がありません。" + (this.keys.length ? "選択 完了(左ボタン) 追加(右ボタン)" : "領域の1点目を指示してください。"), true); return; } this.keys = selMerge(this.keys, ks); this.sp = this.keys.length ? 2 : 0; next(); },
           click(p, sx, sy) {
             if (this.ph === 0) {
-              if (this.sp === 0) { const k = free ? null : hitNear(sx, sy); if (k) { this.add(UI().grp(k)); return; } this.c = p; this.sp = 1; next(); return; }
+              if (this.sp === 0) { const k = free ? null : hitNear(sx, sy); if (k) { this.add(selG(k, true)); hvK = null; return; } this.c = p; this.sp = 1; next(); return; }
               if (this.sp === 1) { this.add(regKeys(this.c, p)); return; }
               this.fin(); return;
             }
@@ -4749,7 +4763,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             this.keys = selMerge(this.keys, ks); this.ph = this.keys.length ? 2 : 0; next();
           },
           click(p, sx, sy) {
-            if (this.ph === 0) { const k = free ? null : hitNear(sx, sy); if (k) { this.add(UI().grp(k)); return; } this.c = p; this.ph = 1; next(); return; }
+            if (this.ph === 0) { const k = free ? null : hitNear(sx, sy); if (k) { this.add(selG(k, true)); hvK = null; return; } this.c = p; this.ph = 1; next(); return; }
             if (this.ph === 1) { this.add(regKeys(this.c, p)); return; }
             if (this.ph === 2) { this.done(); return; }
             this.click2(p, sx, sy);
@@ -5055,7 +5069,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
         }
         function regKeys(a, b) {
           const u = UI(), H = u.hidden(), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), inb = (q) => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1, o = new Set(), G = new Set();
-          const put = (e) => { o.add(e.key); if (e.grp) G.add(e.grp); };
+          const gOn = grpEdOn() !== grpTmp; grpTmp = false;   // v0.43.0 グループ編集
+          const put = (e) => { o.add(e.key); if (e.grp && (gOn || !grpUser(e))) G.add(e.grp); };
           const inc = zget("選択設定", "選択法/内包要素のみ選択", false) === true, segIn = (p, q) => { if (inb(p) || inb(q)) return true; const E = [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); return E.some(([c, d]) => cr(p, q, c) * cr(p, q, d) <= 0 && cr(c, d, p) * cr(c, d, q) <= 0); };
           for (const e of u.lines()) { if (H.has(e.layer)) continue; const P = ptsOf(e); if (!P.length) continue; if (inc ? P.every(inb) : (P.length === 1 ? inb(P[0]) : P.some((q, i) => i && segIn(P[i - 1], q)) || (e.closed && segIn(P[P.length - 1], P[0])))) put(e); }
           for (const e of u.texts()) { if (!e.key || (e.layer && H.has(e.layer))) continue; if (inb([e.x, e.y]) || (!e.grp && boxHit(x0, y0, x1, y1, txtBox(e)))) put(e); }
@@ -5071,7 +5086,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const u = UI(), H = u.hidden(), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), inb = (q) => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1, o = [];
           for (const e of u.lines()) { if (H.has(e.layer)) continue; const P = ptsOf(e); if (P.length && P.every(inb)) o.push(e.key); }
           for (const e of [...u.texts(), ...u.marks()]) { if (e.layer && H.has(e.layer)) continue; if (e.key && inb([e.x, e.y])) o.push(e.key); }
-          const g = new Set(); for (const k of o) for (const x of u.grp(k)) g.add(x); return [...g];
+          const g = new Set(); for (const k of o) for (const x of selG(k)) g.add(x); grpTmp = false; return [...g];
         }
         const rotM = (c, a) => { const t = rad(a), co = Math.cos(t), si = Math.sin(t); return [co, si, -si, co, c[0] - co * c[0] + si * c[1], c[1] - si * c[0] - co * c[1]]; };
         const mirM = (p, q) => { const L = dist(p, q) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L; const a = 2 * ux * ux - 1, b = 2 * ux * uy, d = 2 * uy * uy - 1; return [a, b, b, d, p[0] - a * p[0] - b * p[1], p[1] - b * p[0] - d * p[1]]; };
@@ -5192,12 +5207,19 @@ canvas.xs-3d { background: #0b0c0e !important; }
         // 前に打った文字(文字列の ∨ で出る)
         const txHist = () => { try { const a = JSON.parse(load("nb.txHist") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
         const txPush = (t) => { if (t && !t.includes("\n")) store("nb.txHist", JSON.stringify([t, ...txHist().filter((x) => x !== t)].slice(0, 20))); };
+        // v0.43.0 設定 > ユーザ辞書設定:辞書は 2 つ(「文字」= 文字・文字置換など、「引出線」= 引出線・引出風船)。この端末に覚える(図面には入らない)。
+        //   使う(チェック)にした辞書は、文字の欄の ∨ に前の入力ではなく登録した単語を出す(図脳のヘルプと同じ)。窓の「ユーザ辞書」でその場で切り替えもできる
+        const UDN = ["文字", "引出線"];
+        const udic = () => { try { const o = JSON.parse(load("nb.udic") || "{}") || {}; o.use = o.use || {}; o.dic = o.dic || {}; for (const n of UDN) { if (!Array.isArray(o.dic[n])) o.dic[n] = []; o.use[n] = !!o.use[n]; } return o; } catch (e) { return { use: { 文字: false, 引出線: false }, dic: { 文字: [], 引出線: [] } }; } };
+        const udicPut = (o) => store("nb.udic", JSON.stringify(o));
+        const udOpts = (name, on) => (on ? udic().dic[name] : txHist()).map((t) => `<option value="${escH(t)}"></option>`).join("");
+        const udWire = (w, ck, dl, name) => { const c = w.querySelector(ck), d = w.querySelector(dl); if (!c || !d) return; c.checked = udic().use[name]; d.innerHTML = udOpts(name, c.checked); c.addEventListener("change", () => { d.innerHTML = udOpts(name, c.checked); }); };
         // 配置基準(9 点。0 左上・1 中上・2 右上・3〜5 中段・6 左下・7 中下・8 右下)
         const basNew = (bi, h, a, p) => { bi = bi == null ? 6 : bi; const v = h * (2 - Math.floor(bi / 3)) / 2, t = rad(a), c = bi % 3; return { x: p[0] + v * Math.sin(t), y: p[1] - v * Math.cos(t), ...(c ? { al: c } : {}) }; };   // 新しい文字:基準点 → 入れる点
         const basOff = (e, bi, t, h) => { if (e.al || bi == null) return [0, 0]; return [txtW(t, h) * (bi % 3) / 2, h * (2 - Math.floor(bi / 3)) / 2]; };
         const basIns = (e, bi, t, h, a, p) => { const [u, v] = basOff(e, bi, t, h), k = Math.cos(rad(a)), n = Math.sin(rad(a)); return [p[0] - u * k + v * n, p[1] - u * n - v * k]; };   // 今ある文字:基準点 → 文字の左下
         const basPt = (e, bi) => { const [u, v] = basOff(e, bi, e.text, e.height || 0), a = rad(e.ang || 0), k = Math.cos(a), n = Math.sin(a); return [e.x + u * k - v * n, e.y + u * n + v * k]; };
-        const TSK = ["fn", "wr", "cs", "ls", "bd", "it"], tsOf = (e) => { const o = {}; if (e) for (const k of TSK) if (e[k] != null && e[k] !== "") o[k] = e[k]; return o; };   // v0.37.0 文字の書式
+        const TSK = ["fn", "wr", "cs", "ls", "bd", "it", "fix"], tsOf =(e) => { const o = {}; if (e) for (const k of TSK) if (e[k] != null && e[k] !== "") o[k] = e[k]; return o; };   // v0.37.0 文字の書式
         const txO = (r, ly) => ({ layer: (r && r.ly) || ly || lay(), ...(r && r.co !== undefined ? { color: r.co } : {}), ...tsOf(txDef()), ...((r && r.ts) || {}) });
         const figOp = (o) => { if (!o) return; if (o.t === "multi") o.ops.forEach(figOp); else if (o.t === "arc") poly(arcPts([o.x, o.y], o.r, o.full ? 0 : o.a0, o.full ? 360 : a360(o.a1 - o.a0) || 360), "gh"); else if (o.t === "text") figText(o, ghostCls()); else if (o.t === "line") poly(o.pts, "gh", !!o.closed); };
         const angTo = (b, p) => { const a = S(b), d = S(p); return Math.hypot(a[0] - d[0], a[1] - d[1]) < 3 ? 0 : deg(Math.atan2(p[1] - b[1], p[0] - b[0])); };
@@ -5226,7 +5248,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         function etextDlg(e, onOk, onCancel, opt) {
           opt = opt || {}; const i0 = opt.r0 || {}, G = 'class="g" title="この版では効きません"'; let big = null, st = null, comp = false, bi = opt.bi != null ? opt.bi : 6;
           let r0 = { h: null, gap: opt.multi ? opt.gap || 0 : 0, am: opt.am === "fix" ? "fix" : "var", ang: e.ang || 0, ly: opt.off ? null : i0.ly || e.layer || "0", co: i0.co };
-          const lab = opt.label || "文字列(S)", ud = `<label ${G}><input type="checkbox" disabled />ユーザ辞書(D)</label>`, cu = `<label ${G}><input type="checkbox" disabled />文字をカットインで配置する(U)</label>`;
+          const lab = opt.label || "文字列(S)", ud = opt.multi ? `<label ${G}><input type="checkbox" disabled />ユーザ辞書(D)</label>` : `<label title="入れると ∨ に登録した単語(設定 > ユーザ辞書設定)"><input type="checkbox" id="etUd" accesskey="d" />ユーザ辞書(D)</label>`, cu = `<label ${G}><input type="checkbox" disabled />文字をカットインで配置する(U)</label>`;
           const inp1 = opt.multi ? `<textarea id="etT" rows="5" style="width:100%;box-sizing:border-box;display:block;font:13px ${F}">${escH(e.text)}</textarea>` : `<input type="text" id="etT" accesskey="s" list="etTL" value="${escH(e.text)}" /><datalist id="etTL">${txHist().map((t) => `<option value="${escH(t)}"></option>`).join("")}</datalist>`;
           const html = `<div class="et et-s"><div class="et-in">${opt.rep ? `<div class="et-ck">${ud}<span style="width:40px"></span>${cu}</div><div class="et-ck"><span>${lab}</span><span style="width:62px"></span><label><input type="checkbox" id="etK" accesskey="b" checked />文字配置基準位置を変更する(B)</label></div>` : `<div class="et-ck"><span>${lab}</span>${ud}${cu}</div>`}
             ${inp1}${opt.label2 ? `<label>${opt.label2}<input type="text" id="etT2" value="${escH(opt.v2 || "")}" /></label>` : ""}${opt.hint ? `<div style="color:#505050">${opt.hint}</div>` : ""}<div id="etN" style="color:#b00000"></div></div>
@@ -5245,6 +5267,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
             if (big) return; w.inert = true; const off = () => { big = null; w.inert = false; q("#etT").focus(); };
             big = txSetDlg({ ...e, ...(r0.co !== undefined ? { color: r0.co } : {}), layer: r0.ly || e.layer }, (r, s) => { if (r.co === undefined && s.coOn && r0.co !== undefined && s.co === (r0.co || "#000000")) r.co = r0.co; r0 = r; st = s; off(); }, () => { if (big) off(); }, { ...opt, am: r0.am, gap: r0.gap, st });
           };
+          udWire(w, "#etUd", "#etTL", "文字");   // v0.43.0 ユーザ辞書
           ui(); setTimeout(() => { const i = q("#etT"); if (i) { i.focus(); i.select(); } }, 0);
           return () => { if (big) { const b = big; big = null; b(); } close(); };
         }
@@ -5502,7 +5525,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           const op = (L) => L.map(([n, v]) => `<option value="${escH(String(v))}">${escH(n)}</option>`).join(""), g = 'class="g" title="この版では効きません"';
           const { w, close } = win("属性変更", `<div class="et" style="width:640px"><div class="rw"><label><input type="checkbox" id="zcLy" accesskey="l" />レイヤ選択(L)</label><label ${g}><input type="checkbox" disabled />線色連動(Y)</label></div>
             <input type="text" id="zaLy" list="zaLyL" /><datalist id="zaLyL">${lys.map((l) => `<option value="${escH(l)}"></option>`).join("")}</datalist>
-            <div style="display:flex;gap:22px;margin-top:6px"><label><input type="checkbox" id="zcLt" accesskey="t" />線種(T)<select id="zaLt" style="width:110px">${op(LT_ORD.map((v) => [LTN(v), v]))}</select></label><label><input type="checkbox" id="zcLw" accesskey="w" />線幅(W)<select id="zaLw" style="width:80px">${op([1, 2, 3, 4, 5].map((v) => [LWN(v), v]))}</select></label>
+            <div style="display:flex;gap:22px;margin-top:6px"><label><input type="checkbox" id="zcLt" accesskey="t" />線種(T)<select id="zaLt" style="width:110px">${op(LT_ORD.map((v) => [LTN(v), v]))}</select><span id="zaLtS" class="v" aria-hidden="true" style="flex:none"></span></label><label><input type="checkbox" id="zcLw" accesskey="w" />線幅(W)<select id="zaLw" style="width:80px">${op([1, 2, 3, 4, 5].map((v) => [LWN(v), v]))}</select></label>
             <label><input type="checkbox" id="zcCo" accesskey="c" />線色(C)<span id="zaSw" style="width:14px;height:14px;flex:none"></span><select id="zaCo" style="width:100px">${op([["(今の色)", "?"], ...CAD16])}</select></label></div>
             <label ${g} style="margin-left:300px"><input type="checkbox" disabled />図形背景色(B)　使用しない</label><label ${g} style="margin-left:300px"><input type="checkbox" disabled />文字背景拡大率(%)(S)　0</label></div>`,
           () => {
@@ -5512,7 +5535,10 @@ canvas.xs-3d { background: #0b0c0e !important; }
             if (on("Co") && v("Co") !== "?") o.push({ t: "color", keys, color: v("Co") === "#000000" ? "" : v("Co") });
             onOk(o);
           }, "了　解", onCancel);
-          const q = (x) => w.querySelector(x), ui = () => { for (const x of ["Ly", "Lt", "Lw", "Co"]) { const b = q("#zc" + x).checked, f = q("#za" + x); f.disabled = !b; f.closest("label") && f.closest("label").classList.toggle("g", !b); } q("#zaSw").style.background = q("#zaCo").value === "?" ? "transparent" : q("#zaCo").value; };
+          const q = (x) => w.querySelector(x), ui = () => { for (const x of ["Ly", "Lt", "Lw", "Co"]) { const b = q("#zc" + x).checked, f = q("#za" + x); f.disabled = !b; f.closest("label") && f.closest("label").classList.toggle("g", !b); } q("#zaSw").style.background = q("#zaCo").value === "?" ? "transparent" : q("#zaCo").value; ltSample(); };
+          // v0.43.0 ぺ「線種欄に選択中の名称と線見本を表示する」:線種の欄の横に、選んだ線種の線見本(ツールバーの線種の欄と同じ描き方)
+          const ltSample = () => { const s = q("#zaLtS"), lt = Number(q("#zaLt").value) || 0, d = (((window.ZrdW && ZrdW.DASH) || {})[lt] || []).map((x) => x * 0.7).join(" "); if (s) { s.innerHTML = `<svg width="44" height="8"><path d="M1 4h42" stroke="#000" ${d ? `stroke-dasharray="${d}"` : ""}/></svg>`; s.title = "線見本:" + LTN(lt); } };
+          q("#zaLt").addEventListener("change", ltSample);
           const put = (e) => { q("#zaLy").value = e.layer || "0"; q("#zaLt").value = String(e.lt || 0); if (!q("#zaLt").value) q("#zaLt").selectedIndex = 0; q("#zaLw").value = String(e.lw || 1); const c = e.color || "#000000"; q("#zaCo").value = CAD16.some(([, h]) => h === c) ? c : "?"; ui(); };
           put(e0); for (const x of w.querySelectorAll("input[type=checkbox],#zaCo")) x.addEventListener("change", ui);
           w.querySelector(".cn").textContent = "取　消"; const wf = w.querySelector(".wf"); wf.style.justifyContent = "flex-start";
@@ -6896,7 +6922,10 @@ canvas.xs-3d { background: #0b0c0e !important; }
             q("#smS").onclick = () => { if (sub) return; w.inert = true; const back = () => { sub = null; w.inert = false; dr(); }; sub = set((v) => { back(); if (w.nbSet) w.nbSet(v); dr(); }, () => { if (sub) back(); }); };
             w.nbDraw = dr; setTimeout(() => { const i = q("input[type=text]"); if (i) { i.focus(); i.select(); } }, 0); return { w, q, close: () => { cl(); close(); } };
           };
-          const UG = '<label class="g" title="この版では効きません"><input type="checkbox" disabled />ユーザ辞書(N)</label>', hist = () => `<datalist id="ldHs">${txHist().map((t) => `<option value="${escH(t)}"></option>`).join("")}</datalist>`;
+          // v0.43.0 ユーザ辞書(引出線の辞書)。入れると ∨ に登録した単語
+          window.__nbUd = (c) => { const w = c.closest(".dk-win") || document, d = w.querySelector("#ldHs"); if (d) d.innerHTML = udOpts("引出線", c.checked); };
+          const UG0 = '<label title="入れると ∨ に登録した単語(設定 > ユーザ辞書設定)"><input type="checkbox" id="ldUd" accesskey="n" onchange="__nbUd(this)" CK />ユーザ辞書(N)</label>', hist = () => `<datalist id="ldHs">${udOpts("引出線", udic().use.引出線)}</datalist>`;
+          const UGx = { toString: () => UG0.replace("CK", udic().use.引出線 ? "checked" : "") }, UG = UGx;
           const symSel = (id, v) => `<select id="${id}" class="sy">${SYM.map(([n, k]) => `<option value="${k}"${k === v ? " selected" : ""}>${n}</option>`).join("")}</select>`, rad1 = (nm, v, L) => L.map(([n, k, g]) => `<label class="${g ? "g" : ""}"><input type="radio" name="${nm}" value="${k}"${k === v ? " checked" : ""}${g ? " disabled" : ""} />${n}</label>`).join("");
           const ldDlg = (P, ok, cancel, fx) => {
             const o0 = LO(), L = LD();
@@ -7693,6 +7722,38 @@ canvas.xs-3d { background: #0b0c0e !important; }
             10343: "ラスタ全消去", 10344: "白黒反転", 11634: "カラー->モノクロ変換", 11312: "透過", 10345: "水平反転", 10346: "垂直反転", 10347: "縦横反転", 10348: "反時計90°回転", 10349: "時計90°回転", 10350: "180°回転", 10432: "倍率補正", 10352: "CAD/ラスタ切替", 11261: "ラスタ属性変更", 10952: "ラスタ設定", 11231: "ラスタ情報", 11655: "ラスタ(一覧)",
             10055: "グループ化", 10749: "グループ要素追加", 11919: "グループ要素除外", 11453: "グループレイヤ変更", 10056: "グループ解除", 11016: "ブロック解除", 11012: "ブロック登録", 11013: "ブロック配置", 11656: "ブロック(一覧)", 10201: "部品 登録", 10200: "部品 配置", 12300: "部品カタログ", 10674: "ユーザシンボル 登録", 10673: "ユーザシンボル 配置", 12302: "ユーザシンボルカタログ",
             10180: "公差文字", 11138: "テーパ引出線", 10953: "寸法記号一括", 10841: "線部分変換", 11725: "異縮尺移動複写" });
+          // ---- v0.45.0 第9波(2026-12-24 図脳RAPIDPRO21 の白紙に描いて .zrd で保存し、記録を比べて確かめた。作業\引継ぎ_20261224\図脳で確かめ\)
+          // 文字型変換:固定文字 = 文字の記録の末尾 21 バイトの 19 番目が 1、図形文字 = 0(画面の見た目は同じ)。.zrd に書くときにその 1 バイトだけ変える
+          // 公差文字分離:図脳の公差文字は 1 つの文字の中に「本文 \x0c\x1e 上の公差 \x0b\x1f 下の公差」。分離すると 本文・上・下 の 3 つの文字になる
+          //   上下は高さ・幅が本文の半分・左下基準、本文の右へ 半角 1 文字の半分あけて、下は本文の下端、上は本文の高さの 0.6 上。本文の左下は動かない。文字の型・字体・色・レイヤは元の文字のまま
+          const TOLR = /^([\s\S]*?)\x0c\x1e([\s\S]*?)\x0b\x1f([\s\S]*)$/;
+          Object.assign(CMDS, {
+            hTxType: () => gSelAsk("文字型変換", null, null, (keys) => {
+              const u = UI(), T = keys.map((k) => u.find(k)).filter((e) => e && e.text !== undefined && !e.dimp && !e.zdim);
+              if (!T.length) { gDone(null, "文字型変換:文字が選ばれていません(寸法の文字は寸法のまま)。"); return; }
+              const f0 = T.every((e) => e.fix) ? 1 : 0;
+              win("文字型変換", `<label style="display:block;margin:6px 0"><input type="radio" name="ttF" value="1"${f0 ? " checked" : ""} /> 固定文字</label><label style="display:block;margin:6px 0"><input type="radio" name="ttF" value="0"${f0 ? "" : " checked"} /> 図形文字</label>`,
+                (wn) => { const v = wn.querySelector('input[name="ttF"]:checked'); if (!v) return false; const fx = v.value === "1" ? 1 : 0; addOp({ t: "multi", ops: T.map((e) => ({ t: "edtext", key: e.key, text: e.text, ...(e.height > 0 ? { height: e.height } : {}), fix: fx })) }); gDone(null, `✓ 文字 ${T.length} 個を${fx ? "固定文字" : "図形文字"}にしました。`); },
+                "了　解", () => { setSel([]); end(); });
+            }),
+            hTolSplit: () => ({ name: "公差文字分離",
+              msg() { return "分離する公差文字を選択してください。"; },
+              click(p, sx, sy) {
+                const u = UI(), k = u.ent(sx, sy, true), e = k && u.find(k), m = e && e.text !== undefined && TOLR.exec(String(e.text));
+                if (!m) { setMsg("公差文字の付いた文字をクリックしてください。", true); return; }
+                if (e.dimp || e.zdim) { setMsg("寸法の文字の公差は分離しません(図面の寸法の記録をそのまま残すため)。", true); return; }
+                const h = e.height || tH(), wr = e.wr > 0 ? e.wr : 1, cw = h * wr / 2, t = rad(e.ang || 0), hw = (s) => [...s].reduce((a, ch) => a + (ch.charCodeAt(0) < 256 ? 1 : 2), 0);
+                const W = hw(m[1]) * cw, span = W + cw / 2 + Math.max(hw(m[2]), hw(m[3])) * cw / 2, al = e.al || 0, col = { 1: 1, 2: 2, 4: 1 }[al] || 0, row = al === 4 ? 1 : 0;
+                const R = (o, dx, dy) => [o[0] + dx * Math.cos(t) - dy * Math.sin(t), o[1] + dx * Math.sin(t) + dy * Math.cos(t)], L = R([e.x, e.y], -span * col / 2, -h * row / 2);
+                const S = { layer: e.layer, ...(e.color ? { color: e.color } : {}), ...tsOf(e), ...(e.fix != null ? { fix: e.fix } : {}) };
+                const b = R(L, W * col / 2, h * row / 2), ops = [{ t: "del", keys: [k] }, { t: "text", x: b[0], y: b[1], text: m[1], height: h, ang: e.ang || 0, ...(al ? { al } : {}), ...S }];
+                const add = (s, dy) => { if (!s) return; const q = R(L, W + cw / 2, dy); ops.push({ t: "text", x: q[0], y: q[1], text: s, height: h / 2, ang: e.ang || 0, ...S }); };
+                add(m[2], h * 0.6); add(m[3], 0); addOp({ t: "multi", ops }); setMsg("✓ 公差文字を分離しました(本文・上・下の文字)。続けて選択できます。"); next(); },
+              right() { end(); } }),
+          });
+          Object.assign(GZ, { 10449: "hTxType", 10771: "hTolSplit" });
+          Object.assign(ZT, { 10449: "文字型変換", 10771: "公差文字分離" });
+          window.__nbV45 = { tolSplit: (s) => { const m = TOLR.exec(String(s)); return m ? [m[1], m[2], m[3]] : null; } };   // 試験用(読むだけ)
           window.__nbRaster = { add: (url, x, y, w) => rsLoadUrl(url).then((cv) => rsAdd(cv, x, y, w, w * cv.height / cv.width, "試験")), list: () => OV.rs.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, rot: r.rot, a: r.a, W: r.cv.width, H: r.cv.height, hide: !!r.hide, px: (q) => 0 })), px: (i, x, y) => Array.from(OV.rs[i].cv.getContext("2d").getImageData(x, y, 1, 1).data), fills: () => [...OV.fills.keys()], show: () => OV.show };
           Object.assign(ZA, GZ);
           // ---------------------------------------------------------------- v2.46.0 灰色の 5 回目(2026-12-11 しおりちゃん側)。ラスタの整形・補正・合成・線にする(RV)、TIFF の入出力、文字図形化、ブロック置換 ほか
@@ -8873,6 +8934,86 @@ canvas.xs-3d { background: #0b0c0e !important; }
               ovDraw(); setMsg(`✓ 直線補正:長さ ${Math.round(len)} 画素・太さ ${Math.max(1, Math.round(wid))} 画素の直線にしました。`); window.__nbV41s = { len, wid, th: th * 180 / Math.PI, n }; return true;
             };
             CMDS.rsStr = () => ({ name: "直線補正", init() { if (!rsNeed()) end(); }, msg() { return "直線補正:直線化対象図形を指示してください。"; }, raw() { return true; }, click(p) { straighten(p); next(); }, right() { end(); } });
+            // ---- v0.43.0 ラスタ:オフセット・ラスタパラメトリック 水平垂直・寸法(水平垂直)(2026-12-23 ゆきちゃん側 第6波)
+            //   オフセット = クリックした線のかたまり(直線の形)を、線と直角の向きに オフセット量 だけずらして写す(繰り返し回数ぶん)。
+            //   パラメトリック = 窓の中の画素を水平か垂直に動かし、窓の縁を横切る線は縁の 1 列の画素を伸ばしてつなぐ(縮むときは重なる所は黒い方を残す)。
+            //   ラスタの画素の縦横が図面の水平・垂直に合っている時(回転 0°・90°・180°・270°)だけ。元に戻すは今までのラスタの直しと同じで無し。
+            const rsFrom = (r, q) => { const u = q[0] / r.cv.width * r.w, v = (1 - q[1] / r.cv.height) * r.h, a = rad(r.rot || 0); return [r.x + u * Math.cos(a) - v * Math.sin(a), r.y + u * Math.sin(a) + v * Math.cos(a)]; };   // 画像の画素 → 図面の点
+            const rsBlob = (r, p) => {   // クリックした所のつながった黒い画素(直線補正と同じ探し方)
+              const W = r.cv.width, H = r.cv.height, q = rsTo(r, p), cx = Math.round(q[0]), cy = Math.round(q[1]), d = r.cv.getContext("2d").getImageData(0, 0, W, H).data; let s = -1;
+              for (let rr = 0; rr <= 6 && s < 0; rr++) for (let dy = -rr; dy <= rr && s < 0; dy++) for (let dx = -rr; dx <= rr; dx++) { const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; if (dark(d, (y * W + x) * 4)) { s = y * W + x; break; } }
+              if (s < 0) return null; const seen = new Uint8Array(W * H), st = [s], pts = []; seen[s] = 1;
+              while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; pts.push(i); if (pts.length > 400000) return { big: true };
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (!seen[k] && dark(d, k * 4)) { seen[k] = 1; st.push(k); } } }
+              const n = pts.length; let mx = 0, my = 0; for (const i of pts) { mx += i % W; my += (i / W) | 0; } mx /= n; my /= n;
+              let sxx = 0, syy = 0, sxy = 0; for (const i of pts) { const x = i % W - mx, y = ((i / W) | 0) - my; sxx += x * x; syy += y * y; sxy += x * y; }
+              const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th); let t0 = Infinity, t1 = -Infinity;
+              for (const i of pts) { const t = (i % W - mx) * ux + (((i / W) | 0) - my) * uy; if (t < t0) t0 = t; if (t > t1) t1 = t; }
+              const len = t1 - t0 + 1; return { pts, n, len, wid: n / len, a: [mx + ux * t0, my + uy * t0], b: [mx + ux * t1, my + uy * t1] };
+            };
+            const rsOffDo = (r, B, side, dd, cnt) => {   // B = rsBlob、side = 図面のどちら側(点)、dd = オフセット量(図面)、cnt = 回数
+              const A = rsFrom(r, B.a), Bp = rsFrom(r, B.b), u = gUnit(A, Bp); if (!u) return 0; let nv = [-u[1], u[0]]; if ((side[0] - A[0]) * nv[0] + (side[1] - A[1]) * nv[1] < 0) nv = [-nv[0], -nv[1]];
+              const W = r.cv.width, H = r.cv.height, g = r.cv.getContext("2d"), im = g.getImageData(0, 0, W, H), d = im.data, src = new Uint8ClampedArray(d), o = rsTo(r, A); let n = 0;
+              for (let k = 1; k <= cnt; k++) { const q = rsTo(r, [A[0] + nv[0] * dd * k, A[1] + nv[1] * dd * k]), sx = Math.round(q[0] - o[0]), sy = Math.round(q[1] - o[1]);
+                for (const i of B.pts) { const x = i % W + sx, y = ((i / W) | 0) + sy; if (x < 0 || y < 0 || x >= W || y >= H) continue; const j = (y * W + x) * 4, s = i * 4; d[j] = src[s]; d[j + 1] = src[s + 1]; d[j + 2] = src[s + 2]; d[j + 3] = src[s + 3]; } n++; }
+              g.putImageData(im, 0, 0); ovDraw(); return n;
+            };
+            CMDS.rsOff = () => ({ name: "ラスタ オフセット", B: null, v: null,
+              init() { if (!rsNeed()) end(); },
+              msg() { return !this.B ? "ラスタ オフセット:オフセットするラスタの線を指示してください。" : !this.v ? "ラスタ オフセット:必要な項目を設定してください。" : "ラスタ オフセット:配置点を指示してください(その側にオフセットします)。"; },
+              raw() { return !this.B; },
+              click(p) {
+                const r = rsCur(); if (!r) { end(); return; }
+                if (!this.B) { const B = rsBlob(r, p); if (!B) { setMsg("ラスタ オフセット:そばにラスタの線がありません。線の上を指示してください。", true); return; } if (B.big) { setMsg("ラスタ オフセット:つながった線が大きすぎます(40 万画素まで)。", true); return; }
+                  if (B.len < 3 * B.wid || B.len < 6) { setMsg("ラスタ オフセット:直線の形の線だけオフセットできます(長さが太さの 3 倍より短い)。", true); return; }
+                  this.B = B; next(); const me = this;
+                  gAsk("ラスタ オフセット", [["roD", "オフセット量", gDL(gU() * 5), true], ["roN", "繰り返し回数", 1]], (o) => { if (!(o.roD > 0) || !(o.roN >= 1)) { setMsg("オフセット量は 0 より大きく、回数は 1 以上にしてください。", true); return false; } me.v = { d: o.roD, n: Math.min(100, Math.round(o.roN)) }; next(); }, () => { if (C === me && !me.v) { me.B = null; next(); } });
+                  return; }
+                if (!this.v) return;
+                const n = rsOffDo(r, this.B, p, this.v.d, this.v.n); window.__nbV43o = { n, len: this.B.len, wid: this.B.wid };
+                setMsg(`✓ ラスタ オフセット:線(長さ ${Math.round(this.B.len)} 画素)を ${fmtL(this.v.d)} ずつ ${n} 本写しました。`); this.B = null; this.v = null; next();
+              },
+              right() { if (this.B) { this.B = null; this.v = null; next(); } else end(); },
+              prev(c) { if (this.B && this.v && c) { const r = rsCur(); if (!r) return; const A = rsFrom(r, this.B.a), Bp = rsFrom(r, this.B.b), u = gUnit(A, Bp); if (!u) return; let nv = [-u[1], u[0]]; if ((c[0] - A[0]) * nv[0] + (c[1] - A[1]) * nv[1] < 0) nv = [-nv[0], -nv[1]]; for (let k = 1; k <= this.v.n; k++) { const s = this.v.d * k; poly([[A[0] + nv[0] * s, A[1] + nv[1] * s], [Bp[0] + nv[0] * s, Bp[1] + nv[1] * s]], "rb"); } } } });
+            // ラスタパラメトリック:窓 P0,P1(図面)、向き ax("h"/"v" 図面の水平・垂直)、動かす量 m(図面の長さ、+ は右・上)
+            const rsAxis = (r) => { const a = (((r.rot || 0) % 360) + 360) % 360, k = Math.round(a / 90); return Math.abs(a - k * 90) < 1e-6 ? k % 4 : -1; };
+            const rsStretch = (r, P0, P1, ax, m) => {
+              if (rsAxis(r) < 0) return { err: "ラスタが傾いています(回転 0°・90°・180°・270° の時だけ)。" };
+              const W = r.cv.width, H = r.cv.height, Q = [rsTo(r, P0), rsTo(r, P1)], o = rsTo(r, [0, 0]), q = rsTo(r, ax === "h" ? [m, 0] : [0, m]), sx = Math.round(q[0] - o[0]), sy = Math.round(q[1] - o[1]);
+              const hor = sx !== 0, s = hor ? sx : sy; if (!s) return { err: "動かす量が 1 画素より小さいです。" };
+              let x0 = Math.ceil(Math.min(Q[0][0], Q[1][0]) - 0.5), x1 = Math.floor(Math.max(Q[0][0], Q[1][0]) - 0.5), y0 = Math.ceil(Math.min(Q[0][1], Q[1][1]) - 0.5), y1 = Math.floor(Math.max(Q[0][1], Q[1][1]) - 0.5);
+              x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1); if (x1 < x0 || y1 < y0) return { err: "窓がラスタにかかっていません。" };
+              const g = r.cv.getContext("2d"), im = g.getImageData(0, 0, W, H), d = im.data, src = new Uint8ClampedArray(d), bg = [255, 255, 255, 255];
+              const put = (x, y, j, keepDark) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const t = (y * W + x) * 4; if (keepDark && dark(src, t) && !dark(src, j)) return; d[t] = src[j]; d[t + 1] = src[j + 1]; d[t + 2] = src[j + 2]; d[t + 3] = src[j + 3]; };
+              const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : (y * W + x) * 4);
+              const fill = (x, y, j) => { const t = (y * W + x) * 4; if (j < 0) { d[t] = bg[0]; d[t + 1] = bg[1]; d[t + 2] = bg[2]; d[t + 3] = bg[3]; } else { d[t] = src[j]; d[t + 1] = src[j + 1]; d[t + 2] = src[j + 2]; d[t + 3] = src[j + 3]; } };
+              let moved = 0;
+              if (hor) for (let y = y0; y <= y1; y++) {
+                const e = s > 0 ? at(x0 - 1, y) : at(x1 + 1, y);   // 伸びる側の縁の外の 1 列
+                for (let x = x0; x <= x1; x++) { const inGap = s > 0 ? x < x0 + s : x > x1 + s; if (inGap) fill(x, y, e); }
+                for (let x = x0; x <= x1; x++) { const X = x + s, over = X < x0 || X > x1; put(X, y, (y * W + x) * 4, over); moved++; }
+              }
+              else for (let x = x0; x <= x1; x++) {
+                const e = s > 0 ? at(x, y0 - 1) : at(x, y1 + 1);
+                for (let y = y0; y <= y1; y++) { const inGap = s > 0 ? y < y0 + s : y > y1 + s; if (inGap) fill(x, y, e); }
+                for (let y = y0; y <= y1; y++) { const Y = y + s, over = Y < y0 || Y > y1; put(x, Y, (y * W + x) * 4, over); moved++; }
+              }
+              g.putImageData(im, 0, 0); ovDraw(); return { s, hor, moved };
+            };
+            window.__nbV43 = { blob: (p) => { const r = rsCur(), B = r && rsBlob(r, p); return B && (B.big ? B : { n: B.n, len: B.len, wid: B.wid, a: B.a, b: B.b }); }, to: (p) => { const r = rsCur(); return r && rsTo(r, p); } };   // 試験用(読むだけ)
+            const rsBoxPrev = (P, c) => { if (P.length === 1 && c) poly([P[0], [c[0], P[0][1]], c, [P[0][0], c[1]]], "rb", true); else if (P.length >= 2) { poly([P[0], [P[1][0], P[0][1]], P[1], [P[0][0], P[1][1]]], "rb", true); for (const p of P.slice(2)) dot(p); if (c && P.length === 3) poly([P[2], Math.abs(c[0] - P[2][0]) >= Math.abs(c[1] - P[2][1]) ? [c[0], P[2][1]] : [P[2][0], c[1]]], "rb"); } };
+            CMDS.rsPar = () => ptCmd("ラスタパラメトリック 水平垂直", 4, ["領域の１点目を指示してください。", "領域の対角点を指示してください。", "移動元の点を指示してください。", "移動先の点を指示してください(水平・垂直の大きい方に動かします)。"],
+              (P) => { const r = rsNeed(); if (!r) return "done"; const dx = P[3][0] - P[2][0], dy = P[3][1] - P[2][1], h = Math.abs(dx) >= Math.abs(dy), R = rsStretch(r, P[0], P[1], h ? "h" : "v", h ? dx : dy);
+                if (R.err) { setMsg("ラスタパラメトリック:" + R.err, true); return "done"; } window.__nbV43p = R; setMsg(`✓ ラスタパラメトリック:窓の中を${h ? "水平" : "垂直"}に ${fmtL(Math.abs(h ? dx : dy))}(${Math.abs(R.s)} 画素)動かしました。`); return "done"; },
+              rsBoxPrev, { init() { if (!rsNeed()) end(); } });
+            CMDS.rsParDim = () => ptCmd("ラスタパラメトリック 寸法(水平垂直)", 4, ["領域の１点目を指示してください。", "領域の対角点を指示してください。", "寸法の基準の点(動かない側)を指示してください。", "寸法のもう一方の点(窓の中の側)を指示してください。"],
+              (P, me) => { const r = rsNeed(); if (!r) return "done"; const dx = P[3][0] - P[2][0], dy = P[3][1] - P[2][1], h = Math.abs(dx) >= Math.abs(dy), cur = Math.abs(h ? dx : dy), sg = (h ? dx : dy) >= 0 ? 1 : -1, w0 = P[0], w1 = P[1];
+                if (cur < 1e-9) { setMsg("ラスタパラメトリック:2 点が同じ所です。", true); return "done"; }
+                gS("rpdC", gDL(cur));
+                gAsk("ラスタパラメトリック 寸法(水平垂直)", [["rpdC", `現在寸法値 ${fmtL(cur)}(${h ? "水平" : "垂直"})→ 新しい寸法値`, gDL(cur), true]], (o) => { const nv = o.rpdC; if (!(nv > 0)) return false; const R = rsStretch(r, w0, w1, h ? "h" : "v", (nv - cur) * sg);
+                  if (R.err) { setMsg("ラスタパラメトリック:" + R.err, true); return; } window.__nbV43d = { ...R, cur, nv }; setMsg(`✓ ラスタパラメトリック:${fmtL(cur)} → ${fmtL(nv)}(${h ? "水平" : "垂直"}に ${Math.abs(R.s)} 画素)にしました。`); drawCmd(); });
+              },
+              rsBoxPrev, { init() { if (!rsNeed()) end(); } });
             // ---- v0.42.0 図面(.zrd)から読んだ寸法を、寸法のまま直す(zrdw.js の ZrdW.dim が寸法の記録を書き直す。画面は線・文字のまま)
             //   直せるのは 単独・連続の 水平・垂直・平行寸法。開いたあと線・文字を動かした寸法・角度/半径などの寸法は今までどおり(線と文字)
             const ZD = () => (window.ZrdW && window.ZrdW.dim) || null;
@@ -9158,12 +9299,172 @@ canvas.xs-3d { background: #0b0c0e !important; }
               },
               right() { if (this.st) { this.st = 0; if (this.refW) { this.refW.w.style.display = ""; this.refW = null; } next(); } else end(); },
               prev() { if (this.st === 2 && lastPos) hoverFig(UI().ent(lastPos[0], lastPos[1], false)); } });
-            Object.assign(GZ, { 11076: "zGeo", 10199: "hPaintFig", 10983: "gDimThru", 11795: "gDimOver", 10092: "gDimPar", 10910: "gDimPar2", 10230: "gFinAttr", 11868: "zCmp", 11810: dynToggle, 11045: "gCutOut", 10383: "rsPat", 10378: "rsStr", 11224: () => { if (!rsNeed()) return; toast("リンク解除:ラスタはリンク状態ではありません(この版のラスタは、いつも図面に埋め込んで持っています)。", 5000); } });
-            Object.assign(ZT, { 10199: "ペイント(図形指定)", 10983: "寸法通過点一括", 11795: "寸法値上書き確認", 10092: "寸法パラメトリック", 10910: "両方向寸法パラメトリック", 10230: "仕上記号属性変更", 11868: "図面比較", 11810: "ダイナミック補助線", 11045: "カットアウト", 10383: "パターン除去", 10378: "直線補正", 11224: "リンク解除" });
+            Object.assign(GZ, { 11076: "zGeo", 10199: "hPaintFig", 10983: "gDimThru", 11795: "gDimOver", 10092: "gDimPar", 10910: "gDimPar2", 10230: "gFinAttr", 11868: "zCmp", 11810: dynToggle, 11045: "gCutOut", 10383: "rsPat", 10378: "rsStr", 10384: "rsOff", 11619: "rsPar", 11635: "rsParDim", 11224: () => { if (!rsNeed()) return; toast("リンク解除:ラスタはリンク状態ではありません(この版のラスタは、いつも図面に埋め込んで持っています)。", 5000); } });
+            Object.assign(ZT, { 10199: "ペイント(図形指定)", 10983: "寸法通過点一括", 11795: "寸法値上書き確認", 10092: "寸法パラメトリック", 10910: "両方向寸法パラメトリック", 10230: "仕上記号属性変更", 11868: "図面比較", 11810: "ダイナミック補助線", 11045: "カットアウト", 10383: "パターン除去", 10378: "直線補正", 11224: "リンク解除", 10384: "ラスタ オフセット", 11619: "ラスタパラメトリック 水平垂直", 11635: "ラスタパラメトリック 寸法(水平垂直)" });
             window.__nbV41 = { cmp: () => CMP && { a: CMP.a.length, b: CMP.b.length, same: CMP.same.length }, dyn: () => ({ on: dOn(), held: held.length, g: dynG }), cmpRun };
             // v0.42.0 連続寸法の 4 つ
             Object.assign(GZ, { 10505: "gDimPart", 10702: "gDimSep", 10732: "gDimAddPt", 10733: "gDimDelPt" });
             Object.assign(ZT, { 10505: "連続寸法部分修正", 10702: "連続寸法分離", 10732: "寸法端点追加", 10733: "寸法端点除外" });
+
+            // ---------------------------------------------------------------- v0.43.0 第7波(2026-12-23 ゆきちゃん側):図脳のヘルプだけで作れる灰色
+            //   グループ編集・グループ編集一時切替・ユーザ辞書設定・アシストビュー・部品配置ツール設定。どれも図面のデータは変えない(選び方・入力の候補・窓だけ)
+            const grpEdToggle = () => { const on = !grpEdOn(); store("nb.grpEd", on ? "1" : "0"); grpTmp = false; toast(on ? "グループ編集:入(グループを 1 つの図形として選びます)" : "グループ編集:切(グループを仮に分解して 1 本ずつ選びます。寸法はいつも 1 つ)", 4000); };
+            const grpEdTmp = () => { grpTmp = !grpTmp; toast(grpTmp ? `グループ編集一時切替:次の 1 回の選択だけ グループ編集を${grpEdOn() ? "切" : "入"}にします。` : "グループ編集一時切替:取りやめました。", 4000); };
+            // ---- ユーザ辞書設定
+            const udDlg = () => {
+              const o = udic(), row = (n) => `<label style="display:block"><input type="checkbox" data-u="${n}" ${o.use[n] ? "checked" : ""} /> ${n === "文字" ? "文字(文字・文字置換などの文字列)" : "引出線(引出線・引出風船の文字列)"}</label>`;
+              const { w } = win("ユーザ辞書設定", `<div style="color:#444">チェックを付けた入力では、∨ で 登録した単語 を出します(外すと前に入力した文字)。</div>${UDN.map(row).join("")}<div style="margin-top:6px"><button type="button" id="udReg">単語登録...</button></div>`,
+                (wn) => { const z = udic(); for (const c of wn.querySelectorAll("[data-u]")) z.use[c.dataset.u] = c.checked; udicPut(z); setMsg("✓ ユーザ辞書設定を変えました。"); }, "了　解");
+              w.querySelector("#udReg").onclick = () => udRegDlg();
+            };
+            const udRegDlg = () => {
+              let z = udic(), cur = UDN[0], at = -1;
+              const { w } = win("単語登録", `<label>ユーザ辞書 <select id="urD">${UDN.map((n) => `<option>${n}</option>`).join("")}</select></label><div style="display:flex;gap:8px;margin-top:6px"><div><div>登録リスト</div><select id="urL" size="10" style="width:220px"></select></div><div style="display:flex;flex-direction:column;gap:4px"><label>単語 <input type="text" id="urW" style="width:160px" /></label><button type="button" id="urA">追　加</button><button type="button" id="urU">更　新</button><button type="button" id="urX">削　除</button><button type="button" id="urUp">上　へ</button><button type="button" id="urDn">下　へ</button></div></div>`,
+                () => { udicPut(z); setMsg(`✓ ユーザ辞書(${UDN.map((n) => n + " " + z.dic[n].length + " 語").join("・")})を覚えました。`); }, "了　解");
+              const q = (s) => w.querySelector(s), L = () => z.dic[cur];
+              const draw = () => { q("#urL").innerHTML = L().map((t, i) => `<option value="${i}" ${i === at ? "selected" : ""}>${escH(t)}</option>`).join(""); };
+              q("#urD").onchange = () => { cur = q("#urD").value; at = -1; draw(); };
+              q("#urL").onchange = () => { at = Number(q("#urL").value); q("#urW").value = L()[at] || ""; };
+              q("#urA").onclick = () => { const t = q("#urW").value.trim(); if (!t || L().includes(t)) return; L().push(t); at = L().length - 1; draw(); };
+              q("#urU").onclick = () => { const t = q("#urW").value.trim(); if (at < 0 || !t) return; L()[at] = t; draw(); };
+              q("#urX").onclick = () => { if (at < 0) return; L().splice(at, 1); at = Math.min(at, L().length - 1); draw(); };
+              q("#urUp").onclick = () => { if (at <= 0) return; const a = L(); [a[at - 1], a[at]] = [a[at], a[at - 1]]; at--; draw(); };
+              q("#urDn").onclick = () => { const a = L(); if (at < 0 || at >= a.length - 1) return; [a[at + 1], a[at]] = [a[at], a[at + 1]]; at++; draw(); };
+              draw();
+            };
+            // ---- アシストビュー:右クリック・キーでできることを横の窓に出す(コマンド中は 確定/次へ・オペレーションバック・取消、何もしていない時は右クリックのメニューと同じ)
+            const ASV = "nb.asv", asvOn = () => load(ASV) === "1"; let asvT = null, asvSig = "";
+            const asvItems = () => {
+              if (C && !C.legacy) return [["確定・次へ(右クリック)", () => { if (C && C.right) C.right(); }, !!C.right], ["オペレーションバック(BS)", () => { if (C && C.back) C.back(); }, !!C.back], ["取消(Esc)", () => { if (C && !(C.esc && C.esc())) end(); }, true]].filter((x) => x[2]);
+              if (!hasView()) return [];
+              const n = sel().length;
+              return [...(n ? [["消去", go("erase")], ["移動", go("move")], ["複写", go("copy")], ["回転", go("rotate")], ["鏡像", go("mirror")], ["拡大縮小", go("scale")], ["選択を外す", A.unsel]] : []), ["線分", go("line")], ["連続線", go("pline")], ["文字", go("text")], ["計測(距離)", go("mDist")], ["範囲拡大", go("zwin")], ["全体表示", A.fit], ["元に戻す", A.undo]];
+            };
+            const asvDraw = () => {
+              let d = $("dkAsv"); if (!asvOn()) { if (d) d.remove(); if (asvT) { clearInterval(asvT); asvT = null; } asvSig = ""; return; }
+              if (!d) { d = document.createElement("div"); d.id = "dkAsv"; d.style.cssText = "position:fixed;right:8px;top:120px;width:170px;background:#f4f4f4;border:1px solid #999;box-shadow:1px 1px 4px rgba(0,0,0,.3);font:12px sans-serif;z-index:50;padding:3px"; body.appendChild(d); }
+              const it = asvItems(), sig = (C ? C.name || C.key || "c" : "-") + "|" + it.map((x) => x[0]).join(","); if (sig === asvSig) return; asvSig = sig;
+              d.innerHTML = `<div style="background:#3a6ea5;color:#fff;padding:2px 4px;margin:-3px -3px 3px">アシストビュー${C && C.name ? ":" + escH(C.name) : ""}</div>` + it.map((x, i) => `<button type="button" data-i="${i}" style="display:block;width:100%;text-align:left;margin:1px 0">${escH(x[0])}</button>`).join("");
+              d.querySelectorAll("button").forEach((b) => { b.onclick = () => { const x = asvItems()[Number(b.dataset.i)]; asvSig = ""; if (x) x[1](); }; });
+            };
+            const asvToggle = () => { const on = !asvOn(); store(ASV, on ? "1" : "0"); asvSig = ""; asvDraw(); if (on && !asvT) asvT = setInterval(asvDraw, 400); toast(on ? "アシストビュー:入(右に出しました)" : "アシストビュー:切", 3000); };
+            if (asvOn()) setTimeout(() => { asvDraw(); if (!asvT) asvT = setInterval(asvDraw, 400); }, 500);
+            // ---- 部品配置ツール設定:部品 1〜60 のボタンに、この版で登録した部品・ブロックを割り当てる。割り当てたボタンは「部品配置ツール」の窓に並ぶ
+            const PT = "nb.ptool", ptGet = () => { try { const a = JSON.parse(load(PT) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+            const ptRefs = () => [...Object.keys(hLib("部品")).map((n) => ["部品", n]), ...Object.keys(hLib("ブロック")).map((n) => ["ブロック", n])];
+            let ptCur = null;
+            CMDS.ptPut = () => ({ name: "部品配置ツール", v: null,
+              init() { const s = ptCur, L = s && hLib(s.kind), e = L && L[s.name]; if (!e) { setMsg(`部品配置ツール:${s ? s.kind + "「" + s.name + "」" : "部品"}が見つかりません(登録を消しましたか)。`, true); end(); return; } this.v = { nm: s.name, ops: e.ops, k: gL("lbK", 1), a: gL("lbA", 0) }; next(); },
+              msg() { return this.v ? `${ptCur ? ptCur.cmd : "部品"}:配置点を指示してください(「${this.v.nm}」。続けて何個でも)。` : "部品配置ツール"; },
+              op(p) { return gG(this.v.ops.map((o) => hXOp(o, this.v.k, this.v.a, p))); },
+              click(p) { if (!this.v) return; addOp(this.op(p)); setMsg(`✓ 「${this.v.nm}」を置きました。`); },
+              right() { end(); }, prev(c) { if (c && this.v) gPrevOp(this.op(c)); } });
+            const ptPal = () => {
+              let d = $("dkPtool"); const A2 = ptGet().map((x, i) => ({ ...x, i })).filter((x) => x && x.name);
+              if (!A2.length) { if (d) d.remove(); return; }
+              if (!d) { d = document.createElement("div"); d.id = "dkPtool"; d.style.cssText = "position:fixed;left:180px;bottom:60px;max-width:420px;background:#f4f4f4;border:1px solid #999;box-shadow:1px 1px 4px rgba(0,0,0,.3);font:12px sans-serif;z-index:50;padding:3px"; body.appendChild(d); }
+              d.innerHTML = `<div style="background:#3a6ea5;color:#fff;padding:2px 4px;margin:-3px -3px 3px;display:flex;justify-content:space-between"><span>部品配置ツール</span><b style="cursor:pointer" data-x="1">×</b></div>` + A2.map((x) => `<button type="button" data-i="${x.i}" title="${escH(x.kind + ":" + x.name)}" style="margin:1px">${escH(x.cmd || "部品" + (x.i + 1))}</button>`).join("");
+              d.querySelector("[data-x]").onclick = () => d.remove();
+              d.querySelectorAll("button").forEach((b) => { b.onclick = () => { const x = ptGet()[Number(b.dataset.i)]; if (!x) return; ptCur = { ...x, cmd: x.cmd || "部品" + (Number(b.dataset.i) + 1) }; start("ptPut"); }; });
+            };
+            const ptDlg = () => {
+              const A0 = ptGet(), R = ptRefs(), opt = (s) => `<option value="">(なし)</option>` + R.map(([k, n]) => `<option value="${escH(k + "\u0001" + n)}" ${s && s.kind === k && s.name === n ? "selected" : ""}>${escH(k + ":" + n)}</option>`).join("");
+              const rows = Array.from({ length: 60 }, (_, i) => { const s = A0[i] || null; return `<tr><td style="color:#555">部品${i + 1}</td><td><input type="text" data-c="${i}" value="${escH((s && s.cmd) || "部品" + (i + 1))}" style="width:110px" /></td><td><select data-r="${i}" style="width:200px">${opt(s)}</select></td></tr>`; }).join("");
+              const { w } = win("部品配置ツール設定", `${R.length ? "" : `<div style="color:#b00000">登録した部品・ブロックがありません([作図]-[部品]-[登録]・ブロック登録 で先に登録してください)。</div>`}<div style="color:#444">部品 1〜60 のボタンに部品を割り当てます。割り当てたボタンは「部品配置ツール」の窓に並びます(この端末に覚える)。可変部品・ユーザシンボル・他の形式の部品ファイルは、この版にはありません。</div><div style="max-height:52vh;overflow:auto;margin-top:4px"><table cellpadding="2">${rows}</table></div>`,
+                (wn) => { const out = []; for (let i = 0; i < 60; i++) { const r = wn.querySelector(`[data-r="${i}"]`).value, c = wn.querySelector(`[data-c="${i}"]`).value.trim() || "部品" + (i + 1); if (r) { const [k, n] = r.split("\u0001"); out[i] = { kind: k, name: n, cmd: c }; } else out[i] = null; } while (out.length && !out[out.length - 1]) out.pop(); store(PT, JSON.stringify(out)); ptPal(); setMsg(`✓ 部品配置ツール:${out.filter(Boolean).length} 個のボタンに部品を割り当てました。`); }, "了　解");
+              void w;
+            };
+            Object.assign(GZ, { 10057: grpEdToggle, 12297: grpEdTmp, 11221: udDlg, 11662: asvToggle, 11792: ptDlg });
+            Object.assign(ZT, { 10057: "グループ編集(入/切)", 12297: "グループ編集一時切替", 11221: "ユーザ辞書設定", 11662: "アシストビュー(入/切)", 11792: "部品配置ツール設定" });
+            if (ptGet().some((x) => x && x.name)) setTimeout(ptPal, 600);
+
+            // ---------------------------------------------------------------- v0.44.0 第8波:編集 > 部分図 の 5 個(図脳のヘルプのとおり)
+            //   部分図 = 名前と X縮尺・Y縮尺を持つ「図面の中の別の縮尺の図」。作図・編集中の部分図で描いた図形はその部分図に属し、入力の長さ・座標・寸法値はその縮尺で読む。
+            //   この版はいつも「基本図固定表示」(基本図から見た姿のまま描く)。部分図の情報はこの開いている間だけ持つ。ZRD・DXF で保存すると無くなる(図形は基本図の図形として残る。図脳の ZRD 保存と同じ)
+            const PV = { list: [{ n: "基本図" }, { n: "用紙", x: 1, y: 1 }], act: "基本図", dim: false, ops: new Map(), cache: null };
+            const pvSb = () => (paper && paper.s > 0 ? paper.s : 1);
+            const pvGet = (n) => PV.list.find((x) => x.n === n);
+            pvF = () => { if (PV.act === "基本図") return [1, 1]; const p = pvGet(PV.act); if (!p) return [1, 1]; const s = pvSb(); return [s / (p.x || s), s / (p.y || s)]; };
+            pvO = () => { const p = PV.act !== "基本図" && pvGet(PV.act); return p && p.o ? p.o : [0, 0]; };
+            const pvScDim = (o) => { if (!o) return o; if (o.t === "dim") return { ...o, sc: pvF()[0] }; if (o.t === "multi" && o.ops) return { ...o, ops: o.ops.map(pvScDim) }; return o; };
+            pvTag = (o) => (PV.act !== "基本図" && pvF()[0] !== 1 ? pvScDim(o) : o);
+            pvAfter = () => { const n = (UI().ops() || []).length - 1; if (n < 0) return; if (PV.act === "基本図") PV.ops.delete(n); else PV.ops.set(n, PV.act); PV.cache = null; };
+            const pvOf = (k) => { const m = /^A(\d+)/.exec(k || ""); if (!m) return "基本図"; const i = Number(m[1]); return i < (UI().ops() || []).length ? PV.ops.get(i) || "基本図" : "基本図"; };
+            const pvAll = () => { const u = UI(), o = []; for (const L of [u.lines(), u.texts(), u.marks()]) for (const e of L) if (e.key) o.push(e.key); return o; };
+            const pvKeys = (n) => pvAll().filter((k) => pvOf(k) === n);
+            { const st = document.createElement("style"); st.textContent = "#dkOv path.pvi{stroke:#b4b4b4;stroke-width:2.4}#dkOv text.pvi{fill:#b4b4b4}"; document.head.appendChild(st); }
+            pvDraw = () => {
+              if (!PV.dim || PV.list.length <= 2 && !PV.ops.size) return;
+              const sig = (UI().ops() || []).length + "|" + PV.act + "|" + PV.ops.size;
+              if (!PV.cache || PV.cache.sig !== sig) PV.cache = { sig, keys: pvAll().filter((k) => pvOf(k) !== PV.act) };
+              figG("pv", PV.cache.keys, "pvi");
+            };
+            const pvSc = (p) => (p.n === "基本図" ? pvSb() : p.x || pvSb()) + (p.n !== "基本図" && p.y && p.y !== p.x ? " × 1/" + p.y : "");
+            const pvMsgAct = () => `部分図「${PV.act}」(1/${pvSc(pvGet(PV.act) || { n: "基本図" })})`;
+            const pvDlg = () => {
+              const L = PV.list.map((x) => ({ ...x })), ren = []; let cur = PV.act;
+              const { w } = win("部分図", `<div style="display:flex;gap:10px"><div><div>名称(N)</div><select id="pvL" size="8" style="width:170px"></select></div>
+                <div style="display:flex;flex-direction:column;gap:5px"><label>X縮尺(X) 1/<input type="number" id="pvX" min="0" step="any" style="width:80px" /></label><label>Y縮尺(Y) 1/<input type="number" id="pvY" min="0" step="any" style="width:80px" /></label>
+                <label><input type="checkbox" id="pvD" ${PV.dim ? "checked" : ""} />非アクティブ部分図色表示(A)</label><label class="g" title="この版は、いつも基本図から見た姿のまま作図・編集します"><input type="checkbox" checked disabled />基本図固定表示(F)</label>
+                <label>名称 <input type="text" id="pvN" style="width:120px" /></label><div><button type="button" id="pvAdd">追加(I)</button> <button type="button" id="pvRen">変更(C)</button> <button type="button" class="g" disabled title="SXF で保存する時の座標系の情報です。この版は SXF で保存しないので使いません">付加情報(E)...</button></div></div></div>
+                <div style="color:#444;margin-top:6px;max-width:440px">基本図と用紙は いつもある部分図です。ZRD・DXF で保存すると部分図の情報は無くなり、図形は基本図の図形として残ります(図脳の ZRD 保存と同じ)。</div>`,
+                (wn) => {
+                  const bad = L.find((p) => p.n !== "基本図" && p.n !== "用紙" && !(p.x > 0 && p.y > 0)); if (bad) { setMsg(`部分図「${bad.n}」の縮尺を入れてください。`, true); return false; }
+                  for (const [a, b] of ren) for (const [i, n] of PV.ops) if (n === a) PV.ops.set(i, b);
+                  PV.list = L; PV.act = cur; PV.dim = wn.querySelector("#pvD").checked; PV.cache = null; drawCmd(); setMsg(`✓ ${pvMsgAct()} で作図・編集します。`);
+                }, "了　解");
+              const q = (s) => w.querySelector(s);
+              const draw = () => { q("#pvL").innerHTML = L.map((p) => `<option ${p.n === cur ? "selected" : ""}>${escH(p.n)}</option>`).join(""); const p = L.find((x) => x.n === cur), fix = cur === "基本図" || cur === "用紙"; q("#pvX").value = cur === "基本図" ? pvSb() : p.x || ""; q("#pvY").value = cur === "基本図" ? pvSb() : p.y || ""; q("#pvX").disabled = q("#pvY").disabled = fix; q("#pvN").value = fix ? "" : cur; };
+              q("#pvL").onchange = () => { cur = q("#pvL").value; draw(); };
+              const num = (id, k) => { q(id).oninput = () => { const p = L.find((x) => x.n === cur); if (p && cur !== "基本図" && cur !== "用紙") p[k] = Number(q(id).value); }; };
+              num("#pvX", "x"); num("#pvY", "y");
+              q("#pvAdd").onclick = () => { let n = q("#pvN").value.trim(); if (!n || L.some((p) => p.n === n)) { let i = 1; while (L.some((p) => p.n === "部分図" + i)) i++; n = n && !L.some((p) => p.n === n) ? n : "部分図" + i; } L.push({ n, x: pvSb(), y: pvSb(), o: [0, 0] }); cur = n; draw(); };
+              q("#pvRen").onclick = () => { const n = q("#pvN").value.trim(), p = L.find((x) => x.n === cur); if (!n || !p || cur === "基本図" || cur === "用紙" || L.some((x) => x.n === n)) return; ren.push([cur, n]); p.n = n; cur = n; draw(); };
+              draw();
+            };
+            const pvDelDlg = () => {
+              const L = PV.list.map((x) => ({ ...x })), gone = []; let cur = PV.act === "基本図" || PV.act === "用紙" ? (L[2] || L[0]).n : PV.act;
+              const { w } = win("部分図削除", `<div>名称(N)</div><select id="pvL" size="8" style="width:200px"></select> <button type="button" id="pvDel">削除(D)</button><div style="color:#444;margin-top:6px">基本図と用紙は削除できません。削除した部分図に属する図形は、すべて消えます(元に戻すで戻せます)。</div>`,
+                () => {
+                  if (!gone.length) return;
+                  const ks = pvAll().filter((k) => gone.includes(pvOf(k)));
+                  PV.list = L; if (gone.includes(PV.act)) PV.act = "基本図";
+                  if (ks.length) addOp({ t: "del", keys: ks });
+                  for (const [i, n] of [...PV.ops]) if (gone.includes(n)) PV.ops.delete(i);
+                  PV.cache = null; drawCmd(); setMsg(`✓ 部分図 ${gone.map((n) => "「" + n + "」").join("")} を削除しました(図形 ${ks.length} 個も消えました)。`);
+                }, "了　解");
+              const q = (s) => w.querySelector(s);
+              const draw = () => { q("#pvL").innerHTML = L.map((p) => `<option ${p.n === cur ? "selected" : ""}>${escH(p.n)}</option>`).join(""); };
+              q("#pvL").onchange = () => { cur = q("#pvL").value; };
+              q("#pvDel").onclick = () => { if (cur === "基本図" || cur === "用紙") { setMsg("基本図と用紙は削除できません。", true); return; } const i = L.findIndex((p) => p.n === cur); if (i < 0) return; gone.push(cur); L.splice(i, 1); cur = L[0].n; draw(); };
+              draw();
+            };
+            const pvNeedBase = (nm) => { if (PV.act === "基本図") return true; setMsg(`${nm}:[部分図] の名称で [基本図] を選んでいる時に使えます(今は「${PV.act}」)。`, true); return false; };
+            const pvHas = () => PV.ops.size && pvAll().some((k) => pvOf(k) !== "基本図");
+            CMDS.pvMove = () => ({ name: "部分図移動", ph: 0, n: null, keys: [], b: null,
+              init() { if (!pvNeedBase("部分図移動")) { end(); return; } next(); },
+              msg() { return ["部分図の図形を選択してください。", `この図形を選択 する(左) しない(右)  部分図「${this.n}」`, "移動元の点を指示してください。", "移動先の点を指示してください。"][this.ph]; },
+              click(p, sx, sy) {
+                if (this.ph === 0) { const k = UI().ent(sx, sy), n = k && pvOf(k); if (!k || n === "基本図") { setMsg("部分図の図形を選択してください(基本図の図形ではなく)。", true); return; } this.n = n; this.keys = pvKeys(n); this.ph = 1; next(); return; }
+                if (this.ph === 1) { this.ph = 2; next(); return; }
+                if (this.ph === 2) { this.b = p; this.ph = 3; next(); return; }
+                const dx = p[0] - this.b[0], dy = p[1] - this.b[1], pp = pvGet(this.n); addOp({ t: "move", keys: this.keys, dx, dy }); if (pp) pp.o = [(pp.o || [0, 0])[0] + dx, (pp.o || [0, 0])[1] + dy]; PV.cache = null; const t = `✓ 部分図「${this.n}」を移動しました(図形 ${this.keys.length} 個)。`; end(true); setMsg(t);
+              },
+              right() { if (this.ph === 1) { this.ph = 0; this.n = null; this.keys = []; next(); return; } end(); },
+              prev(c) { if (this.ph >= 1 && this.keys.length) figG("pk", this.keys, "pk"); if (this.ph === 3 && this.b && c) { dot(this.b); ghost(this.keys, (q) => [q[0] + c[0] - this.b[0], q[1] + c[1] - this.b[1]]); } } });
+            CMDS.pvSw = () => ({ name: "部分図切替", ph: 0, n: null,
+              msg() { return this.ph ? `この図形を選択 する(左) しない(右)  部分図「${this.n}」` : "図形を選択してください。"; },
+              click(p, sx, sy) { if (this.ph === 0) { const k = UI().ent(sx, sy); if (!k) { setMsg("そばに図形がありません。図形を選択してください。", true); return; } this.n = pvOf(k); this.ph = 1; next(); return; } PV.act = this.n; PV.cache = null; end(true); setMsg(`✓ ${pvMsgAct()} に切り替えました。`); },
+              right() { if (this.ph) { this.ph = 0; next(); return; } end(); } });
+            const pvDrop = () => {
+              if (!pvNeedBase("部分図情報破棄")) return;
+              if (PV.list.length <= 2 && !pvHas()) { setMsg("部分図情報破棄:基本図と用紙のほかに部分図がありません。", true); return; }
+              win("部分図情報破棄", `<div>部分図内の図形をすべて基本図に移し、部分図の情報を破棄します。<br />元に戻すでは戻せません。よろしいですか？</div>`, () => { const n = pvAll().filter((k) => pvOf(k) !== "基本図").length; PV.ops.clear(); PV.list = PV.list.slice(0, 2); PV.cache = null; drawCmd(); setMsg(`✓ 部分図の情報を破棄しました(図形 ${n} 個が基本図の図形になりました)。`); }, "は　い");
+            };
+            Object.assign(GZ, { 11082: pvDlg, 11083: pvDelDlg, 11222: "pvMove", 11613: "pvSw", 11660: pvDrop });
+            Object.assign(ZT, { 11082: "部分図", 11083: "部分図削除", 11222: "部分図移動", 11613: "部分図切替", 11660: "部分図情報破棄" });
+            window.__nbV44 = { pv: () => ({ list: PV.list.map((x) => ({ ...x })), act: PV.act, dim: PV.dim, n: PV.ops.size }), of: (k) => pvOf(k), f: () => pvF(), inact: () => (PV.cache ? PV.cache.keys.length : -1) };   // 試験用(読むだけ)
+            window.__nbV43w = { grpEd: () => ({ on: grpEdOn(), tmp: grpTmp }), pick: (k) => selG(k), udic: () => udic(), asv: () => { const d = $("dkAsv"); return d ? [...d.querySelectorAll("button")].map((b) => b.textContent) : null; }, ptool: () => ptGet(), pal: () => { const d = $("dkPtool"); return d ? [...d.querySelectorAll("button")].map((b) => b.textContent) : null; } };   // 試験用(読むだけ)
           }
 
           {   // v0.39.0 設定 > 等差数列文字設定:文字に「置換文字列」(既定 ##)を入れると、描くたびに 初項・初項+公差・… の数に置き換える(Windows 版の文字のコマンドすべて)
@@ -10829,11 +11130,11 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
           s = s.trim().replace(/[，、]/g, ",").replace(/＠/g, "@").replace(/＜/g, "<").replace(/[０-９．－]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
           if (!s) return null;
           const k = K(), lp = lastPt();
-          const toInt = (X, Y) => (NE() ? [Y * k, X * k] : [X * k, Y * k]);   // 表示の X,Y → 図面(横, 縦 mm)
+          const toInt = (X, Y) => { const r = NE() ? [Y * k, X * k] : [X * k, Y * k], f = pvF(); r[1] *= f[1] / f[0]; return r; };   // 表示の X,Y → 図面(横, 縦 mm)。v0.44.0 縦横異縮尺の部分図は縦を Y縮尺で
           let m;
           if ((m = s.match(/^@\s*(-?[\d.]+)\s*<\s*(-?[\d.]+)$/))) { if (!lp) return { err: "前の点がありません" }; const d = Number(m[1]) * k, a = rad(Number(m[2])); return { p: [lp[0] + d * Math.cos(a), lp[1] + d * Math.sin(a)] }; }
           if ((m = s.match(/^@\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)$/))) { if (!lp) return { err: "前の点がありません" }; const v = toInt(Number(m[1]), Number(m[2])); return { p: [lp[0] + v[0], lp[1] + v[1]] }; }
-          if ((m = s.match(/^(-?[\d.]+)\s*,\s*(-?[\d.]+)$/))) { const q = toInt(Number(m[1]), Number(m[2])); return { p: AUXO ? [q[0] + AUXO[0], q[1] + AUXO[1]] : q }; }   // v0.39.0 補助線原点から
+          if ((m = s.match(/^(-?[\d.]+)\s*,\s*(-?[\d.]+)$/))) { const q = toInt(Number(m[1]), Number(m[2])), o = pvO(); return { p: AUXO ? [q[0] + AUXO[0], q[1] + AUXO[1]] : [q[0] + o[0], q[1] + o[1]] }; }   // v0.39.0 補助線原点から
           if ((m = s.match(/^-?[\d.]+$/))) return { n: Number(s) };
           return { err: "読めない入力です(例 12.5,30 / @5,0 / @10<45 / 10)" };
         };
@@ -10903,7 +11204,7 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
         // 選択が変わったら案内を直す
         setInterval(() => { if (!C) { const t = idleMsg(), m = $("dkMsg"); if (m && !msgLock && m.textContent !== t) setMsg(t); } }, 1500);
         guide();
-        { const v = document.querySelector("h1 small"); if (v) v.textContent = "v0.42.0"; }   // v0.33.0 Windows 版だけの直し(携帯の画面・版の表示は変えない)
+        { const v = document.querySelector("h1 small"); if (v) v.textContent = "v0.45.0"; }   // v0.33.0 Windows 版だけの直し(携帯の画面・版の表示は変えない)
         window.IPPATSU_NOMISO_DESK = { menus: M.map((m) => m[0]), multi: MP.map((m) => m[0]), sdlg, settings: () => Object.keys(SD), zset: () => JSON.parse(JSON.stringify(ZS)), tb: () => JSON.parse(JSON.stringify(TB)), zrun, zfn: (id) => !!zfn(id), hist: () => zHist.slice(), lastWarn: () => LAST_WARN, cmdList, zsetv: zput, pickCmds: () => Object.keys(CMDS).filter((k) => { try { const o = CMDS[k](); return !!o && Array.isArray(o.keys) && o.ph === 0 && ("sp" in o || typeof o.reset === "function"); } catch (e) { return false; } }), white: () => !!window.NB_CANVAS, setWhite, start, end: (k) => { endAll(k); end(k); }, cmd: () => C && C.key, input: (s) => { inp.value = s; submit(); }, paper: () => paper, layout,
           A, fs: () => FS, pen: () => ({ ...pen }), click: (p) => { if (C && C.click) { curSnap = { x: p[0], y: p[1], kind: "free" }; C.click(p, ...UI().toScreen(p)); } }, right: () => { if (C && C.right) C.right(); },
           zrdBytes: async (name) => { await FS.mapP; const useBase = FS.zrd && !FS.newDoc; return ZrdW.build({ base: useBase ? FS.bytes : null, map: useBase ? FS.map : null, name: name || FS.name, scale: paper ? paper.s : 0 }, UI()); } };   // 試験用

@@ -397,7 +397,12 @@
     if (!vid || done) return;
     var snd = el.querySelector('.snd');
     var mute = function () { try { if (!vid) return; vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () { }); if (snd) snd.classList.add('on'); } catch (e) { } };
-    try { vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play(); if (pp && pp.catch) pp.catch(mute); } catch (e) { mute(); }
+    // v2.60.1(ゆきちゃん「グラン君の声(スマホ)が出ないです」):音なしに替えるのは、端末に音つきの自動再生を止められた(NotAllowedError)ときだけ。
+    // 読み直しで止めたとき(AbortError)などは音ありのまま(前はどの失敗でも音なしになり、やり直しのあとも音が出なかった)。音ありで流れたら 🔊 を隠す
+    try {
+      vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play();
+      if (pp && pp.then) pp.then(function () { if (vid && !vid.muted && snd) snd.classList.remove('on'); }, function (err) { if (err && err.name === 'NotAllowedError') mute(); });
+    } catch (e) { mute(); }
     // 流れ始めたかを currentTime の進みで見張る。1.2 秒進まなければ 1 回だけ読み直して流し直し、それでもだめなら絵に替えて短く閉じる(止まった待ち絵を 10 秒見せない)
     clearInterval(watch); started = false;
     var last = -1, still = 0, t0 = Date.now();
@@ -433,11 +438,19 @@
     if (e.cancelable) e.preventDefault(); e.stopPropagation();
     if (done) return;
     var tg = e.target;
-    if (vid && tg && tg.classList && tg.classList.contains('snd')) { vid.muted = false; tg.classList.remove('on'); try { vid.play(); } catch (x) { } return; }   // 🔊 は音を出すだけ
+    if (vid && tg && tg.classList && tg.classList.contains('snd')) return;   // 🔊 は音を出すだけ(スキップにならない)。音を出すのは指を離したとき(下の sndUp)
     close();
   }
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { el.addEventListener(n, tap, { capture: true, passive: false }); });
-  ['click', 'touchend', 'pointerup', 'mouseup'].forEach(function (n) { el.addEventListener(n, function (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, { capture: true, passive: false }); });
+  // v2.60.1:🔊 は指を離したとき(touchend・pointerup・click。携帯ではここで「さわった」と認められる)に音を出す。押したとき(touchstart)だと音つきが止められて動画が止まることがある。
+  // 音ありで流せなければ音なしに戻して 🔊 を残す
+  function sndUp(e) {
+    var tg = e.target;
+    if (done || !vid || !tg || !tg.classList || !tg.classList.contains('snd') || !tg.classList.contains('on')) return;
+    vid.muted = false; tg.classList.remove('on');
+    try { var p3 = vid.play(); if (p3 && p3.catch) p3.catch(function () { if (vid) { vid.muted = true; try { vid.play(); } catch (y) { } tg.classList.add('on'); } }); } catch (x) { }
+  }
+  ['click', 'touchend', 'pointerup', 'mouseup'].forEach(function (n) { el.addEventListener(n, function (e) { sndUp(e); if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, { capture: true, passive: false }); });
   function docTap(e) { if (!done && document.getElementById('ipxOp')) tap(e); }   // 覆いに指が届かない端末でも(画面のどこでも)
   document.addEventListener('touchstart', docTap, { capture: true, passive: false });
   window.IPPATSU_OPENING_CLOSE = close;
