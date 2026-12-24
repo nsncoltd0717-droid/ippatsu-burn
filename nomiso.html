@@ -500,7 +500,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
   <body>
     <header>
       <a class="menuback" href="./" aria-label="アプリを選ぶ画面へ" title="アプリを選ぶ画面へ">⌂</a>
-      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.45.0</small></h1>
+      <h1><span id="appName">脳みそバーン無敵CAD</span> <small style="font-size:11px;font-weight:400;color:var(--sub)">v0.48.0</small></h1>
       <div class="filebtn hopen"><button type="button">📂 ひらく</button><input id="file" type="file" accept="*/*" aria-label="図面をひらく" /></div>
       <button class="help-btn ghost" id="helpBtn" type="button">?</button>
     </header>
@@ -4052,10 +4052,20 @@ canvas.xs-3d { background: #0b0c0e !important; }
           .dk-dd .v{min-width:40px;display:flex;align-items:center;gap:4px}.dk-dd .ar{width:14px;height:18px;display:flex;align-items:center;justify-content:center;border-left:1px solid #e3e3e3}
           .dk-dd .ar::after{content:"";border:3.5px solid transparent;border-top:4px solid #000;margin-top:4px}
           .dk-dd:hover{border-color:#0078d7}
-          .dk-dd .dk-drop{min-width:100%;top:100%;left:-1px}.dk-dd.open .dk-drop{display:block}
+          .dk-dd .dk-drop{min-width:100%;top:100%;left:-1px}.dk-dd.open .dk-drop{display:block}#dkTool #dkLwDd,#dkTool #dkLtDd{box-sizing:border-box;overflow:visible}#dkTool #dkLwDd{width:54px}#dkTool #dkLtDd{width:84px}#dkTool #dkColDd{box-sizing:border-box;width:32px;overflow:visible}#dkTool #dkColDd .v{min-width:0;flex:1;overflow:hidden}#dkTool #dkColDd .ar{width:10px}#dkTool #dkLwDd .v,#dkTool #dkLtDd .v{min-width:0;flex:1;overflow:hidden}   /* v0.47.0 図脳の zblx:線幅 w50・線種 w80(画面の点) */
           .dk-sw{width:12px;height:12px;border:1px solid #555;display:inline-block}
           /* v2.40.0 図脳のツールバーの並び(上 6 本・左 4 本・浮き 1 本・下 1 本)と設定の画面 */
-          .dk-vtb{display:flex;flex-direction:column;align-items:center}.dk-vtb+.dk-vtb{border-top:1px solid #c8c8c8;margin-top:2px}
+          .dk-vtb{display:flex;flex-direction:column;align-items:center;flex:none}.dk-vtb+.dk-vtb{border-top:1px solid #c8c8c8;margin-top:2px}.dk-vtb .sp{width:18px;height:1px;background:#c8c8c8;margin:2px 0;box-shadow:0 1px 0 #fff;flex:none}
+          /* v0.47.0 図脳と同じ大きさ(画面の拡大に合わせて大きくしない)・段・取っ手で動かす・ユーザー設定中 */
+          .dk-grp,.dk-vtb,#dkFloat .fg,#dkMode{zoom:var(--dkZ,1)}
+          .dk-row{display:flex;flex-wrap:wrap;align-items:center;flex:1 0 100%;min-height:0;min-width:0;max-width:100%}
+          #dkTbGhost{position:fixed;z-index:5000;border:2px solid #444;background:rgba(0,0,0,.04);pointer-events:none;display:none;box-sizing:border-box}
+          body.dk-cust [data-tb]:not(#dkFloat){outline:1px dashed #808080;outline-offset:-1px}body.dk-cust .dk-ib[disabled]{pointer-events:none}
+          #dkTbCtx{z-index:6000}
+          .zs-tbw{display:flex;gap:10px}.zs-tbl{flex:1;border:1px solid #7a7a7a;background:#fff;max-height:46vh;overflow:auto;padding:2px 4px}.zs-tbb{display:flex;flex-direction:column;gap:4px;width:120px}
+          .zs-tbl label{display:flex!important;align-items:center;gap:4px;padding:1px 2px;white-space:nowrap;color:#000!important}.zs-tbl label.on{background:#cce8ff}.zs-tbl label.off{color:#a0a0a0!important}
+          .zs-cmw{display:flex;gap:10px}.zs-cmc{width:150px;border:1px solid #7a7a7a;background:#fff;max-height:46vh;overflow:auto}.zs-cmc div{padding:1px 6px;cursor:default;white-space:nowrap}.zs-cmc div.on{background:#0078d7;color:#fff}
+          .zs-cml{flex:1;border:1px solid #7a7a7a;background:#fff;max-height:46vh;overflow:auto}.zs-cml .ci{display:flex;align-items:center;gap:6px;padding:1px 4px;cursor:grab;white-space:nowrap}.zs-cml .ci:hover{background:#e5f3ff}.zs-cml .ci.off{color:#8a8a8a}.zs-cml .ci svg{width:16px;height:16px;flex:none}
           #dkHist,#dkSnaps,#dkMode{display:flex;align-items:center}
           #dkMode .dk-ib{height:19px;min-width:20px;width:20px!important;padding:0}#dkMode .sp{width:1px;height:16px;background:#c8c8c8;margin:0 2px}
           .dk-ib.zoff svg{filter:grayscale(1)}
@@ -4089,10 +4099,10 @@ canvas.xs-3d { background: #0b0c0e !important; }
           #dkTabs .tab b{font-weight:700;font-size:11px;cursor:default;padding:0 2px}#dkTabs .tab b:hover{background:#e81123;color:#fff}
           #dkTabs .nav{margin-left:auto;display:flex;gap:6px;align-self:center;font-size:10px;color:#444;padding-right:4px}
           /* 左のツールバー(縦 3 本。それぞれ取っ手つき) */
-          #dkLeft{left:0;top:var(--dkT,80px);bottom:var(--dkB,48px);width:var(--dkLw,84px);display:flex;gap:2px;align-items:flex-start;background:#f0f0f0;padding:1px 2px;overflow:hidden;position:fixed}
-          .dk-vbar{position:static!important;display:flex;flex-direction:column;align-items:center;width:25px;background:#f0f0f0;border:1px solid #dadada;padding-bottom:2px;max-height:100%;overflow:hidden}
+          #dkLeft{left:0;top:var(--dkT,80px);bottom:var(--dkB,48px);width:auto;display:flex;gap:2px;align-items:flex-start;background:#f0f0f0;padding:1px 2px;overflow:hidden;position:fixed}
+          .dk-vbar{position:static!important;display:flex;flex-direction:column;align-items:center;width:auto;background:#f0f0f0;border:1px solid #dadada;padding-bottom:2px;max-height:100%;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}.dk-vbar::-webkit-scrollbar{display:none}
           .dk-vbar .dk-grip{width:20px;height:5px;margin:2px 0 3px}
-          .dk-vbar .dk-ib{height:22px;width:23px!important;min-width:23px}
+          .dk-vbar .dk-ib{height:var(--dkVbH,22px);width:23px!important;min-width:23px;flex:none}
           .dk-vbar .more{height:10px;width:20px;font-size:9px;line-height:10px;text-align:center;color:#444;background:#e3e3e3;margin-top:2px}
           .dk-vbar hr{width:18px;border:0;border-top:1px solid #c8c8c8;margin:2px 0}
           /* 定規(図面と同じ白地に、目盛と数字) */
@@ -4114,9 +4124,9 @@ canvas.xs-3d { background: #0b0c0e !important; }
           #dkMulti{left:var(--dkLw,84px);right:var(--dkRw,0px);bottom:var(--dkSb,22px);background:#f0f0f0;border-top:1px solid #a0a0a0}
           #dkMulti .cap{height:18px;line-height:18px;padding:0 6px;background:linear-gradient(#5f6f80,#4a5866);color:#fff;font-size:12px;display:flex;justify-content:space-between}
           #dkMulti .cap b{font-weight:700;cursor:default;padding:0 4px}
-          #dkMulti .row{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:1px;height:26px;align-items:center;padding:1px 4px}
+          #dkMulti .row{display:flex;flex-wrap:wrap;overflow:visible;gap:1px;height:auto;min-height:26px;align-items:center;padding:1px 4px}#dkMulti .row .sp{width:1px;height:18px;background:#c8c8c8;margin:0 3px}
           #dkMulti .row .dk-ib{padding:0 5px;white-space:nowrap}
-          #dkMulti .tabs{display:flex;gap:0;height:20px;align-items:stretch;border-top:1px solid #c8c8c8;padding-left:4px}
+          #dkMulti .tabs{display:flex;flex-wrap:wrap;gap:0;height:auto;min-height:20px;align-items:stretch;border-top:1px solid #c8c8c8;padding-left:4px}#dkMulti .tabs span{min-height:20px}#dkMulti .tabs span:focus-visible,#dkMulti .cap b:focus-visible,#dkMpTab:focus-visible{outline:2px solid #0078d7;outline-offset:-2px}
           #dkMulti .tabs span{display:flex;align-items:center;padding:0 8px;border-right:1px solid #c8c8c8;cursor:default;white-space:nowrap}
           #dkMulti .tabs span.on{background:#fff;font-weight:700}
           body.dk-nomp #dkMulti{display:none}
@@ -4131,7 +4141,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           #dkKeepL{display:none;align-items:center;gap:3px;white-space:nowrap}body.dk-keep #dkKeepL{display:flex}
           /* 浮いたパレット(題名つき・動かせる) */
           #dkFloat{z-index:30;background:#f0f0f0;border:1px solid #6d6d6d;box-shadow:1px 1px 3px rgba(0,0,0,.3)}
-          #dkFloat .ft{height:17px;display:flex;align-items:center;justify-content:space-between;padding:0 3px 0 5px;background:linear-gradient(#7d8a97,#66727e);color:#fff;font-weight:700;cursor:move}
+          #dkFloat .ft{height:17px;display:flex;align-items:center;justify-content:space-between;padding:0 3px 0 5px;background:#a9a9a9;color:#000;font-weight:700;cursor:move}   /* v0.48.0 図脳の浮きツールバーの題名(灰色・黒い字) */
           #dkFloat .ft span{display:flex;gap:6px}#dkFloat .ft b{cursor:default;font-size:11px}
           #dkFloat .fg{display:grid;grid-template-columns:repeat(14,23px);grid-auto-rows:23px;padding:2px}
           #dkFloat .fg .dk-ib{width:23px!important;min-width:23px;height:23px}
@@ -4389,6 +4399,196 @@ canvas.xs-3d { background: #0b0c0e !important; }
             [/開く|図面|ファイル|プロジェクト|キャビネット|エクスプローラ|保存/, "open"], [/線/, "line"], [/点/, "sPt"]];
           for (const [re, k] of R) if (re.test(n)) return k; return "cmd";
         };
+        // ---------------------------------------------------------------- v0.48.0 第11波:ツールバーのボタンの絵を、図脳の画面と並べて見ながら描き直す(自作。図脳の画像は取り出さず、なぞりもしない)
+        //   図脳の絵の決まり:黒い 1 点の線・灰色のぼかしの面(左上が白)・頂点は黒い四角・補助線は青の一点鎖線・小さな字(赤・緑・青)で種類を見分ける
+        //   ゆきちゃん「コマンドのボタンデザイン可能な限り図脳の物に近づけてほしいです」
+        const ZK = "#000", ZB = "#0a64e6", ZBL = "#7fb0f0", ZRd = "#e00000", ZGn = "#109010", ZGy = "#808080";
+        const zG = "url(#nbZg)", zY = "url(#nbZy)", zBf = "url(#nbZb)";
+        const zQd = (x, y, c) => `<rect x="${x - 1}" y="${y - 1}" width="2" height="2" fill="${c || ZK}" stroke="none"/>`;   // 頂点の黒い四角
+        const zx = (x, y, c) => `<path d="M${x - 1.5} ${y - 1.5}l3 3M${x + 1.5} ${y - 1.5}l-3 3" stroke="${c || ZK}"/>`;   // 中心の ×
+        const za = (d, c, w) => `<path d="${d}" stroke="${c || ZB}" stroke-width="${w || 1}" stroke-dasharray="3 1 1 1"/>`;   // 補助線(一点鎖線)
+        const zt = (x, y, t, c, s, f) => `<text x="${x}" y="${y}" font-size="${s || 7}" font-weight="700" font-family="${f || "Arial,Helvetica,sans-serif"}" text-anchor="middle" fill="${c || ZK}" stroke="none">${t}</text>`;
+        const zfold = (y) => `<path d="M1.5 ${13.5 + (y || 0)}v-9h4l1 1.5h6v1.5" fill="${zY}" stroke="${ZK}"/><path d="M1.5 ${13.5 + (y || 0)}l2.2-6h11l-2.2 6z" fill="#ffe45c" stroke="${ZK}"/>`;   // 黄色の開いたフォルダー
+        const zpg = (x, y, w, h, f) => `<path d="M${x}.5 ${y}.5h${w - 3}l3 3v${h - 3}h-${w}z" fill="${f || "#fff"}" stroke="${ZK}"/><path d="M${x + w - 3}.5 ${y}.5v3h3" stroke="${ZK}"/>`;   // 紙
+        const zer = (x, y) => `<path d="M${x} ${y + 4}l5-5 3.5 3.5-5 5z" fill="${zG}" stroke="${ZK}"/><path d="M${x} ${y + 4}l3.5 3.5" stroke="${ZK}"/><path d="M${x + 1.5} ${y + 2.5}l3.5 3.5" stroke="#fff"/>`;   // 消しゴム
+        const zsqr = (x, y, w, h, f, s, da) => `<rect x="${x}.5" y="${y}.5" width="${w}" height="${h}" fill="${f || "none"}" stroke="${s || ZK}"${da ? ` stroke-dasharray="${da}"` : ""}/>`;
+        const zarr = (x1, y1, x2, y2, c) => { const a = Math.atan2(y2 - y1, x2 - x1), L = 3.2, W = 1.8, p = (d, s) => [x2 - L * Math.cos(a) + s * W * Math.sin(a), y2 - L * Math.sin(a) - s * W * Math.cos(a)]; const q = p(0, 1), r = p(0, -1);
+          return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c || ZK}"/><path d="M${x2} ${y2}L${q[0].toFixed(2)} ${q[1].toFixed(2)}L${r[0].toFixed(2)} ${r[1].toFixed(2)}z" fill="${c || ZK}" stroke="none"/>`; };
+        const zdim = (x1, x2, y, c) => `<path d="M${x1}.5 ${y - 4}v8M${x2}.5 ${y - 4}v8" stroke="${ZK}"/>` + zarr(x1 + 4, y + .5, x1 + .5, y + .5, c) + zarr(x2 - 4, y + .5, x2 + .5, y + .5, c) + `<path d="M${x1 + 3} ${y + .5}H${x2 - 2}" stroke="${c || ZK}"/>`;
+        const zfilm = (t, c, dn) => `<rect x=".5" y="1.5" width="15" height="13" fill="#0c7a1e" stroke="#063d10"/><path d="M1.5 3.5h13M1.5 12.5h13" stroke="#5fd06f" stroke-dasharray="1 1"/>` + zt(8, 9.6, t, c || "#5ff", 5.6) + (dn ? `<path d="M6 10.5h4l-2 3z" fill="#fff" stroke="none"/>` : "");
+        const ZX = {
+          // ---- 標準
+          57600: zpg(3, 1, 10, 14),
+          57601: zfold() + `<path d="M8.5 6.5c.5-3 2.5-4.5 5-4.5" stroke="${ZGn}" stroke-width="1.4"/><path d="M15.5 2l-3 2.2-.4-3.4z" fill="${ZGn}" stroke="none"/>`,
+          10606: zfold() + `<circle cx="11" cy="5" r="2.6" fill="#cfe6ff" stroke="${ZK}"/><path d="M12.8 6.8l2.4 2.4" stroke="${ZK}" stroke-width="1.8"/>`,
+          57602: zfold() + `<path d="M5.5 5.5L1 1" stroke="${ZK}" stroke-width="1.3"/><path d="M1 1h3.2L1 4.2z" fill="${ZK}" stroke="none"/>`,
+          57603: `<path d="M1.5 1.5h12l1 1v12h-13z" fill="#d0d0d0" stroke="${ZK}"/><rect x="4.5" y="1.5" width="7" height="5" fill="#fff" stroke="${ZK}"/><rect x="9" y="2.5" width="1.5" height="3" fill="${ZK}" stroke="none"/><rect x="3.5" y="9.5" width="9" height="5" fill="#fff" stroke="${ZK}"/><path d="M5.5 10v4M7.5 10v4M9.5 10v4" stroke="${ZGy}"/>`,
+          57604: `<path d="M1.5 1.5h12l1 1v12h-13z" fill="#d0d0d0" stroke="${ZK}"/><rect x="3.5" y="3.5" width="9" height="11" fill="#fff" stroke="${ZK}"/><path d="M8.5 5.5v7M8.5 12.5l-2-2M8.5 12.5l2-2" stroke="${ZK}"/>`,
+          11097: `<rect x=".5" y=".5" width="15" height="15" rx="2" fill="#1e7fe0" stroke="#0a4c9a"/><circle cx="7" cy="7" r="3.5" fill="#fff" stroke="#fff"/><circle cx="7" cy="7" r="2.2" fill="#1e7fe0" stroke="none"/><path d="M9.8 9.8l3 3" stroke="#fff" stroke-width="2"/>`,
+          57643: zt(8, 6.3, "UNDO", "#e04848", 5.4) + `<path d="M3 8.5l-2.5 2.5L3 13.5zM7 8.5l-2.5 2.5L7 13.5zM11 8.5l-2.5 2.5L11 13.5z" fill="#909090" stroke="none"/>`,
+          57644: zt(8, 6.3, "REDO", "#2aa52a", 5.4) + `<path d="M5 8.5l2.5 2.5L5 13.5zM9 8.5l2.5 2.5L9 13.5zM13 8.5l2.5 2.5L13 13.5z" fill="#909090" stroke="none"/>`,
+          57635: `<path d="M5.5 1l4.5 9M10.5 1L6 10" stroke="${ZK}" stroke-width="1.6"/><circle cx="4.5" cy="12.5" r="2.4" fill="#fff" stroke="${ZK}" stroke-width="1.3"/><circle cx="11.5" cy="12.5" r="2.4" fill="#fff" stroke="${ZK}" stroke-width="1.3"/>`,
+          57634: zpg(1, 1, 8, 10, "#f2f2f2") + zpg(6, 5, 9, 10) + `<path d="M8 9.5h4M8 11.5h4M8 13.5h3" stroke="${ZGy}"/>`,
+          57637: `<rect x="1.5" y="2.5" width="9" height="12" fill="#a0a0a0" stroke="${ZK}"/><rect x="3.5" y="1.5" width="5" height="2.5" fill="#e8c860" stroke="${ZK}"/>` + zpg(6, 6, 9, 9) + `<path d="M8 10.5h4M8 12.5h4" stroke="${ZGy}"/>`,
+          10497: `<path d="M3.5 1.5l9.5 6.5-4 1 3 4.5-2 1.2-3-4.5-2.8 3z" fill="#202020" stroke="#9a9a9a" stroke-width=".8" stroke-linejoin="round"/>`,
+          10059: `<circle cx="10" cy="10" r="4" fill="#cfe9ff" stroke="${ZK}"/><path d="M12.8 12.8l2.6 2.6" stroke="${ZK}" stroke-width="2"/>` + zt(6, 10.5, "?", ZGn, 12),
+          57607: `<rect x="4.5" y="1.5" width="7" height="4" fill="#fff" stroke="${ZK}"/><path d="M1.5 5.5h13v6h-13z" fill="${zG}" stroke="${ZK}"/><rect x="4.5" y="9.5" width="7" height="5" fill="#fff" stroke="${ZK}"/><rect x="2.5" y="7" width="3" height="1.2" fill="${ZRd}" stroke="none"/>`,
+          57609: `<rect x="4.5" y="1.5" width="7" height="4" fill="#fff" stroke="${ZK}"/><path d="M1.5 5.5h13v6h-13z" fill="${zG}" stroke="${ZK}"/><rect x="4.5" y="9.5" width="7" height="5" fill="#fff" stroke="${ZK}"/>` + zsqr(0, 0, 15, 15, "none", ZK, "1 1"),
+          57606: zsqr(1, 1, 13, 13, "#fff") + zsqr(3, 3, 9, 9, zG) + zsqr(5, 5, 5, 5, "#fff"),
+          10681: zpg(2, 1, 10, 14) + `<circle cx="9.5" cy="9.5" r="3.2" fill="#30c8e8" stroke="${ZK}"/><path d="M11.8 11.8l3 3" stroke="${ZK}" stroke-width="2"/>`,
+          10307: `<path d="M2 14l1-4 8.5-8.5 3 3L6 13z" fill="${zG}" stroke="${ZK}"/><path d="M3 10l3 3M9.5 3.5l3 3" stroke="${ZK}"/>`,
+          10763: `<path d="M3 12l1-3.5 7-7 2.5 2.5-7 7z" fill="${zG}" stroke="${ZK}"/><path d="M6.5 7.5l2 2M5 9l2 2" stroke="${ZRd}" stroke-width="1.2"/><path d="M1 14.5h14" stroke="${ZB}" stroke-width="2"/>`,
+          10065: `<path d="M1.5 1.5h13M8 1.5v10M4.5 14.5h7" stroke="${ZK}" stroke-width="1.4"/><path d="M8 4l-2 2.5h4zM8 11l-2-2.5h4z" fill="${ZK}" stroke="none"/><rect x="3" y="1" width="2" height="3" fill="${ZK}" stroke="none"/><rect x="11" y="1" width="2" height="3" fill="${ZK}" stroke="none"/>`,
+          10066: `<path d="M1.5 14.5h13V1.5z" fill="${zG}" stroke="${ZK}"/><path d="M1.5 14.5L14.5 1.5" stroke="${ZK}"/>` + zsqr(11, 1, 4, 4, "none", ZK, "1 1"),
+          // ---- 5(グループ・ブロック・計測)
+          10055: `<path d="M2.5 1.5v8h9M6.5 1.5l-4 8" stroke="${ZK}" stroke-width="1.6"/>` + zarr(8, 8, 13.5, 13.5, ZGn) + zsqr(11, 11, 4, 4, "none", ZGn),
+          10056: `<path d="M2.5 1.5v8h9M6.5 1.5l-4 8" stroke="${ZK}" stroke-width="1.6"/>` + zarr(14, 14, 9, 9, ZGn) + zsqr(11, 11, 4, 4, "none", ZGn),
+          11012: zsqr(1, 1, 14, 14, "#fff", ZRd) + `<path d="M3.5 3.5l9 9H3.5z" fill="${zG}" stroke="${ZK}"/>`,
+          11016: zsqr(1, 1, 14, 14, "#fff", ZB) + `<path d="M3.5 3.5l9 9H3.5z" fill="${zG}" stroke="${ZK}"/>`,
+          10704: `<path d="M2.5 1.5h7l3 3v8M2.5 1.5v13h5" fill="none" stroke="${ZK}"/>` + zt(12, 15, "P", ZRd, 9),
+          10078: `<path d="M3.5 2.5h10v11h-10" fill="#fff" stroke="${ZK}"/><path d="M1 2.5h3M1 13.5h3M1.5 2.5v11" stroke="${ZK}"/>` + zQd(13.5, 2.5) + zQd(13.5, 13.5),
+          10705: `<path d="M1.5 14.5v-7h5v-6h8v13z" fill="${zG}" stroke="${ZK}"/><path d="M2 11l3-3M4 14l7-7M8 14l6-6M7 6l4-4" stroke="#606060"/>` + zt(11.5, 15.5, "P", ZRd, 9),
+          10079: `<path d="M1.5 14.5v-7h5v-6h8v13z" fill="${zG}" stroke="${ZK}"/><path d="M2 11l3-3M4 14l7-7M8 14l6-6M7 6l4-4M11 14l3.5-3.5" stroke="#606060"/>`,
+          10752: `<path d="M3.5 14.5v-8h4v-5h7v13z" fill="#fff" stroke="${ZK}"/><path d="M1 10.5h5M3.5 8v5" stroke="${ZK}"/><path d="M7.5 3h3" stroke="${ZK}"/>`,
+          10981: zsqr(1, 1, 14, 14, "none", ZB, "1.5 1") + `<rect x="3.5" y="3.5" width="9" height="9" fill="#fff" stroke="${ZK}"/>` + zt(8, 11.3, "N", ZK, 8.5),
+          10080: `<path d="M1.5 9.5l6-7 7.5 7v4h-13.5z" fill="#fff" stroke="${ZK}"/>` + zt(8, 12.6, "CAL", ZK, 5.2),
+          10085: zdim(1, 14, 7, ZK),
+          10081: `<path d="M1.5 9.5l5-5M9.5 15.5l5-5" stroke="${ZK}"/>` + zarr(8, 9, 4.2, 12.8) + zarr(8, 9, 11.8, 5.2) + `<path d="M3 3l3 3" stroke="${ZK}" stroke-width="1.6"/>`,
+          10082: `<path d="M1 8.5L15 2M1 8.5L15 15" stroke="${ZK}"/><path d="M9 5.2a4 4 0 010 6.8" stroke="${ZK}"/><path d="M11.5 4l-2 2.5M11.5 13l-2-2.5" stroke="${ZK}"/>`,
+          10083: `<path d="M1.5 3.5l4 4M10.5 8.5l4 4" stroke="${ZK}" stroke-width="2"/>` + zarr(6, 6, 2.2, 2.2) + zarr(9.5, 9.5, 13.8, 13.8) + `<path d="M6 6l3.5 3.5" stroke="${ZK}"/>`,
+          10084: `<rect x="1.5" y="2.5" width="13" height="11" fill="${zG}" stroke="${ZK}"/><rect x="6.5" y="6.5" width="3" height="3" fill="${ZK}" stroke="none"/>`,
+          10088: `<path d="M1.5 1.5h10l3 3v10h-13z" fill="#fff" stroke="${ZK}"/><path d="M6.5 3v9M2 7.5h9" stroke="${ZK}"/>` + zt(12.3, 15, "c", ZGn, 8),
+          10086: `<rect x="1" y="1" width="3" height="3" fill="${ZK}" stroke="none"/>` + zt(10, 14.5, "?", ZGn, 15),
+          // ---- 6(曲線・楕円・円)
+          11447: `<path d="M4 13.5c-3 0-3.5-4-1-4.5-1.5-3 2-5.5 4-3.5 1-3.5 6-3 6 .5 2.5.5 3 4 .5 5 .5 2.5-3 3.5-4 1.5-1.5 2-4 2-5.5 1z" fill="${zG}" stroke="${ZK}"/>`,
+          10943: `<path d="M2.5 14V2.5L13.5 13.5V2" stroke="${ZK}" stroke-width="1.6"/>` + zQd(2.5, 14.5) + zQd(13.5, 2),
+          11064: `<path d="M2 3.5h4c3 0 1 9 4 9h4" stroke="${ZK}" stroke-width="1.3" stroke-dasharray="2 1"/>` + zQd(2, 3.5) + zQd(14, 12.5) + zQd(8, 3.5) + zQd(8, 12.5),
+          10138: `<path d="M1.5 10c2-6 4-6 6-2s4 4 6-3" stroke="${ZK}" stroke-width="1.3"/>` + zQd(2.5, 13) + zQd(6, 4) + zQd(10, 13) + zQd(14, 3),
+          10137: `<path d="M2 14.5C2 3 6.5 1.5 8.5 1.5s5.5 3 5.5 13" stroke="${ZK}" stroke-width="1.5"/>` + zQd(2, 14) + zQd(4.5, 4.5) + zQd(13, 5.5) + zQd(14, 14),
+          10131: `<ellipse cx="8" cy="8.5" rx="7" ry="4.5" fill="${zG}" stroke="${ZK}"/>`,
+          10132: `<ellipse cx="8" cy="8" rx="7.2" ry="4" transform="rotate(-50 8 8)" fill="${zG}" stroke="${ZK}"/>`,
+          10135: zsqr(0, 2, 15, 12, "#fff") + `<ellipse cx="8" cy="8" rx="5" ry="3" fill="${zG}" stroke="${ZK}"/>`,
+          10103: `<circle cx="8" cy="8" r="6.5" fill="${zG}" stroke="${ZK}"/>`,
+          10107: `<path d="M1.5 5.5c6-4 12 0 13 9" stroke="${ZK}" stroke-width="1.6"/>` + zx(4, 12.5),
+          10106: `<path d="M1.5 4c5-1.5 10 2 12 10.5" stroke="${ZK}" stroke-width="1.6"/>` + zx(3.5, 13),
+          // ---- 1(補助線・線・円・消去・文字・寸法)
+          10237: za("M0 8.5h16", ZB, 1.6),
+          10238: za("M8.5 0v16", ZB, 1.6),
+          10242: `<circle cx="8" cy="8" r="6.5" fill="#f2f8ff" stroke="${ZB}" stroke-width="1.3"/>` + zx(8, 8, ZB),
+          10248: `<circle cx="8" cy="8" r="7" fill="none" stroke="${ZBL}" stroke-width="1.3"/><circle cx="8" cy="8" r="4.2" fill="none" stroke="${ZBL}" stroke-width="1.3"/>` + zx(8, 8, ZB),
+          10241: za("M1 15L14.5 1.5", ZB, 1.6) + `<path d="M6 15a6 6 0 00-1.7-4.2M9 15a9 9 0 00-2.6-6.4" stroke="${ZK}"/>`,
+          10592: za("M1 14L15 2", ZB, 1.3) + za("M1 2l14 12", ZB, 1.3) + zx(2.5, 2.5) + zx(13.5, 13.5),
+          10260: za("M1 11L11 1", ZB, 1.3) + za("M5 15L15 5", ZB, 1.3),
+          10247: za("M0 9L9 0", ZB) + za("M2 14L14 2", ZB) + za("M7 16L16 7", ZB),
+          10968: `<path d="M1.5 14.5L14.5 5" stroke="${ZK}" stroke-width="1.3"/>` + za("M3 2.5L10.5 13", ZB, 1.3) + `<path d="M7.6 9.6l1.4-1 1 1.4" stroke="${ZK}"/>`,
+          10243: za("M0 3.5h16", ZB, 1.4) + za("M0 8.5h16", ZB, 1.4) + za("M0 13.5h16", ZB, 1.4),
+          10244: za("M3.5 0v16", ZB, 1.4) + za("M8.5 0v16", ZB, 1.4) + za("M13.5 0v16", ZB, 1.4),
+          10263: zsqr(1, 1, 10, 9, "none", ZB, "1 1") + zer(6, 6),
+          10094: `<path d="M2.5 13.5L13.5 2.5" stroke="${ZK}" stroke-width="1.3"/>` + zQd(2.5, 13.5) + zQd(13.5, 2.5),
+          10093: `<path d="M1.5 14.5l4-8 3.5 6 5.5-11" stroke="${ZK}" stroke-width="1.3"/>` + zQd(5.5, 6.5) + zQd(9, 12.5),
+          10096: `<path d="M2.5 1.5v6h9v7" stroke="${ZK}" stroke-width="1.3"/>` + zQd(2.5, 2) + zQd(11.5, 14),
+          10102: `<circle cx="8" cy="8" r="6.5" fill="none" stroke="${ZK}" stroke-width="1.3"/>` + zx(8, 8),
+          10058: `<path d="M1.5 3.5h7l2 3v7h-9z" fill="#fff" stroke="${ZK}"/>` + zer(6.5, 6.5),
+          10593: `<path d="M1.5 3.5h7l2 3v7h-9z" fill="#fff" stroke="${ZK}"/>` + zt(5, 11.5, "1", ZK, 7) + zer(7, 7),
+          10652: zsqr(4, 1, 11, 10, "none", ZK, "1 1") + zer(0, 7),
+          10140: `<text x="8" y="14.5" font-size="16" font-weight="900" font-family="Arial Black,Arial,sans-serif" text-anchor="middle" fill="url(#nbZd)" stroke="${ZK}" stroke-width=".6">A</text>`,
+          10087: zt(5, 8, "A", ZK, 9) + zt(11.5, 15, "B", ZK, 9) + `<path d="M5 9.5v4h3" stroke="${ZK}"/>`,
+          10470: zsqr(1, 1, 8, 8, "#fff", ZK) + zt(5, 8, "A", ZK, 7) + zsqr(6, 7, 9, 8, "#dfeaff", ZB) + zt(10.5, 14.2, "A", ZB, 7.5),
+          10545: zt(4.5, 14.5, "A", ZK, 9) + zt(11, 8.5, "A", ZK, 9),
+          10176: `<path d="M1.5 14.5h13M1.5 14.5L11 3" stroke="${ZK}"/><path d="M8.5 14.5a7 7 0 00-2-5" stroke="${ZK}"/>` + zt(12.5, 7, "°", ZK, 8),
+          10171: zt(5, 7, "D", ZK, 7.5) + `<path d="M1.5 9.5l6 6M8.5 2.5l6 6" stroke="${ZK}"/>` + zarr(8, 9, 5, 12) + zarr(8, 9, 11, 6),
+          10172: zt(8, 7, "D", ZK, 7.5) + zdim(1, 14, 10, ZK),
+          10173: zt(4.5, 11, "D", ZK, 7.5) + `<path d="M7 1.5h8M7 14.5h8" stroke="${ZK}"/>` + zarr(11.5, 6, 11.5, 2) + zarr(11.5, 10, 11.5, 14) + `<path d="M11.5 5v6" stroke="${ZK}"/>`,
+          10181: zt(4.5, 7, "D", ZK, 6.5) + zt(11.5, 7, "D", ZK, 6.5) + `<path d="M1.5 6v8M8.5 6v8M14.5 6v8M1.5 10.5h13" stroke="${ZK}"/>`,
+          10182: zt(5, 6.5, "D", ZK, 6.5) + zt(5, 14, "D", ZK, 6.5) + `<path d="M8 1.5h7M8 8.5h7M8 14.5h7M11.5 1.5v13" stroke="${ZK}"/>`,
+          10169: `<path d="M1.5 14.5L13 3M13 3v11.5" stroke="${ZK}"/>` + zt(8, 14.5, "D", ZK, 7),
+          10309: zt(4, 13.5, "1", ZK, 13, "Arial Black,Arial") + zt(11, 13.5, "mm", ZK, 6.5),
+          // ---- 表示
+          10295: `<path d="M2 14c3-1 9-6 12-12" stroke="${ZK}" stroke-width="1.3"/><path d="M4 12c-1-4 2-8 6-9M6 12.5c0-3 3-6 6-7.5M8.5 12c1-2 3-4 5-4.5" stroke="#707070"/>`,
+          10296: `<path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11" stroke="${ZK}" stroke-width="1.3"/><path d="M8 4.5v7M4.5 8h7" stroke="${ZK}" stroke-width="1.6"/>`,
+          11197: `<path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11" stroke="${ZK}" stroke-width="1.3"/><rect x="3.5" y="3.5" width="6" height="6" fill="none" stroke="${ZGn}"/><circle cx="9.5" cy="9.5" r="3.5" fill="none" stroke="${ZB}" stroke-width="1.3"/>`,
+          10482: zsqr(1, 1, 8, 8, "#fff") + zsqr(6, 6, 9, 9, zG) + `<path d="M9 3.5h3.5V7" stroke="${ZK}"/><path d="M12.5 7l-1.5-1.5h3z" fill="${ZK}" stroke="none"/>`,
+          10290: `<path d="M3.5 2.5h11v9l-4 4h-7z" fill="${zG}" stroke="${ZK}"/><path d="M10.5 15.5v-4h4" stroke="${ZK}"/><rect x=".5" y="12.5" width="3" height="3" fill="${ZK}" stroke="none"/>`,
+          11189: `<circle cx="7" cy="9" r="6" fill="#2f7fe8" stroke="#0a4c9a"/><path d="M3 6c2 0 2 2 4 2s1 3 3 3M2 11c1.5 0 3 1 3 3" fill="#2aa52a" stroke="#2aa52a" stroke-width="1.6"/><path d="M11 4l4-3M12.5 1.5l2 2" stroke="${ZK}" stroke-width="1.3"/>`,
+          11653: `<path d="M2 14.5l1-4.5 9-9 3.5 3.5-9 9z" fill="${zG}" stroke="${ZK}"/><path d="M3 10l3.5 3.5M5 8l3.5 3.5M7 6l3.5 3.5M9 4l3.5 3.5" stroke="${ZK}"/>`,
+          11654: `<path d="M1.5 14.5V2.5l12 12z" fill="#e8f2ff" stroke="${ZK}"/><path d="M4 12V8.5l3.5 3.5z" fill="#fff" stroke="${ZK}"/><path d="M1.5 14.5h14" stroke="${ZB}" stroke-width="1.2" stroke-dasharray="2 1"/>`,
+          // ---- 2(記号・ハッチ・塗り・土木)
+          10146: `<text x="8" y="14.5" font-size="15" font-weight="900" font-family="Arial Black,Arial,sans-serif" text-anchor="middle" fill="url(#nbZd)" stroke="${ZK}" stroke-width=".6">M</text>`,
+          10977: zarr(4.5, 15, 4.5, 1.5) + zarr(11.5, 15, 11.5, 1.5) + zarr(8, 9.5, 5.5, 9.5, ZRd) + zarr(8, 9.5, 10.5, 9.5, ZRd),
+          10636: `<path d="M2.5 1.5l9 6-4 .8 2.5 4.4-1.8 1-2.5-4.4-3.2 2.5z" fill="#404040" stroke="#a0a0a0" stroke-width=".8"/><path d="M8 13.5l3.5-3 3 3.5-3 1.5z" fill="${zG}" stroke="${ZK}"/>`,
+          10198: `<rect x="1.5" y="1.5" width="13" height="13" fill="${zG}" stroke="${ZK}"/><path d="M2 6l4-4M2 10.5L10.5 2M2 14.5l12.5-12.5M6 14.5l8.5-8.5M10.5 14.5l4-4" stroke="#fff" stroke-width="1.3"/><path d="M2 8.2L8.2 2M2 12.5L12.5 2M4 14.5L14.5 4M8.2 14.5l6.3-6.3" stroke="#606060"/>`,
+          11014: `<rect x="1.5" y="1.5" width="13" height="13" fill="${zG}" stroke="${ZK}"/><path d="M2 6l4-4M2 10.5L10.5 2M2 14.5l12.5-12.5M6 14.5l8.5-8.5M10.5 14.5l4-4" stroke="#909090"/>` + `<rect x="4" y="3.5" width="8.5" height="9" fill="#d8f5d8" stroke="none"/>` + zt(8.3, 12, "E", ZGn, 11),
+          10199: `<path d="M3 7.5l5-5 6 6-5 5z" fill="${zG}" stroke="${ZK}"/><path d="M8 2.5c-2-1.5-3.5 0-2 2.5" stroke="${ZK}"/><path d="M3 7.5c-2 1.5-2 4-1 5.5 1.5 1 3.5-1 1-5.5z" fill="${ZK}" stroke="none"/><path d="M3 14.5h11" stroke="${ZK}" stroke-width="1.6"/>`,
+          10549: `<path d="M4 2.5c3-1.5 6 1 8.5 0 2.5 2 1 5 2.5 7.5-1 3-5 4-7 2.5-2 2-5 1-6-1 1.5-2-1-4-.5-6 1.5-.5 2-2 2.5-3z" fill="#2a86e8" stroke="#0a4c9a"/>`,
+          10714: zsqr(1, 2, 14, 12, "#fff", ZK, "1 1") + zarr(8, 8.5, 3, 8.5) + zarr(8, 8.5, 13, 8.5),
+          10077: `<path d="M1 11.5L11.5 1l3.5 3.5L4.5 15z" fill="#bfe0ff" stroke="${ZK}"/><path d="M4 9.5l1.5 1.5M6 7.5l1 1M8 5.5l1.5 1.5M10 3.5l1 1" stroke="${ZK}"/>`,
+          18001: `<circle cx="4" cy="4" r="2.5" fill="#fff" stroke="${ZK}"/><circle cx="4" cy="11" r="2.5" fill="#fff" stroke="${ZK}"/><circle cx="9" cy="7.5" r="2.5" fill="#fff" stroke="${ZK}"/>` + zt(12, 15.5, "M", ZB, 9),
+          18012: `<circle cx="4" cy="4" r="2.5" fill="#fff" stroke="${ZK}"/><circle cx="4" cy="11" r="2.5" fill="#fff" stroke="${ZK}"/><circle cx="9" cy="7.5" r="2.5" fill="#fff" stroke="${ZK}"/>` + zt(12, 15.5, "A", ZRd, 9.5),
+          18009: `<path d="M1.5 13.5L6.5 2.5l4 11z" fill="#fff" stroke="${ZK}"/><path d="M6.5 2.5v11" stroke="${ZK}" stroke-dasharray="1 1"/>` + zt(12, 15.5, "M", ZB, 9),
+          18010: `<path d="M1.5 13.5L6.5 2.5l4 11z" fill="#fff" stroke="${ZK}"/><path d="M6.5 2.5v11" stroke="${ZK}" stroke-dasharray="1 1"/>` + zt(12, 15.5, "A", ZRd, 9.5),
+          18025: `<path d="M2.5 2.5v9l4 3 7-2V3" stroke="${ZK}" stroke-width="1.2"/>` + zQd(2.5, 2.5) + zQd(2.5, 11.5) + zQd(6.5, 14.5) + zQd(13.5, 12.5) + zQd(13.5, 3) + `<path d="M4.5 11a2.5 2.5 0 012.5 1.5M11 12.5a2.5 2.5 0 012.5-2" stroke="${ZB}"/>`,
+          18068: `<rect x="1.5" y="1.5" width="13" height="9" fill="#fff" stroke="${ZK}"/><path d="M1.5 4.5h13M1.5 7.5h13M5.5 1.5v9M10 1.5v9" stroke="${ZK}"/>` + zt(8, 15.8, "XY", ZRd, 7.5),
+          11076: `<circle cx="7" cy="9" r="4.5" fill="#fff" stroke="${ZK}"/><path d="M7 3v12M1 9h12" stroke="${ZK}"/>` + zarr(10, 3, 15, 1, ZK) + `<circle cx="7" cy="9" r="1.2" fill="${ZK}" stroke="none"/>`,
+          18005: `<path d="M.5 10.5l3-3 3 2 4-5 5 4v6.5H.5z" fill="${zG}" stroke="${ZK}"/><path d="M2 14l3-3M5 14l4-4M9 14l4-4M12.5 14l2.5-2.5" stroke="#606060"/><path d="M.5 5.5h15" stroke="${ZK}" stroke-dasharray="1 1"/>`,
+          10472: `<path d="M1.5 3v6M14.5 3v6M1.5 6.5h13" stroke="${ZK}"/>` + zsqr(4, 9, 8, 6, "#dfeaff", ZB) + zt(8, 14.3, "A", ZB, 6.5),
+          10208: zdim(1, 14, 4, ZK) + `<path d="M5 15l1-3 6-6 2 2-6 6z" fill="${zG}" stroke="${ZK}"/>`,
+          10206: zdim(1, 14, 4, ZK) + zsqr(3, 8, 10, 7, "#fff", ZK) + zt(8, 14, "A", ZK, 6.5),
+          // ---- 4(ツール設定・入出力・編集・引出線)
+          10487: `<rect x=".5" y="1.5" width="15" height="13" fill="#fff" stroke="${ZK}"/><rect x="1" y="2" width="14" height="3" fill="#1e64c8" stroke="none"/><rect x="2" y="6.5" width="12" height="2.5" fill="#d8d8d8" stroke="${ZGy}"/><path d="M3.5 7.7h1M6 7.7h1M8.5 7.7h1M11 7.7h1" stroke="${ZK}"/>`,
+          11670: zfilm("PDF", "#7ff", 1), 11011: zfilm("SXF", "#ff7", 1), 11452: zfilm("PDF", "#7ff", 1), 11798: zfilm("PDF", "#7ff", 1) + zsqr(0, 0, 15, 15, "none", "#fff", "1 1"), 10961: zfilm("CAD", "#fff", 1),
+          10354: `<rect x="1.5" y="1.5" width="13" height="13" fill="${zG}" stroke="#909090"/>` + zarr(8, 8, 3.5, 12.5, "#606060") + zarr(8, 8, 12.5, 3.5, "#606060"),
+          10041: zsqr(1, 1, 8, 8, "none", ZK, "1 1") + zarr(5, 5, 9.5, 9.5) + zsqr(7, 7, 8, 8, zG),
+          10042: zsqr(1, 1, 8, 8, "#fff") + zarr(5, 5, 9.5, 9.5) + zsqr(7, 7, 8, 8, zG),
+          10043: `<path d="M7 1.5v13" stroke="${ZK}" stroke-dasharray="1 1"/><path d="M5.5 3L1.5 13.5h4z" fill="none" stroke="${ZK}" stroke-dasharray="1 1"/><path d="M8.5 3l4 10.5h-4z" fill="${zG}" stroke="${ZK}"/><path d="M3 15c2 1 7 1 9 0" stroke="${ZK}"/>`,
+          10044: `<path d="M7.5 1v14" stroke="${ZK}" stroke-dasharray="1 1"/><path d="M6 3L2 13.5h4z" fill="${zG}" stroke="${ZK}"/><path d="M9 3l4 10.5H9z" fill="${zG}" stroke="${ZK}"/>`,
+          10188: zt(10, 6, "abc", ZK, 6.5) + `<path d="M5 7.5h10" stroke="${ZK}"/>` + zarr(6, 7.5, 1.5, 14),
+          10196: zt(10.5, 6, "xy", ZK, 7) + `<path d="M5 7.5h10" stroke="${ZK}"/>` + zarr(6, 7.5, 1.5, 14),
+          10209: `<path d="M2 9.5h5l3-6h5" stroke="${ZK}" stroke-width="1.3"/>` + zarr(6, 9.5, 1, 14.5) + `<path d="M9 15l1-3 4-4 2 2-4 4z" fill="${zG}" stroke="${ZK}"/>`,
+          10207: `<path d="M3.5 13.5l4-5h7" stroke="${ZK}" stroke-width="1.3"/>` + zt(11, 7, "A", ZK, 7) + `<path d="M1 3.5h5l-1.5-1.5M6 3.5L4.5 5" stroke="${ZK}"/>`,
+          10473: zt(5, 8, "A", ZK, 8) + zt(11.5, 14.5, "A", ZK, 8) + `<path d="M8 3.5h6M14 3.5l-2-1.5M14 3.5l-2 1.5" stroke="${ZK}"/>`,
+          10221: zt(8, 6, "abc", ZK, 6.5) + `<path d="M3 7.5h10" stroke="${ZK}"/>` + zarr(4, 7.5, 1, 13) + zt(11, 15.5, "S", ZRd, 9),
+          10148: zt(7, 14.5, "R", "#909090", 15, "Arial Black,Arial") + `<path d="M8.5 1.5h2a4 4 0 014 4v2" stroke="${ZK}"/><path d="M8.5 1.5h6v6" stroke="${ZK}" stroke-dasharray="1 1"/>`,
+          10147: zt(7, 14.5, "C", "#909090", 15, "Arial Black,Arial") + `<path d="M8.5 1.5h3l3 3v3" stroke="${ZK}"/><path d="M11.5 1.5h3v3" stroke="${ZK}" stroke-dasharray="1 1"/>`,
+          10062: `<path d="M.5 8.5h5M10.5 8.5h5" stroke="${ZK}" stroke-width="2"/>`,
+          10068: `<path d="M1.5 14.5l4-4M10.5 5.5l4-4" stroke="${ZK}" stroke-width="2"/>`,
+          18056: `<rect x="2.5" y="3.5" width="11" height="9" rx="2" fill="${zG}" stroke="${ZK}"/><rect x="4" y="5" width="8" height="3" fill="#fff" stroke="${ZK}"/><circle cx="4.5" cy="13" r="1.5" fill="${ZK}" stroke="none"/><circle cx="11.5" cy="13" r="1.5" fill="${ZK}" stroke="none"/><path d="M1 1c4 2 10 2 14 0" stroke="${ZB}" stroke-dasharray="1.5 1"/>`,
+          18008: `<path d="M2.5 15V5l3-3M2.5 9l5-2M2.5 12.5l6 0" stroke="${ZK}"/><rect x="5" y="1" width="4" height="3" fill="#fff" stroke="${ZK}"/><rect x="8" y="5" width="4" height="3" fill="#fff" stroke="${ZK}"/><rect x="9" y="11" width="4" height="3" fill="#fff" stroke="${ZK}"/>`,
+          // ---- 浮きパレット 7 などにだけ出る物
+          11908: `<path d="M12.5 5A5.5 5.5 0 102.5 9" stroke="${ZK}" stroke-width="1.4"/><path d="M14 1.5v5H9z" fill="${ZK}" stroke="none"/>` + zsqr(5, 7, 5, 5, zG),
+          10121: zsqr(1, 3, 14, 10, "none", ZK) + zQd(1.5, 3.5) + zQd(14.5, 12.5),
+          10125: `<path d="M8 1.5l6.5 4.7-2.5 7.8H4L1.5 6.2z" fill="none" stroke="${ZK}" stroke-width="1.2"/>` + zQd(8, 1.5),
+          10174: `<circle cx="7" cy="9" r="5.5" fill="none" stroke="${ZK}"/>` + zarr(7, 9, 14, 2) + zt(12, 15, "R", ZK, 6.5),
+          10070: `<path d="M1.5 11.5l10-10" stroke="${ZK}" stroke-width="1.3"/><path d="M4.5 14.5l10-10" stroke="${ZK}" stroke-width="1.3" stroke-dasharray="2 1"/>`,
+          10067: `<path d="M1 8.5h7" stroke="${ZK}" stroke-width="1.4"/><path d="M8 8.5h7" stroke="${ZK}" stroke-dasharray="1 1"/><path d="M8.5 1v15" stroke="${ZB}" stroke-width="1.4"/>`,
+          10071: `<path d="M1 8.5h8" stroke="${ZK}" stroke-width="1.4"/><path d="M9 8.5h4" stroke="${ZK}" stroke-dasharray="1 1"/><path d="M13.5 1v15" stroke="${ZB}" stroke-width="1.4"/>`,
+        };
+        ZX[10155] = ZX[10102]; ZX[10264] = ZX[10263]; ZX[10175] = ZX[10174];
+        // サーチ(吸い付き):図脳と同じ黒い太い形(端点 = 線の端の四角、中点 = 線のまん中の四角、交点 = 太い ×、中心 = ⊙、線上 = 線と点、記号 = 太い +、任意点 = F)
+        Object.assign(IC16, { sEnd: `<path d="M5 8.5h10" stroke="${ZK}" stroke-width="2"/><rect x="1" y="5.5" width="6" height="6" fill="${ZK}" stroke="none"/>`, sMid: `<path d="M.5 8.5h15" stroke="${ZK}" stroke-width="2"/><rect x="5" y="5.5" width="6" height="6" fill="${ZK}" stroke="none"/>`,
+          sCross: `<path d="M2 2l12 12M14 2L2 14" stroke="${ZK}" stroke-width="2.6"/>`, sCenter: `<circle cx="8" cy="8" r="6" fill="none" stroke="${ZK}" stroke-width="1.8"/><circle cx="8" cy="8" r="1.8" fill="${ZK}" stroke="none"/>`,
+          sOn: `<path d="M1.5 14.5L14.5 1.5" stroke="${ZK}" stroke-width="1.8"/><circle cx="8" cy="8" r="2.5" fill="${ZK}" stroke="none"/>`, sMark: `<path d="M8 2v12M2 8h12" stroke="${ZK}" stroke-width="2.6"/>`,
+          sPt: `<path d="M4.5 2v12M4.5 2.5h8M4.5 8h6" stroke="${ZK}" stroke-width="2.6"/>` });
+        // 下のモード切替2(図脳の絵の色:赤い枠・青い矢印・緑のレイヤ)。多くはこの版では灰色
+        Object.assign(ZX, {
+          11563: `<rect x="1.5" y="6.5" width="10" height="8" fill="#ffd0d0" stroke="${ZRd}"/><path d="M5 4.5c1.5-3 7-3 8 1.5" stroke="${ZB}" stroke-width="1.4"/><path d="M14.5 4l-.5 3.5-2.8-1.8z" fill="${ZB}" stroke="none"/>`,
+          11155: `<path d="M1.5 6.5l5-5 5 5-5 5z" fill="#fff" stroke="${ZK}"/><path d="M6.5 11.5l5-5 3 3v5.5H9z" fill="${ZRd}" stroke="${ZK}"/>`,
+          10903: zsqr(1, 2, 14, 12, "#fff", ZK, "1.5 1") + `<rect x="4.5" y="5.5" width="7" height="6" fill="${ZRd}" stroke="none"/><path d="M6.5 8.5h3M8 7v3" stroke="#fff"/>`,
+          11156: `<path d="M1.5 9.5h9l3-3h-9z" fill="#c8f0c8" stroke="${ZK}"/><path d="M1.5 12.5h9l3-3" stroke="${ZK}"/><path d="M5.5 1.5h5L8 5z" fill="${ZGn}" stroke="none"/>`,
+          11456: `<path d="M1.5 9.5h9l3-3h-9z" fill="#c8f0c8" stroke="${ZK}"/><path d="M1.5 12.5h9l3-3" stroke="${ZK}"/><path d="M5.5 1.5h5L8 5z" fill="${ZGn}" stroke="none"/><path d="M9 15l6-6" stroke="${ZRd}" stroke-width="2"/>`,
+          11467: `<rect x="1.5" y="4.5" width="5" height="7" fill="#ffd0d0" stroke="${ZRd}"/><rect x="9.5" y="4.5" width="5" height="7" fill="#ffd0d0" stroke="${ZRd}"/><path d="M6.5 8h3" stroke="${ZB}" stroke-dasharray="1 1"/>`,
+          11413: `<path d="M1.5 6.5h9v8h-9zM1.5 10.5h9M5.5 6.5v8" fill="#fff" stroke="${ZK}"/><path d="M7 5l3.5-3.5L14 5l-3.5 3.5z" fill="#fff" stroke="${ZRd}" stroke-width="1.3"/>`,
+          11415: `<path d="M1.5 6.5h9v8h-9zM1.5 10.5h9M5.5 6.5v8" fill="#fff" stroke="${ZK}"/><path d="M7 5l3.5-3.5L14 5l-3.5 3.5z" fill="#fff" stroke="${ZRd}"/>`,
+          11719: `<path d="M1.5 6.5h9v8h-9zM1.5 10.5h9M5.5 6.5v8" fill="#fff" stroke="${ZK}"/><path d="M8 5l3-3 3 3-3 3z" fill="${ZRd}" stroke="${ZRd}"/>`,
+          11157: `<rect x="1.5" y="1.5" width="13" height="13" fill="#dbe8ff" stroke="${ZB}"/><path d="M2 7l5-5M2 12L12 2M6 14l8.5-8.5" stroke="${ZB}"/><path d="M8 7l5 3.5-2.5.5 1.5 2.5-1.3.8-1.5-2.5-1.7 1.6z" fill="${ZK}" stroke="#fff" stroke-width=".6"/>`,
+          11160: `<rect x="1.5" y="1.5" width="13" height="13" fill="#dbe8ff" stroke="${ZRd}"/><path d="M2 7l5-5M2 12L12 2M6 14l8.5-8.5" stroke="${ZB}"/><path d="M8 7l5 3.5-2.5.5 1.5 2.5-1.3.8-1.5-2.5-1.7 1.6z" fill="${ZK}" stroke="#fff" stroke-width=".6"/>`,
+          10057: `<path d="M1.5 8l3.5-6.5L8.5 8z" fill="#fff" stroke="${ZK}"/><rect x="9.5" y="3.5" width="5" height="4" fill="#fff" stroke="${ZGn}"/>` + zt(8, 15, "EDIT", ZB, 6.2),
+          10048: `<rect x="2.5" y="1.5" width="11" height="6.5" fill="#d8f5b0" stroke="${ZK}"/>` + zt(8, 7.2, "OK", ZK, 6) + zt(8, 15, "EDIT", ZK, 6.2),
+          11064: `<path d="M1.5 4.5c4-3 5 7 7 7s3-6 6-6" stroke="${ZK}" stroke-width="1.4"/>` + zQd(1.5, 4.5) + zQd(14.5, 5.5) + `<path d="M1.5 4.5L5 1.5M14.5 5.5L11 2" stroke="${ZGy}" stroke-dasharray="1 1"/>` + zQd(5, 1.5, ZGy) + zQd(11, 2, ZGy),
+        });        ZX.snapTan = `<circle cx="7" cy="7" r="5" fill="none" stroke="${ZK}" stroke-width="1.8"/><path d="M9 15l6-6" stroke="${ZK}" stroke-width="1.8"/>`;
+        ZX.snapPerp = `<path d="M8 2v11M2 13.5h12" stroke="${ZK}" stroke-width="1.8"/><path d="M8 10h3v3.5" stroke="${ZK}"/>`;
+        ZX.snapDiv = `<path d="M.5 10.5h15" stroke="${ZK}" stroke-width="1.8"/><path d="M4.5 6v8M8 6v8M11.5 6v8" stroke="${ZK}"/>`;
+
+        const zsvg = (s) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" shape-rendering="geometricPrecision">${s}</svg>`;
         const ico = (k) => IC16[k] ? `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" stroke-linejoin="miter" shape-rendering="geometricPrecision">${IC16[k]}</svg>`
           : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${IC[k] || ""}</svg>`;
         // ---------------------------------------------------------------- 小物
@@ -4724,7 +4924,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           add(ks) { this.c = null; if (!ks.length) { this.sp = this.keys.length ? 2 : 0; next(); setMsg("範囲の中に図形がありません。" + (this.keys.length ? "選択 完了(左ボタン) 追加(右ボタン)" : "領域の1点目を指示してください。"), true); return; } this.keys = selMerge(this.keys, ks); this.sp = this.keys.length ? 2 : 0; next(); },
           click(p, sx, sy) {
             if (this.ph === 0) {
-              if (this.sp === 0) { const k = free ? null : hitNear(sx, sy); if (k) { this.add(selG(k, true)); hvK = null; return; } this.c = p; this.sp = 1; next(); return; }
+              if (this.sp === 0) { this.c = p; this.sp = 1; hvK = null; next(); return; }   // v0.46.0 1点目は必ず範囲の始まり(図脳と同じ)
               if (this.sp === 1) { this.add(regKeys(this.c, p)); return; }
               this.fin(); return;
             }
@@ -4740,7 +4940,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           prev(c) {
             if (this.ph === 0) {
               figG("pk", this.keys, "pk");
-              if (this.sp === 0) { if (lastPos && !free) hoverFig(hitNear(lastPos[0], lastPos[1])); }
+              if (this.sp === 0) { /* v0.46.0 1点目の前は光らせない(図脳と同じ) */ }
               else if (this.sp === 1 && c) { const a = S(this.c), b = S(c); mk("rect", { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), width: Math.abs(b[0] - a[0]), height: Math.abs(b[1] - a[1]), class: "zb" }); }
               return;
             }
@@ -4760,7 +4960,8 @@ canvas.xs-3d { background: #0b0c0e !important; }
             this.keys = selMerge(this.keys, ks); this.ph = this.keys.length ? 2 : 0; next();
           },
           click(p, sx, sy) {
-            if (this.ph === 0) { const k = free ? null : hitNear(sx, sy); if (k) { this.add(selG(k, true)); hvK = null; return; } this.c = p; this.ph = 1; next(); return; }
+            // v0.46.0 図脳RAPID21 と同じく、1点目は線の上でも必ず範囲の始まり(前は線の近くだとその 1 本だけ選ばれ、範囲選択ができなかった)
+            if (this.ph === 0) { this.c = p; this.ph = 1; hvK = null; next(); return; }
             if (this.ph === 1) { this.add(regKeys(this.c, p)); return; }
             if (this.ph === 2) { this.done(); return; }
             this.click2(p, sx, sy);
@@ -4771,7 +4972,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           esc() { if (this.ph < 3) return false; this.reset(); return true; },
           prev(c) {
             figG("pk", this.keys, "pk");
-            if (this.ph === 0) { if (lastPos && !free) hoverFig(hitNear(lastPos[0], lastPos[1])); return; }
+            if (this.ph === 0) return;   // v0.46.0 図脳と同じく 1点目の前は図形を光らせない
             if (this.ph === 1) { if (c) { const a = S(this.c), b = S(c); mk("rect", { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), width: Math.abs(b[0] - a[0]), height: Math.abs(b[1] - a[1]), class: "zb" }); } return; }
             if (this.ph > 2 && this.prev2) this.prev2(c);
           },
@@ -9497,6 +9698,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
           10062: "cut2", 10068: "cut2", 10087: "etext", 10470: "etext", 10079: "area", 10705: "area", 10078: "area", 10704: "area", 10081: "dist", 10080: "dist", 10085: "dist", 10083: "dist", 10082: "ang",
           10714: "frame", 18068: "coord", 11076: "coord", 10208: "move", 10305: "sEnd", 10503: "layer", 10452: "key", 57666: "help", 57664: "info", 10065: "attr" };
         const zico = (id) => {
+          if (ZX[id]) return zsvg(ZX[id]);   // v0.48.0 図脳と見比べて描き直した絵
           if (ZI[id]) return ico(ZI[id]);
           return ico(catIco(String(ZT[id] || "")));   // v2.41.0 頭の 1 字の箱をやめ、名前から種類の絵を選ぶ
         };
@@ -10371,7 +10573,7 @@ canvas.xs-3d { background: #0b0c0e !important; }
         }
         const openDd = (id) => { const w = $(id); if (w) w.click(); };
         const TB = {
-          "標準": [57600, 57601, 10606, 57602, 57603, 57604, 11097, "|", "@undo", "@redo", "|", 57635, 57634, 57637, 10497, 10059, "|", "@paper", "|", 57607, "|", 57609, 57606, 10681, 10307, 10763, 10065, 10066, "|", 90102],   // v2.50.0 3D データの線 入/切(左の[表示]は小さい画面で下に隠れるので、上にも)
+          "標準": [57600, 57601, 10606, 57602, 57603, 57604, 11097, "@undo", "@redo", "|", 57635, 57634, 57637, 10497, 10059, "|", "@paper", "|", 57607, "|", 57609, 57606, 10681, 10307, 10763, 10065, 10066, "|", 90102],   // v2.50.0 3D データの線 入/切(左の[表示]は小さい画面で下に隠れるので、上にも)
           "作図切替": ["@lw", "@lt", "@col"],
           "5": [10055, 10056, 11012, 11016, 10704, 10078, 10705, 10079, 10752, 10981, 10080, 10085, 10081, 10082, 10083, 10084, 10088, 10086],
           "6": [11447, 10943, 11064, 10138, 10137, 10131, 10132, 10135, 10103, 10107, 10106],
@@ -10380,14 +10582,14 @@ canvas.xs-3d { background: #0b0c0e !important; }
           "表示": [10295, 10296, 11197, 10482, 10290, "|", 11189, 11653, 11654, 90102],
           "2": [10146, 10977, 10636, 10198, 11014, 10079, 10199, 10549, 10066, 10714, 10077, 18001, 18012, 18009, 18010, 18025, 18068, 11076, 18005, 10470, 10472, 10208, 10206],
           "4": [10487, 11670, 11011, 11452, 11798, 10961, 10354, 10041, 10042, 10043, 10044, 10188, 10196, 10209, 10207, 10473, 10221, 10148, 10147, 10062, 10068, 18056, 18008, 10082, 10083, 10081, 10085, 10080],
-          "7": [10065, 10087, 10140, 10593, 10058, 10041, 10042, 10171, 10172, 10173, 10237, 10238, 10241, 10242, 10181, 10182, 10208, 10206, 10309, 10146, 10636, 10188, 10196, 10221, 10592, 10968, 10260, 10243, 10094, 10066, 10093, 10102, 10079, "|", 10307, 10763, 11452, 10209, 10244, 10247, 10263],
+          "7": [10065, 10087, 10140, 10593, 10058, 10041, 10042, 10171, 10172, 10173, 10237, 10238, 10241, 10242, 10181, 10182, 10208, 10206, 10309, 10146, 10636, 10188, 10196, 10221, 10592, 10968, 10260, 10243, 10094, 10066, 10093, 10102, 10079, "@undo", 10307, 10763, 11452, 10209, 10244, 10247, 10263],   // v0.47.0 図脳の zblx どおり 33 番目は「元に戻す」(区切りではない)
           "モード切替2": [11563, 11155, 10903, 11156, 11456, 11467, "|", 11413, 11415, 11719, "|", 11157, 11160, "|", 10057, 10048],
         };
         const TB_TOP = ["標準", "作図切替", "5", "6", "サーチ", "コマンドヒストリ"], TB_LEFT = [["1", "表示"], ["2"], ["4"]];
         const special = (k) => {
-          if (k === "@undo") return btn("undo", ZT[57643] || "元に戻す(Ctrl+Z/Shift+BS)", () => zrun(57643));
-          if (k === "@redo") return btn("redo", ZT[57644] || "繰り返し(Ctrl+Y/Ctrl+BS)", () => zrun(57644));
-          if (k === "@paper") return Object.assign(document.createElement("span"), { id: "dkPaper", textContent: "1/1  A3横", title: "縮尺・用紙(クリックで図面枠設定)" });
+          if (k === "@undo") { const b = btn("", ZT[57643] || "元に戻す(Ctrl+Z/Shift+BS)", () => zrun(57643)); b.innerHTML = zico(57643); return b; }   // v0.48.0 図脳と同じ UNDO の絵
+          if (k === "@redo") { const b = btn("", ZT[57644] || "繰り返し(Ctrl+Y/Ctrl+BS)", () => zrun(57644)); b.innerHTML = zico(57644); return b; }
+          if (k === "@paper") { const s = Object.assign(document.createElement("span"), { id: "dkPaper", textContent: "1/1  A3横", title: "縮尺・用紙(クリックで図面枠設定)" }); s.addEventListener("click", (e) => { e.stopPropagation(); A.paperDlg(); }); return s; }
           if (k === "@lw") return dd("dkLwDd", "線幅", () => LWS, "dkLwV");
           if (k === "@lt") return dd("dkLtDd", "線種", () => LTS, "dkLtV");
           if (k === "@col") return dd("dkColDd", "線色", COLS, "dkColV");
@@ -10396,8 +10598,56 @@ canvas.xs-3d { background: #0b0c0e !important; }
           return document.createElement("span");
         };
         const tbItems = (name, host, vert) => { for (const k of TB[name]) host.appendChild(k === "|" ? Object.assign(document.createElement(vert ? "hr" : "span"), { className: "sp" }) : typeof k === "string" ? special(k) : zbtn(k)); };
-        for (const name of TB_TOP) { const g = document.createElement("div"); g.className = "dk-grp"; g.dataset.tb = name; const gr = document.createElement("span"); gr.className = "dk-grip"; gr.title = name; g.appendChild(gr); tbItems(name, g, false); tb.appendChild(g); }
-        tb.querySelector("#dkPaper").addEventListener("click", (e) => { e.stopPropagation(); A.paperDlg(); });
+        // ---------------------------------------------------------------- v0.47.0 第10波 b:ツールバーの置き場所・並べ替え・ボタンの足し引き(図脳の ユーザー設定 と同じ考え。この端末に保存)
+        //   置き場所の初め = 図脳の WRPD21P.zblx(2026-12-24 5:35 に図脳が保存した物)の RectRecentDocked。数は図脳の画面の点(上の段は左からの位置、左の列は上からの順)
+        //   上 1 段目:標準・作図切替・5・6・コマンドヒストリ/2 段目の右:サーチ。左:1+表示・2・4
+        const TB0 = JSON.parse(JSON.stringify(TB));   // 初めのボタンの並び(リセット用)
+        const TB_POS0 = { "標準": ["top", 0, 0], "作図切替": ["top", 0, 649], "5": ["top", 0, 837], "6": ["top", 0, 1256], "コマンドヒストリ": ["top", 0, 1521], "サーチ": ["top", 1, 1661], "1": ["left", 0, 0], "表示": ["left", 0, 727], "2": ["left", 1, 0], "4": ["left", 2, 0] };
+        let TBL = null; try { const o = JSON.parse(load("nb.deskTbLay") || "null"); if (o && o.v === 1) TBL = o; } catch (e) { /* */ }
+        if (TBL) { for (const n of TBL.user || []) TB[n] = []; for (const [n, l] of Object.entries(TBL.btn || {})) if (TB[n] && Array.isArray(l)) TB[n] = l.slice(); }
+        const tbSave = (fn) => { if (!TBL) TBL = { v: 1, pos: {}, btn: {}, user: [] }; fn(TBL); store("nb.deskTbLay", JSON.stringify(TBL)); };
+        const tbPos = (n) => (TBL && TBL.pos && TBL.pos[n]) || TB_POS0[n] || ["top", 9, 0];
+        const tbUser = () => (TBL && TBL.user) || [];
+        const TB_BARS = () => Object.keys(TB).filter((n) => n !== "7" && n !== "モード切替2");
+        // 図脳のツールバーはボタンを画面の拡大(125% など)に合わせて大きくしない(ツール設定 > オプション「アイコンのイメージを拡大する」が切)。同じ大きさにする
+        const tbZ = () => { const big = zget("ツール設定", "オプション/アイコンのイメージを拡大する", false) === true, sz = zget("ツール設定", "オプション/ツールバーのサイズ", "小"); return (big ? 1 : 1 / (devicePixelRatio || 1)) * (sz === "大" ? 1.5 : sz === "中" ? 1.25 : 1); };
+        const BEL = {}, SPC = {};   // ツールバーの入れ物 / 線幅の選び窓など 1 つしか無い物
+        const itemEl = (k) => {
+          if (k === "|") return Object.assign(document.createElement("span"), { className: "sp" });
+          if (typeof k !== "string") return zbtn(k);
+          if (k === "@undo" || k === "@redo") return special(k);
+          return SPC[k] || (SPC[k] = special(k));
+        };
+        function fillBar(n) { const e = BEL[n]; if (!e) return; while (e.childNodes.length > 1) e.lastChild.remove(); for (const k of TB[n]) e.appendChild(itemEl(k)); if (C) markBtn(C.key); }
+        function mkBar(n) { const e = document.createElement("div"); e.dataset.tb = n; const g = document.createElement("span"); g.className = "dk-grip"; g.title = n; e.appendChild(g); BEL[n] = e; fillBar(n); return e; }
+        for (const n of TB_BARS()) mkBar(n);
+        function placeBars() {
+          tb.textContent = ""; left.textContent = "";
+          const top = [], lf = [];
+          for (const n of TB_BARS()) { if (!BEL[n]) mkBar(n); const [d, r, x] = tbPos(n); (d === "left" ? lf : top).push([n, r, x]); }
+          for (const r of [...new Set(top.map((a) => a[1]))].sort((a, b) => a - b)) {
+            const row = document.createElement("div"); row.className = "dk-row"; row.dataset.r = r;
+            for (const [n, , x] of top.filter((a) => a[1] === r).sort((a, b) => a[2] - b[2])) { const e = BEL[n]; e.className = "dk-grp"; e.dataset.x = x; row.appendChild(e); }
+            tb.appendChild(row);
+          }
+          for (const c of [...new Set(lf.map((a) => a[1]))].sort((a, b) => a - b)) {
+            const v = document.createElement("div"); v.className = "dk-vbar"; v.dataset.c = c;
+            for (const [n] of lf.filter((a) => a[1] === c).sort((a, b) => a[2] - b[2])) { const e = BEL[n]; e.className = "dk-vtb"; e.style.marginLeft = ""; v.appendChild(e); }
+            left.appendChild(v);
+          }
+          if (typeof tbVis === "function") tbVis();
+        }
+        // 上の段:図脳と同じ位置へ(前の物と重なるときは、すぐ右)
+        function tbGap() {
+          const Z = tbZ(); root.style.setProperty("--dkZ", String(Z));
+          for (const row of tb.children) {   // 図脳と同じく、入りきらないときは右の端に寄せる(それでも入らなければ折り返す)
+            const E = [...row.children].filter((e) => e.style.display !== "none");
+            for (const e of E) e.style.marginLeft = "0px";
+            const R = row.getBoundingClientRect();   // 前の余白を消してから測る
+            const Wd = E.map((e) => e.getBoundingClientRect().width); let pos = 0;
+            E.forEach((e, i) => { const tail = Wd.slice(i).reduce((a, b) => a + b, 0), tgt = Math.max(pos, Math.min(Number(e.dataset.x || 0) * Z, R.width - tail - 1)); if (tgt > pos + 1) e.style.marginLeft = (tgt - pos) / Z + "px"; pos = Math.max(pos, tgt) + Wd[i]; });
+          }
+        }
         function histUi() { const h = $("dkHist"); if (!h) return; h.innerHTML = ""; for (const id of zHist) h.appendChild(zbtn(id)); if (C) markBtn(C.key); }
         // ---------------------------------------------------------------- 図面タブ(× で閉じる・右に ◀◁▷▶)
         const tabsEl = document.createElement("div"); tabsEl.id = "dkTabs";
@@ -10409,18 +10659,13 @@ canvas.xs-3d { background: #0b0c0e !important; }
           document.title = `脳みそバーン無敵CAD - [${nm}]`;
         }
         // ---------------------------------------------------------------- 左のツールバー(図脳と同じ:1 列目 = ツールバー「1」+「表示」、2 列目 =「2」、3 列目 =「4」。それぞれ取っ手つき)
-        const left = document.createElement("div"); left.id = "dkLeft";
-        for (const col of TB_LEFT) {
-          const v = document.createElement("div"); v.className = "dk-vbar";
-          for (const name of col) { const t = document.createElement("div"); t.className = "dk-vtb"; t.dataset.tb = name; const g = document.createElement("span"); g.className = "dk-grip"; g.title = name; t.appendChild(g); tbItems(name, t, true); v.appendChild(t); }
-          const mo = document.createElement("div"); mo.className = "more"; mo.textContent = "▾▸"; mo.title = "入りきらないボタンは、メニュー・浮きパレットから"; v.appendChild(mo);
-          left.appendChild(v);
-        }
+        const left = document.createElement("div"); left.id = "dkLeft";   // v0.47.0 中身は placeBars() で(入りきらない列は、列の上でホイールを回すと動く)
         const markBtn = (k) => { for (const b of document.querySelectorAll("#dkLeft .dk-ib, #dkTool .dk-ib, #dkMulti .dk-ib, #dkFloat .dk-ib")) b.classList.toggle("on", !!k && b.dataset.k === k); };
         // ---------------------------------------------------------------- 浮きパレット(図脳のツールバー「7」。題名つき・動かせる)
         const fl = document.createElement("div"); fl.id = "dkFloat"; fl.dataset.tb = "7";
         fl.innerHTML = '<div class="ft"><span>7</span><span><b title="しまう">✕</b></span></div><div class="fg"></div>';
-        for (const k of TB["7"]) if (k !== "|") fl.querySelector(".fg").appendChild(zbtn(k));
+        function fill7() { const g = fl.querySelector(".fg"); g.textContent = ""; for (const k of TB["7"]) { const e = itemEl(k); if (k === "|") e.style.display = "none"; g.appendChild(e); } if (C) markBtn(C.key); }   // v0.47.0 区切りは見せない(順を数えるため入れ物だけ)
+        fill7();
         fl.querySelector(".ft b").onclick = (e) => { e.stopPropagation(); A.fl(); };
         const flPos = () => { let p = null; try { p = JSON.parse(load("nb.deskFlPos") || "null"); } catch (e) { /* */ } const r = fl.getBoundingClientRect(), W = r.width || 340, H = r.height || 90;
           const RW = body.classList.contains("dk-panel") ? 342 : 0;   // v2.41.0 右のパネルを開いたら、その左に寄せる(パネルに重ねない)
@@ -10438,6 +10683,84 @@ canvas.xs-3d { background: #0b0c0e !important; }
         const TB_NONE = ["作図/文字", "編集/レイヤ/グループ", "補助線", "ラスタ", "計測", "寸法/引出線/記号", "設定", "境界認識", "土木", "測量", "ファイル入出力", "範囲選択", "コマンドリスト", "ヘルプ", "モード切替1"];
         const tbOn = (n) => zget("ツール設定", "ツール バー/" + n, true) !== false;
         function tbVis() { for (const e of document.querySelectorAll("[data-tb]")) e.style.display = tbOn(e.dataset.tb) ? "" : "none"; if (typeof layout === "function") try { layout(); } catch (x) { /* */ } }
+        placeBars();
+        // ---------------------------------------------------------------- v0.47.0 取っ手を引いてツールバーを動かす・ボタンを引いて並べ替える(図脳の ユーザー設定 中と、Alt を押しながら)
+        let tbCust = false, tbNoClick = 0;
+        const inR = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        const ghostEl = () => { let g = $("dkTbGhost"); if (!g) { g = document.createElement("div"); g.id = "dkTbGhost"; body.appendChild(g); } return g; };
+        const ghost2 = (r) => { const g = ghostEl(); if (!r) { g.style.display = "none"; return; } Object.assign(g.style, { display: "block", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); };
+        const barAt = (x, y) => {
+          for (const n of Object.keys(BEL)) { const e = BEL[n]; if (!e.isConnected || e.style.display === "none") continue; if (inR(e.getBoundingClientRect(), x, y)) return n; }
+          if (fl.isConnected && fl.style.display !== "none" && !body.classList.contains("dk-nofl") && inR(fl.querySelector(".fg").getBoundingClientRect(), x, y)) return "7";
+          return null;
+        };
+        const itemsOf = (n) => (n === "7" ? [...fl.querySelector(".fg").children] : [...BEL[n].children].slice(1));
+        const idxAt = (n, x, y) => itemsOf(n).findIndex((e) => e.style.display !== "none" && inR(e.getBoundingClientRect(), x, y));
+        const insAt = (n, x, y) => {
+          const it = itemsOf(n), vert = n !== "7" && BEL[n].classList.contains("dk-vtb");
+          for (let i = 0; i < it.length; i++) { const r = it[i].getBoundingClientRect(); if (!r.width && !r.height) continue; if (n === "7" ? y < r.bottom && x < r.left + r.width / 2 : vert ? y < r.top + r.height / 2 : x < r.left + r.width / 2) return i; }
+          return it.length;
+        };
+        function tbEdit(fn, names) {
+          fn(); tbSave((o) => { for (const n of names) if (TB[n]) o.btn[n] = TB[n].slice(); });
+          for (const n of new Set(names)) n === "7" ? fill7() : fillBar(n);
+          tbGap(); layout(); setMsg("✓ ツールバーのボタンを並べ替えました(この端末に保存。ツール設定の[リセット]で初めの並び)。");
+        }
+        // 置く所:上の段(どの段の、左から何点目)か、左の列(何列目の、上から何番目)
+        function tbDrop(x0, y0, cx, cy) {
+          const Z = tbZ(), T = tb.getBoundingClientRect(), L = left.getBoundingClientRect(), rows = [...tb.children], cols = [...left.children];
+          if (cy >= T.top - 6 && cy <= T.bottom + 10) {
+            const rn = rows.map((r) => Number(r.dataset.r)); let r = rows.findIndex((e) => { const q = e.getBoundingClientRect(); return cy >= q.top && cy <= q.bottom; });
+            r = r >= 0 ? rn[r] : rn.length ? (cy < rows[0].getBoundingClientRect().top ? Math.min(...rn) - 1 : Math.max(...rn) + 1) : 0;
+            return ["top", r, Math.max(0, Math.round((x0 - T.left) / Z))];
+          }
+          if (cx <= L.right + 16 && cy > T.bottom) {
+            const cn = cols.map((c) => Number(c.dataset.c)); let c = cols.findIndex((e) => { const q = e.getBoundingClientRect(); return cx >= q.left && cx <= q.right; });
+            c = c >= 0 ? cn[c] : cn.length ? Math.max(...cn) + 1 : 0;
+            return ["left", c, Math.max(0, Math.round((y0 - L.top) / Z))];
+          }
+          return null;
+        }
+        document.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          const g = e.target.closest && e.target.closest(".dk-grip"), bar = g && g.parentElement, n = bar && bar.dataset.tb;
+          if (n && BEL[n] === bar) {   // ツールバーを動かす
+            e.preventDefault(); e.stopPropagation();
+            const r0 = bar.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top; let moved = false;
+            const mv = (ev) => { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 4) moved = true; if (moved) ghost2({ left: ev.clientX - dx, top: ev.clientY - dy, width: r0.width, height: r0.height }); };
+            const up = (ev) => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", up, true); ghost2(null); if (!moved) return; const p = tbDrop(ev.clientX - dx, ev.clientY - dy, ev.clientX, ev.clientY); if (!p) return; tbSave((o) => { o.pos[n] = p; }); placeBars(); tbGap(); layout(); setMsg(`✓ ツールバー「${n}」を動かしました(この端末に保存)。`); };
+            addEventListener("pointermove", mv, true); addEventListener("pointerup", up, true); return;
+          }
+          if (!(tbCust || e.altKey)) return;
+          const b0 = barAt(e.clientX, e.clientY); if (!b0) return; const i = idxAt(b0, e.clientX, e.clientY); if (i < 0) return;
+          e.preventDefault(); e.stopPropagation(); tbNoClick = Date.now();
+          const k = TB[b0][i], r0 = itemsOf(b0)[i].getBoundingClientRect(); let moved = false;
+          const mv = (ev) => { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 4) moved = true; if (moved) ghost2({ left: ev.clientX - r0.width / 2, top: ev.clientY - r0.height / 2, width: r0.width, height: r0.height }); };
+          const up = (ev) => {
+            removeEventListener("pointermove", mv, true); removeEventListener("pointerup", up, true); ghost2(null); tbNoClick = Date.now(); if (!moved) return;
+            const m = barAt(ev.clientX, ev.clientY);
+            if (m) { let j = insAt(m, ev.clientX, ev.clientY); const cp = ev.ctrlKey; if (!cp && m === b0 && (j === i || j === i + 1)) return; tbEdit(() => { if (!cp) { TB[b0].splice(i, 1); if (m === b0 && j > i) j--; } TB[m].splice(j, 0, k); }, [b0, m]); }
+            else tbEdit(() => { TB[b0].splice(i, 1); }, [b0]);   // ツールバーの外へ出すと、そのボタンを外す
+          };
+          addEventListener("pointermove", mv, true); addEventListener("pointerup", up, true);
+        }, true);
+        document.addEventListener("click", (e) => { if ((tbCust && barAt(e.clientX, e.clientY)) || Date.now() - tbNoClick < 350) { if (barAt(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); } } }, true);
+        // ユーザー設定中の右クリック:削除・グループの開始・リセット
+        document.addEventListener("contextmenu", (e) => {
+          if (!tbCust) return; const n = barAt(e.clientX, e.clientY); if (!n) return; const i = idxAt(n, e.clientX, e.clientY); e.preventDefault(); e.stopPropagation();
+          const old = $("dkTbCtx"); if (old) old.remove();
+          const m = document.createElement("div"); m.id = "dkTbCtx"; m.className = "dk-drop"; m.style.cssText = `display:block;position:fixed;left:${e.clientX}px;top:${e.clientY}px`;
+          const sepB = i > 0 && TB[n][i - 1] === "|";
+          const L = [["リセット(このツール バーを初めの並びに)", () => tbReset(n)], ...(i >= 0 ? [["削除", () => tbEdit(() => TB[n].splice(i, 1), [n])], [(sepB ? "✓ " : "") + "グループの開始", () => tbEdit(() => { if (sepB) TB[n].splice(i - 1, 1); else TB[n].splice(i, 0, "|"); }, [n])]] : [])];
+          for (const [t, f] of L) { const it = document.createElement("div"); it.className = "it"; it.innerHTML = `<span class="ic"></span><span class="nm">${escH(t)}</span>`; it.addEventListener("click", (ev) => { ev.stopPropagation(); m.remove(); f(); }); m.appendChild(it); }
+          body.appendChild(m); const rm = (ev) => { if (!m.contains(ev.target)) { m.remove(); removeEventListener("pointerdown", rm, true); } }; addEventListener("pointerdown", rm, true);
+        }, true);
+        function tbReset(n) { if (!TB0[n] && !tbUser().includes(n)) return; tbEdit(() => { TB[n] = TB0[n] ? TB0[n].slice() : []; }, [n]); tbSave((o) => { if (TB0[n]) delete o.btn[n]; delete o.pos[n]; }); placeBars(); tbGap(); layout(); }
+        function tbResetAll() { store("nb.deskTbLay", ""); TBL = null; for (const n of Object.keys(TB)) if (TB0[n]) TB[n] = TB0[n].slice(); else { delete TB[n]; if (BEL[n]) { BEL[n].remove(); delete BEL[n]; } } for (const n of Object.keys(BEL)) fillBar(n); fill7(); placeBars(); tbGap(); layout(); setMsg("✓ ツールバーを初めの並び(図脳と同じ)に戻しました。"); }
+        function tbNew(name) { name = String(name || "").trim(); if (!name || TB[name]) return false; TB[name] = []; EF["ツール設定/ツール バー/" + name] = { save: 1, after: tbVis }; let r = 0; for (const n of TB_BARS()) { const p = tbPos(n); if (p[0] === "top") r = Math.max(r, p[1] + 1); } tbSave((o) => { o.user.push(name); o.btn[name] = []; o.pos[name] = ["top", r, 0]; }); mkBar(name); placeBars(); tbGap(); layout(); return true; }
+        function tbDel(name) { if (!tbUser().includes(name)) return false; delete TB[name]; if (BEL[name]) { BEL[name].remove(); delete BEL[name]; } tbSave((o) => { o.user = o.user.filter((x) => x !== name); delete o.btn[name]; delete o.pos[name]; }); placeBars(); tbGap(); layout(); return true; }
+        function tbRen(a, b) { b = String(b || "").trim(); if (!tbUser().includes(a) || !b || TB[b]) return false; TB[b] = TB[a]; delete TB[a]; BEL[b] = BEL[a]; delete BEL[a]; BEL[b].dataset.tb = b; BEL[b].firstChild.title = b; EF["ツール設定/ツール バー/" + b] = { save: 1, after: tbVis }; tbSave((o) => { o.user = o.user.map((x) => (x === a ? b : x)); o.btn[b] = TB[b].slice(); delete o.btn[a]; o.pos[b] = o.pos[a]; delete o.pos[a]; }); placeBars(); tbGap(); layout(); return true; }
+        window.__nbTb = { TB: () => JSON.parse(JSON.stringify(TB)), pos: (n) => tbPos(n), cust: (v) => { if (v !== undefined) tbCust = !!v; return tbCust; }, reset: () => tbResetAll(), z: () => tbZ() };   // 試験用
         // ---------------------------------------------------------------- 設定の画面(図脳と同じタブ・項目・初期値。働く項目だけ変えられる。ほかは灰色)
         // 1 行 1 項目:@画面名 / =タブ(環境設定は木。== で 1 段下) / #見出し / c 箱=1|0 / r 丸=選択肢|*既定|… / s 選び窓=… / n 数=値 単位 / t 文字=値 / b ボタン / x 説明
         const ZSD = `@選択設定|Ctrl+A
@@ -10904,6 +11227,8 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
           "環境設定/ツールバー/多機能ビュー/マルチパレット 自動的にパレットを隠す": { get: () => body.classList.contains("dk-nomp"), set: (v) => { if (v !== body.classList.contains("dk-nomp")) A.mp(); } },
         };
         for (const n of TB_ALL) EF["ツール設定/ツール バー/" + n] = { save: 1, after: tbVis };
+        for (const n of tbUser()) EF["ツール設定/ツール バー/" + n] = { save: 1, after: tbVis };   // v0.47.0 自分で作ったツール バー
+        EF["ツール設定/オプション/ツールバーのサイズ"] = { save: 1, o: () => ["小", "中", "大"], after: () => layout() }; EF["ツール設定/オプション/アイコンのイメージを拡大する"] = { save: 1, after: () => layout() };   // v0.47.0
         function tipsUi() { for (const b of document.querySelectorAll(".dk-ib[data-z]")) { const id = Number(b.dataset.z); b.title = tipOf(id) + (b.disabled && tipOf(id) ? "(この版には無いコマンド)" : ""); } }
         function sdlg(name) {
           const D = SD[name]; if (!D) return;
@@ -10928,7 +11253,7 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
           const all = []; let html = "";
           const paneH = (P) => P.it.map((it) => { all.push([P.n, it]); return itemH(P.n, it, all.length - 1); }).join("");
           if (name === "ツール設定") {   // ツール バー:図脳のツールバーの一覧(この版にある物は出す/しまうが効く)
-            const P = D.pages.find((p) => p.n === "ツール バー"); if (P) P.it = [...TB_ALL.map((n) => ({ ty: "c", l: n, d: true })), ...TB_NONE.map((n) => ({ ty: "c", l: n, d: false }))];
+            const P = D.pages.find((p) => p.n === "ツール バー"); if (P) P.it = [...TB_ALL.map((n) => ({ ty: "c", l: n, d: true })), ...tbUser().map((n) => ({ ty: "c", l: n, d: true })), ...TB_NONE.map((n) => ({ ty: "c", l: n, d: false }))];
             const Q = D.pages.find((p) => p.n === "コマンド"); if (Q) Q.it = cmdList();
           }
           const tree = D.pages.some((p) => p.dep), multi = D.pages.length > 1;
@@ -10953,6 +11278,7 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
           const show = (k) => { w.querySelectorAll(".zs-pane").forEach((p) => (p.style.display = p.dataset.p === String(k) ? "" : "none")); w.querySelectorAll(".zs-tab,.zs-tn").forEach((t) => t.classList.toggle("on", t.dataset.p === String(k))); };
           w.querySelectorAll(".zs-tab,.zs-tn").forEach((t) => t.addEventListener("click", () => show(t.dataset.p)));
           w.querySelectorAll(".zs-b").forEach((b) => b.addEventListener("click", () => { const [pg, it] = all[Number(b.dataset.i)], e = EF[eKey(pg, it)]; if (e && e.fn) e.fn(); }));
+          if (name === "ツール設定") tbCustUi(w, D);   // v0.47.0(.zs-b の付け方の後で)
           const r = w.getBoundingClientRect(); w.style.left = Math.max(10, (innerWidth - r.width) / 2) + "px"; w.style.top = Math.max(40, (innerHeight - r.height) / 3) + "px";
           return w;
         }
@@ -10963,14 +11289,61 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
           for (const [n, items] of M) walk(items, n.replace(/\(.\)$/, ""));
           return [{ ty: "x", l: `メニューのコマンド ${all} 個のうち、この版で働く物 ${ok} 個(○)。— は灰色(この版には無い)。` }, ...o];
         }
+        // ---------------------------------------------------------------- v0.47.0 ツール設定 = 図脳の「ユーザー設定」:開いている間は、ボタンを引いて並べ替え・別のツール バーへ(Ctrl で複写)・外へ出すと削除・右クリックで 削除/グループの開始/リセット
+        //   ツール バー:新規作成・名前の変更・削除(自分で作った物)・リセット・すべてリセット・全表示・全非表示・保存・読込 / コマンド:種類を選んで、コマンドをツール バーへ引くと足す
+        const ZCMD = (() => { const o = []; let cat = ""; for (const ln of ZMENU.split("\n")) { if (!ln.trim()) continue; if (!/^\s/.test(ln)) { cat = ln.trim().replace(/\(&.\)$/, ""); continue; } const m = /^\s+(.+?)(?:\t.*)?\s\[(\d+)\]\s*$/.exec(ln); if (m && Number(m[2]) > 0 && !/^-+$/.test(m[1])) o.push({ cat, n: m[1].replace(/\(&.\)/, "").replace(/&/g, "").replace(/\.\.\.$/, "…"), id: Number(m[2]) }); } return o; })();
+        function tbAsk(title, v0, done) { const { w } = win(title, `<label class="zs-i">ツール バー名 <input type="text" class="tbn" value="${escH(v0)}" style="min-width:220px" /></label>`, (wn) => done(wn.querySelector(".tbn").value) !== false || (setMsg("その名前は使えません(空・同じ名前がある)。", true), false), "了　解"); const i = w.querySelector(".tbn"); setTimeout(() => { i.focus(); i.select(); }, 30); }
+        function tbCustUi(w, D) {
+          tbCust = true; body.classList.add("dk-cust"); setMsg("ツール設定を開いている間は、ボタンを引いて並べ替え・外へ出すと削除・右クリックでメニュー(図脳の ユーザー設定 と同じ)。");
+          const mo = new MutationObserver(() => { if (!w.isConnected) { tbCust = false; body.classList.remove("dk-cust"); mo.disconnect(); const c = $("dkTbCtx"); if (c) c.remove(); } }); mo.observe(body, { childList: true });
+          const pi = (n) => D.pages.findIndex((p) => p.n === n), pane = (n) => w.querySelector(`.zs-pane[data-p="${pi(n)}"]`);
+          const P = pane("ツール バー");
+          if (P) {
+            const L = document.createElement("div"); L.className = "zs-tbl"; while (P.firstChild) L.appendChild(P.firstChild);
+            const wr = document.createElement("div"); wr.className = "zs-tbw"; const B = document.createElement("div"); B.className = "zs-tbb"; wr.append(L, B); P.appendChild(wr);
+            let cur = null; const lab = () => [...L.querySelectorAll("label")];
+            const nameOf = (l) => l.textContent.trim();
+            const mark = () => lab().forEach((l) => { const n = nameOf(l); l.classList.toggle("on", n === cur); if (TB_NONE.includes(n)) l.classList.add("off"); });
+            L.addEventListener("click", (e) => { const l = e.target.closest("label"); if (!l) return; cur = nameOf(l); mark(); });
+            const addLab = (n) => { const l = document.createElement("label"); l.className = "zs-i"; l.innerHTML = `<input type="checkbox" checked disabled /> ${escH(n)}`; L.insertBefore(l, lab().find((x) => TB_NONE.includes(nameOf(x))) || null); return l; };
+            const bt = (t, f, tip) => { const b = document.createElement("button"); b.type = "button"; b.className = "zs-b"; b.textContent = t; if (tip) b.title = tip; b.addEventListener("click", (e) => { e.stopPropagation(); f(); }); B.appendChild(b); return b; };
+            bt("新規作成(N)...", () => { let k = 1; while (TB["ユーザー定義 " + k]) k++; tbAsk("新しいツール バー", "ユーザー定義 " + k, (v) => { if (!tbNew(v)) return false; addLab(v.trim()); cur = v.trim(); mark(); setMsg(`✓ ツール バー「${cur}」を作りました。左の「コマンド」タブから、コマンドを引いて入れてください。`); }); });
+            bt("名前の変更(E)...", () => { if (!cur || !tbUser().includes(cur)) { setMsg("名前を変えられるのは、自分で作ったツール バーだけです。", true); return; } tbAsk("ツール バーの名前の変更", cur, (v) => { const a = cur; if (!tbRen(a, v)) return false; const l = lab().find((x) => nameOf(x) === a); if (l) l.lastChild.textContent = " " + v.trim(); cur = v.trim(); mark(); }); });
+            bt("削除(D)", () => { if (!cur || !tbUser().includes(cur)) { setMsg("消せるのは、自分で作ったツール バーだけです(図脳の物は チェックを外すと隠れます)。", true); return; } const a = cur; if (tbDel(a)) { const l = lab().find((x) => nameOf(x) === a); if (l) l.remove(); cur = null; setMsg(`✓ ツール バー「${a}」を消しました。`); } });
+            bt("リセット(R)", () => { if (!cur || (!TB0[cur] && !tbUser().includes(cur))) { setMsg("リセットするツール バーを左で選んでください。", true); return; } tbReset(cur); setMsg(`✓ 「${cur}」を初めのボタンの並びに戻しました。`); }, "選んだツール バーのボタンを初めの並びに戻す");
+            bt("すべてリセット(A)", () => { tbResetAll(); for (const l of lab()) if (tbUser().length === 0 && !TB_ALL.includes(nameOf(l)) && !TB_NONE.includes(nameOf(l))) l.remove(); }, "ツール バーの置き場所とボタンを全部、初め(図脳と同じ)に戻す");
+            bt("全表示", () => lab().forEach((l) => { const i = l.querySelector("input"); if (i && !i.disabled) i.checked = true; }), "了解で全部を出す");
+            bt("全非表示", () => lab().forEach((l) => { const i = l.querySelector("input"); if (i && !i.disabled) i.checked = false; }), "了解で全部をしまう");
+            bt("保存(S)...", () => { const s = JSON.stringify(TBL || { v: 1, pos: {}, btn: {}, user: [] }, null, 1), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "application/json" })); a.download = "脳みそバーン_ツールバー.json"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); setMsg("✓ ツール バーの並びをファイルに保存しました(脳みそバーン_ツールバー.json)。"); });
+            bt("読込(L)...", () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => { const x = f.files && f.files[0]; if (!x) return; x.text().then((s) => { let o = null; try { o = JSON.parse(s); } catch (e) { /* */ } if (!o || o.v !== 1 || typeof o.pos !== "object" || typeof o.btn !== "object") { setMsg("ツール バーの並びのファイルではありません。", true); return; } tbResetAll(); TBL = { v: 1, pos: o.pos || {}, btn: o.btn || {}, user: (o.user || []).filter((n) => typeof n === "string" && !TB0[n]) }; store("nb.deskTbLay", JSON.stringify(TBL)); for (const n of TBL.user) { TB[n] = []; EF["ツール設定/ツール バー/" + n] = { save: 1, after: tbVis }; mkBar(n); addLab(n); } for (const [n, l] of Object.entries(TBL.btn)) if (TB[n] && Array.isArray(l)) TB[n] = l.filter((k) => k === "|" || typeof k === "number" || (typeof k === "string" && k[0] === "@")); for (const n of Object.keys(BEL)) fillBar(n); fill7(); placeBars(); layout(); setMsg("✓ ツール バーの並びを読み込みました。"); }); }; f.click(); });
+            mark();
+          }
+          const Q = pane("コマンド");
+          if (Q) {
+            const cats = [...new Set(ZCMD.map((c) => c.cat))];
+            Q.innerHTML = `<div class="zs-x">コマンドを、ツール バーの入れたい所へ引いてください(図脳と同じ)。灰色の物は、この版では働きません。</div><div class="zs-cmw"><div class="zs-cmc">${cats.map((c, i) => `<div data-c="${i}">${escH(c)}</div>`).join("")}</div><div class="zs-cml"></div></div>`;
+            const lst = Q.querySelector(".zs-cml");
+            const show = (i) => { Q.querySelectorAll(".zs-cmc div").forEach((d) => d.classList.toggle("on", d.dataset.c === String(i))); lst.innerHTML = ZCMD.filter((c) => c.cat === cats[i]).map((c) => `<div class="ci${zfn(c.id) ? "" : " off"}" data-z="${c.id}">${zico(c.id)}<span>${escH(c.n)}</span></div>`).join(""); };
+            Q.querySelector(".zs-cmc").addEventListener("click", (e) => { const d = e.target.closest("[data-c]"); if (d) show(Number(d.dataset.c)); });
+            show(0);
+            lst.addEventListener("pointerdown", (e) => {
+              const d = e.target.closest(".ci"); if (!d || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); const id = Number(d.dataset.z);
+              const mv = (ev) => ghost2({ left: ev.clientX - 11, top: ev.clientY - 11, width: 22, height: 22 });
+              const up = (ev) => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", up, true); ghost2(null); const m = barAt(ev.clientX, ev.clientY); if (!m) return; const j = insAt(m, ev.clientX, ev.clientY); tbEdit(() => TB[m].splice(j, 0, id), [m]); setMsg(`✓ 「${ZT[id] || id}」をツール バー「${m}」に入れました。`); };
+              addEventListener("pointermove", mv, true); addEventListener("pointerup", up, true);
+            });
+          }
+        }
         // ---------------------------------------------------------------- マルチパレット(図脳と同じタブの名前。アイコン + 名前。しまうと左下の小さなタブ)
         const MP = [
           ["作図/文字", [["line", "線分"], ["pline", "連続線"], ["rect", "長方形"], ["polygon", "正多角形"], ["circle", "円"], ["arc", "円弧"], ["ellipse", "楕円"], ["text", "文字"], ["mark", "記号(×)"], ["hatch", "ハッチング"], ["etext", "文字編集"]]],
           ["編集/レイヤ/グループ", [["sel", "選択"], ["erase", "消去"], ["move", "移動"], ["copy", "複写"], ["rotate", "回転"], ["mirror", "鏡像"], ["scale", "拡大縮小"], ["offset", "オフセット"], ["trim", "トリム"], ["extend", "延長"], ["vtx", "端点"], ["split", "分割"], ["@cut", "切り取り"], ["@ccopy", "コピー"], ["@paste", "貼り付け"], ["@color", "色の変更"], ["@layerTo", "レイヤ変更"], ["@layer", "レイヤ"], ["@undo", "元に戻す"], ["@redo", "繰り返し"]]],
           ["補助線", [["auxH", "水平"], ["auxV", "垂直"], ["auxA", "角度"], ["auxP", "平行"], ["auxPe", "要素垂直"], ["auxB", "中心"], ["auxC", "補助円"], ["auxA3", "補助円弧"], ["auxF", "2 点"], ["auxPl", "折れ線"], ["auxE", "補助線消去"], ["@auxClr", "全消去"]]],
+          ["ラスタ", [10342, 10374, 10343, "|", 10348, 10349, 10350, 10384, "|", 10353, 10354, 11621, 10778, 11623, 10379, "|", 10357, 10358, 10882, "|", 10361, 10362]],   // v0.47.0 図脳の zblx のツールバー「ラスタ」(22。灰色は この版には無い)
           ["計測", [["mDist", "距離"], ["mAng", "角度"], ["mArea", "面積・周長"], ["einfo", "図形情報"], ["@info", "図面情報"]]],
           ["寸法/引出線/記号", [["dimAl", "平行"], ["dimH", "水平"], ["dimV", "垂直"], ["dimA", "角度"], ["dimR", "半径"], ["dimD", "直径"], ["dimL", "円弧長"], ["dimT", "寸法値の移動"], ["leader", "引出線"], ["mark", "記号(×)"]]],
           ["設定", [["@snap", "サーチ(吸い付き)"], ["@layer", "入力レイヤ"], ["attrPick", "入力属性参照"], ["@frame", "図面枠設定"], ["@disp", "表示設定"], ["@auto", "自動保存 入/切"], ["@wb", "地 白/黒"], ["@keys", "キー"]]],
+          ["境界認識", [18013, 18014, 18015, 18016, 18068]],   // v0.47.0 図脳の zblx のツールバー「境界認識」(5)
           ["土木", [["coord", "座標リスト"], ["@csvIn", "SIMA・CSV 入力"], ["@site2", "現場の点"], ["@xs", "3D(断面)"]]],
           ["測量", [["geo", "公共座標設定(2 点)"], ["coord", "座標を拾う"], ["@csvOut", "座標 CSV"], ["@simaOut", "座標 SIMA"]]],
           ["ファイル入出力", [["@new", "新規作成"], ["@open", "開く"], ["@save", "上書き保存"], ["@saveAs", "名前を付けて保存"], ["@dxf", "DXF で保存"], ["@print", "印刷"], ["@docs", "図面一覧"], ["@csvIn", "座標の入力"], ["@csvOut", "座標 CSV 出力"], ["@simaOut", "座標 SIMA 出力"]]],
@@ -10980,6 +11353,10 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
           auxH: "aH", auxV: "aV", auxA: "aA", auxP: "aP", auxPe: "aPe", auxB: "aB", auxC: "aC", auxA3: "arc", auxF: "aF", auxPl: "pline", auxE: "aX", "@auxClr": "aX", mDist: "dist", mAng: "ang", mArea: "area", einfo: "info", "@info": "info",
           dimAl: "dim", dimH: "dimh", dimV: "dimv", dimA: "dima", dimR: "dimr", dimD: "dimr", dimL: "dimc", dimT: "move", "@snap": "sEnd", attrPick: "attr", "@frame": "frame", "@disp": "paper", "@auto": "save", "@wb": "wb", "@keys": "key",
           coord: "coord", "@csvIn": "csv", "@site2": "site", "@xs": "xs", geo: "coord", "@csvOut": "csv", "@simaOut": "csv", "@new": "new", "@open": "open", "@save": "save", "@saveAs": "saveas", "@dxf": "dxf", "@print": "print", "@docs": "list" };
+        // v0.48.0 マルチパレットの絵も、図脳の同じコマンドの絵に(図脳のマルチパレットはツールバーと同じ絵)
+        const MPZ = { line: 10094, pline: 10093, rect: 10121, polygon: 10125, circle: 10102, arc: 10107, ellipse: 10131, text: 10140, mark: 10146, hatch: 10198, etext: 10087, sel: 10497, erase: 10058, move: 10041, copy: 10042, rotate: 11908, mirror: 10043, offset: 10070, trim: 10067, extend: 10071, vtx: 10066, split: 10062,
+          "@cut": 57635, "@ccopy": 57634, "@paste": 57637, "@undo": 57643, "@redo": 57644, auxH: 10237, auxV: 10238, auxA: 10241, auxP: 10260, auxPe: 10968, auxB: 10592, auxC: 10242, auxE: 10263, mDist: 10081, mAng: 10082, mArea: 10079, einfo: 10059,
+          dimAl: 10171, dimH: 10172, dimV: 10173, dimA: 10176, dimR: 10174, leader: 10188, attrPick: 10763, "@frame": 10714, "@layer": 11653, geo: 11076, "@new": 57600, "@open": 57601, "@save": 57603, "@saveAs": 57604, "@print": 57607 };
         const MPA = { "@cut": A.cut, "@ccopy": A.copy, "@paste": A.paste, "@color": A.color, "@layerTo": A.layerTo, "@layer": layerDlg, "@undo": A.undo, "@redo": A.redo, "@auxClr": A.auxClr, "@info": A.info, "@snap": () => openDetails("吸い付く"), "@frame": A.paperDlg, "@disp": A.dispDlg,
           "@auto": A.auto, "@wb": () => setWhite(!window.NB_CANVAS), "@keys": keysDlg, "@csvIn": A.csvIn, "@site2": A.site2, "@xs": A.xs, "@csvOut": A.csvOut, "@simaOut": A.simaOut,
           "@new": A.newDoc, "@open": A.open, "@save": A.save, "@saveAs": A.saveAs, "@dxf": A.dxf, "@print": A.print, "@docs": A.docs, sel: () => { endAll(); end(); } };
@@ -10990,18 +11367,25 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
         mpTab.addEventListener("click", (e) => { e.stopPropagation(); A.mp(); });
         const showMp = (i) => {
           const row = mp.querySelector("#dkMpRow"); row.innerHTML = "";
-          for (const [k, n] of MP[i][1]) { const b = btn(MPI[k] || "list", n, MPA[k] || go(k), k); b.insertAdjacentHTML("beforeend", `<span>${n}</span>`); row.appendChild(b); }
-          mp.querySelectorAll("#dkMpTabs span").forEach((s, j) => s.classList.toggle("on", j === i)); store("nb.deskMp", String(i));
+          for (const it of MP[i][1]) {
+            if (it === "|") { row.appendChild(Object.assign(document.createElement("span"), { className: "sp" })); continue; }
+            if (typeof it === "number") { const b = zbtn(it); b.insertAdjacentHTML("beforeend", `<span>${escH(String(ZT[it] || it).replace(/\([^()]*\)$/, ""))}</span>`); row.appendChild(b); continue; }   // v0.47.0 図脳の番号のボタン
+            const [k, n] = it; const b = btn(MPI[k] || "list", n, MPA[k] || go(k), k); if (MPZ[k] && ZX[MPZ[k]]) b.innerHTML = zico(MPZ[k]); b.insertAdjacentHTML("beforeend", `<span>${n}</span>`); row.appendChild(b);
+          }
+          mp.querySelectorAll("#dkMpTabs span").forEach((s, j) => s.classList.toggle("on", j === i)); store("nb.deskMp", String(i)); setTimeout(layout, 0);   /* v0.47.0 タブを替えたら高さを合わせ直す */
           if (C) markBtn(C.key);
         };
         MP.forEach(([n], i) => { const s = document.createElement("span"); s.textContent = n; s.addEventListener("click", (e) => { e.stopPropagation(); showMp(i); }); mp.querySelector("#dkMpTabs").appendChild(s); });
+        // v0.47.0 キーボード:タブ・しまう ✕・左下のタブを Tab で選び、Enter / Space で押す
+        for (const e of [...mp.querySelectorAll("#dkMpTabs span"), mp.querySelector(".cap b"), mpTab]) { e.tabIndex = 0; e.setAttribute("role", "button"); e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); e.click(); } }); }
         // ---------------------------------------------------------------- 置く
         const rl = document.createElement("canvas"); rl.id = "dkRulL"; const rb = document.createElement("canvas"); rb.id = "dkRulB"; const rc = document.createElement("div"); rc.id = "dkRulC";
         body.append(bar, tb, tabsEl, left, rl, rb, rc, sbV, sbH, sbC, mp, mpTab, sb, fl);
+        body.insertAdjacentHTML("beforeend", '<svg id="nbZdefs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs><linearGradient id="nbZg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient><linearGradient id="nbZy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7a0"/><stop offset="1" stop-color="#d9a800"/></linearGradient><linearGradient id="nbZb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8ab8f0"/></linearGradient><linearGradient id="nbZd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".55" stop-color="#3a3a3a"/><stop offset="1" stop-color="#111"/></linearGradient></defs></svg>');   // v0.48.0 ボタンの絵の灰色のぼかし(図脳と同じ左上が白)
         for (const [k, n, ic] of SN) { const b = btn(ic, `${n}に吸い付く 入/切(サーチ)`, () => { press(`#snaps [data-snap="${k}"]`); snapUi(); }); b.dataset.s = k; $("dkSnaps").appendChild(b); }
         // v2.40.0 サーチ(10):脳みその吸い付き 6 つ + 任意点(Ctrl)。接点・垂直点・等分点はこの版には無い(灰色)
         { const b = btn("sPt", "任意点(吸い付かない。Ctrl を押しながらでも)", () => { freeLock = !freeLock; b.classList.toggle("on", freeLock); }); $("dkSnaps").appendChild(b); }
-        for (const n of ["接点", "垂直点", "等分点"]) { const b = btn("", n + "(この版には無い)", () => {}); b.innerHTML = zico(0).replace(">?<", ">" + n[0] + "<"); b.disabled = true; b.classList.add("zoff"); $("dkSnaps").appendChild(b); }
+        for (const [n, s] of [["接点", "snapTan"], ["垂直点", "snapPerp"], ["等分点", "snapDiv"]]) { const b = btn("", n + "(この版には無い)", () => {}); b.innerHTML = zsvg(ZX[s]); b.disabled = true; b.classList.add("zoff"); $("dkSnaps").appendChild(b); }
         tbItems("モード切替2", $("dkMode"), false); histUi(); tbVis();
         if (zget("環境設定", "画面/作図ウィンドウにスクロールバーを表示しない", false) === true) body.classList.add("dk-nosb");
         snapUi(); penUi();
@@ -11014,16 +11398,33 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
         tabs();
         // 並びの高さ(ツールバーが 2 段になっても図面がかくれないように)
         function layout() {
+          tbGap();
           const T = bar.offsetHeight + tb.offsetHeight; tabsEl.style.top = T + "px";
           const sbh = 22, mph = body.classList.contains("dk-nomp") ? 22 : mp.offsetHeight;
           root.style.setProperty("--dkT", T + tabsEl.offsetHeight + "px");
           root.style.setProperty("--dkSb", sbh + "px");
           root.style.setProperty("--dkB", sbh + mph + "px");
+          // v0.47.0 左の列:小さい画面では、ボタンの高さを 16〜22 点に縮め、それでも入らない列は、列の上でホイールを回すと動く(どのボタンも押せる)
+          { const Z = tbZ(), av = innerHeight - (T + tabsEl.offsetHeight) - (sbh + mph) - 4;
+            for (const v of left.children) { v.style.maxHeight = Math.max(60, av) + "px"; const n = v.querySelectorAll(".dk-ib").length, other = v.querySelectorAll(".dk-grip,.sp").length * 6 + v.querySelectorAll(".dk-vtb").length * 4 + 4; const h = n ? Math.max(16, Math.min(22, Math.floor(((av - 2) / Z - other) / n))) : 22; v.style.setProperty("--dkVbH", h + "px"); } }
           root.style.setProperty("--dkLw", left.offsetWidth ? left.offsetWidth + "px" : "84px");
+          if (!body.classList.contains("dk-nomp") && mp.offsetHeight !== mph && !layout.again) { layout.again = 1; try { layout(); } finally { layout.again = 0; } return; }   // v0.47.0 左の幅が変わってマルチパレットの折り返しが変わったら、もう一度
           flPos();
           requestAnimationFrame(() => { redraw(); scrolls(); });
         }
         layout(); addEventListener("resize", () => { layout(); }); setTimeout(layout, 300);
+        // v0.47.0 画面の拡大(125% など)を変えたら、ツールバーの大きさを合わせ直す
+        { const watch = () => { const q = matchMedia(`(resolution: ${devicePixelRatio}dppx)`); q.addEventListener("change", () => { layout(); watch(); }, { once: true }); }; watch(); }
+        // v0.47.0 マルチパレットが折り返して高さが変わったら、図面の大きさも合わせる
+        { let mpH = 0; if (window.ResizeObserver) new ResizeObserver(() => { const h = mp.offsetHeight; if (h !== mpH) { mpH = h; window.__nbRo = (window.__nbRo || 0) + 1; layout(); } }).observe(mp); }
+        // v0.47.0 Shift+X = マルチパレットの次のタブ、Shift+Z = 前のタブ(図脳のキー。文字を打っている所では効かない)
+        document.addEventListener("keydown", (e) => {
+          if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.keyCode === 229 || body.classList.contains("dk-nomp")) return;
+          const k = e.key.toLowerCase(); if (k !== "x" && k !== "z") return;
+          const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+          if (topW && topW()) return;
+          e.preventDefault(); e.stopPropagation(); const i = Math.min(Number(load("nb.deskMp")) || 0, MP.length - 1); showMp((i + (k === "x" ? 1 : MP.length - 1)) % MP.length);
+        }, true);
         // ---------------------------------------------------------------- メッセージ:コマンドが無いときは脳みその知らせ(#status)も出す
         const stEl = $("status");
         if (stEl) new MutationObserver(() => {
@@ -11201,7 +11602,7 @@ c 引出風船の文字背景色は風船形状に対して適用=0`;
         // 選択が変わったら案内を直す
         setInterval(() => { if (!C) { const t = idleMsg(), m = $("dkMsg"); if (m && !msgLock && m.textContent !== t) setMsg(t); } }, 1500);
         guide();
-        { const v = document.querySelector("h1 small"); if (v) v.textContent = "v0.45.0"; }   // v0.33.0 Windows 版だけの直し(携帯の画面・版の表示は変えない)
+        { const v = document.querySelector("h1 small"); if (v) v.textContent = "v0.48.0"; }   // v0.33.0 Windows 版だけの直し(携帯の画面・版の表示は変えない)
         window.IPPATSU_NOMISO_DESK = { menus: M.map((m) => m[0]), multi: MP.map((m) => m[0]), sdlg, settings: () => Object.keys(SD), zset: () => JSON.parse(JSON.stringify(ZS)), tb: () => JSON.parse(JSON.stringify(TB)), zrun, zfn: (id) => !!zfn(id), hist: () => zHist.slice(), lastWarn: () => LAST_WARN, cmdList, zsetv: zput, pickCmds: () => Object.keys(CMDS).filter((k) => { try { const o = CMDS[k](); return !!o && Array.isArray(o.keys) && o.ph === 0 && ("sp" in o || typeof o.reset === "function"); } catch (e) { return false; } }), white: () => !!window.NB_CANVAS, setWhite, start, end: (k) => { endAll(k); end(k); }, cmd: () => C && C.key, input: (s) => { inp.value = s; submit(); }, paper: () => paper, layout,
           A, fs: () => FS, pen: () => ({ ...pen }), click: (p) => { if (C && C.click) { curSnap = { x: p[0], y: p[1], kind: "free" }; C.click(p, ...UI().toScreen(p)); } }, right: () => { if (C && C.right) C.right(); },
           zrdBytes: async (name) => { await FS.mapP; const useBase = FS.zrd && !FS.newDoc; return ZrdW.build({ base: useBase ? FS.bytes : null, map: useBase ? FS.map : null, name: name || FS.name, scale: paper ? paper.s : 0 }, UI()); } };   // 試験用
