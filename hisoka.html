@@ -304,7 +304,7 @@
 
     </script>
     <script>window.IPPATSU_APP = "hisoka";</script>
-    <script src="vendor/ipx/common_fdd368acbd.js"></script>
+    <script src="vendor/ipx/common_0bab5381f7.js"></script>
     <script>window.IPPATSU_OPENING = { name: "ひそかに調べ太郎", ver: "v0.8.1", girl: "vendor/opening/hisoka_opening_cfd53982.jpg", nologo: true, key: "ipx.op.hisoka" };
 // 一発バーンのオープニング(2026-11-15 ゆきちゃん)。グランテスのロゴ → 女の子の絵 → 最初の画面。
 // 2026-11-24 ゆきちゃん:女の子の絵を動画(グランテスのヨーキーが杭を打つ。opening_movie.mp4)に入れ替え。C.movie(base64)があれば動画、無ければ今までの絵。動画は最後まで流して閉じる。
@@ -775,6 +775,7 @@
       line(segs[2][0], segs[0][0]);                 // 補助線
       line(L(segs[2]), L(segs[0]));
     } else for (const s of segs) for (let i = 0; i + 1 < s.length; i++) line(s[i], s[i + 1]);
+    dimExtra(b, dv, f, g);
     // 矢印
     for (let i = q; i + 6 + 50 <= b.length; i++) {
       if (b[i] !== 0x0a || b[i + 1] !== 0x01) continue;
@@ -787,6 +788,39 @@
       }
       i += 5 + n;
     }
+  }
+  // 2026-12-26 半径(種類 7)の引出線と角度(種類 3)の弧は、上の読み方では出なかった(点の並びに点数 0 の物があり、そこで読むのが止まる)。
+  //   前からの線・文字・矢印はそのまま(順番も同じ。脳みその「直した線」の覚えは線の番号で持つので)、足りない線だけを図面のいちばん後ろに足す(EXTRA)。
+  //   足す線も寸法の線(dim: true・同じレイヤ・同じ group)。図脳で開いて確かめた形(半径は 5 つ目が引出線、角度は設定の中心 45・53 と半径 1 の弧)
+  let EXTRA = null;
+  function dimExtra(b, dv, f, g) {
+    if (!EXTRA) return;
+    const kind = b[f.h]; if (kind !== 3 && kind !== 7) return;
+    const ok = (v) => Number.isFinite(v) && Math.abs(v) < 1e9, sd = (o) => dv.getFloat64(f.h + o, true), S = [];
+    let q = f.h + 77;
+    while (S.length < 5 && q + 4 <= b.length) {
+      const n = dv.getUint32(q, true);
+      if (n > 1000 || q + 4 + 16 * n > b.length) return;
+      const pts = []; for (let i = 0; i < n; i++) pts.push([dv.getFloat64(q + 4 + 16 * i, true), dv.getFloat64(q + 12 + 16 * i, true)]);
+      if (!pts.every((p) => ok(p[0]) && ok(p[1]))) return;
+      S.push(pts); q += 4 + 16 * n;
+    }
+    if (S.length < 5) return;
+    const add = [], line = (a, c) => { if (a[0] !== c[0] || a[1] !== c[1]) add.push({ ...g, type: "LINE", start: a, end: c }); }, L = (s) => s[s.length - 1];
+    if (kind === 7) {
+      if (S[0].length || S[4].length < 2) return;   // 1 つ目に点があれば前の読み方で線が出ている
+      for (let i = 0; i + 1 < S[4].length; i++) line(S[4][i], S[4][i + 1]);
+    } else {
+      if (S[4].length || S[1].length < 2) return;
+      const cx = sd(45), cy = sd(53), r = sd(1); if (!(r > 0) || !ok(cx) || !ok(cy)) return;
+      const tw = 2 * Math.PI, nrm = (v) => ((v % tw) + tw) % tw, an = (p) => Math.atan2(p[1] - cy, p[0] - cx), a0 = an(S[1][0]), a1 = an(L(S[1])), tp = S[3][3];
+      let sp = nrm(a1 - a0);
+      if (tp && Math.hypot(tp[0] - cx, tp[1] - cy) > 1e-9) { if (nrm(an(tp) - a0) > sp + 1e-9) sp -= tw; } else if (sp > Math.PI) sp -= tw;
+      const deg = (v) => ((v * 180) / Math.PI + 360) % 360;
+      if (Math.abs(sp) > 1e-12) add.push({ ...g, type: "ARC", center: [cx, cy], radius: r, sa: deg(sp >= 0 ? a0 : a1), ea: deg(sp >= 0 ? a1 : a0) });
+      if (S[0].length && S[0].length === S[2].length) { line(S[2][0], S[0][0]); line(L(S[2]), L(S[0])); }
+    }
+    for (const e of add) { e.dimAdd = kind; EXTRA.push(e); }
   }
   function decode(t, b, f, layers, group, out, unknown) {
     const dv = view(b), H = f.h;
@@ -858,6 +892,7 @@
       else if (t === 0xa && dd.length === 16) origin = [view(dd).getFloat64(0, true), view(dd).getFloat64(8, true)];
       else if (t === 0x303 && dd.length >= 16) { const a = view(dd).getFloat64(8, true); if (Number.isFinite(a) && Math.abs(a) < 100) rot = a; } // 座標設定の回転角(rad)
     }
+    EXTRA = [];
     for (const [t, dd] of recs) {
       if (t !== 0x5) continue;
       for (const [tt, p, n] of walk(dd, f === ZSDX ? 12 : 4, dd.length, false) || []) {
@@ -879,6 +914,7 @@
       const k = ref / m;
       for (const e of entities) if (e.type === "TEXT" && e.layer === lay && e.height > 0 && e.height < ref / 10) { e.height *= k; textScaled++; }
     }
+    entities.push(...EXTRA); EXTRA = null;
     const hasWorld = !!origin && (Math.abs(origin[0]) > 1e-9 || Math.abs(origin[1]) > 1e-9);
     // 公共座標 = 回転(-rot) × (図面の点 - 原点)。中ノ谷川の図面(25°)を法面工座標.csv と照合して確かめた
     let r = hasWorld ? Math.atan2(Math.sin(rot), Math.cos(rot)) : 0;
