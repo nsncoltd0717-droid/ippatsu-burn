@@ -318,6 +318,10 @@
 //   動画(<video>)は Android の WebView で指の動きを取ってしまうことがあるので、動画の上に透明な「受け」(.catch)を重ね、動画にはさわれないようにする。
 //   pointerdown・touchstart・mousedown のどれでも閉じる(どれかが来ない端末でも)。閉じたあと 0.45 秒は覆いを残して、同じ指の「クリック」が下のボタンを押さないようにする。
 //   ロゴの間に押しても女の子へ進まず、そのまま閉じる。「▶ タップでスキップ」を大きく。
+// 2026-12-29 v2.72.5(しおりちゃん「Android 版でまたグラン君の声が出ない(オープニング)」・「タップでスキップしか出ていません」):原因が端末の側(音の出口・音量など)でも、
+//   押せば必ず音ありで流せる「保険」。Android のアプリ(window.KurukuruAndroid)だけ:動画の間「🔊 音を出す」をいつも出し、押すとその押した処理の中で
+//   音あり・音量いっぱい・最初から流し直す(スキップにはならない。押したら隠す)。動画が流れずに絵に替わったときも「🔊 動画を音ありで流す」を残し、押すと動画を
+//   読み直して音ありで流す(閉じるまでの時間も動画に合わせる)。PC・iPhone・ブラウザは前のまま。ボタン以外を押すとすぐ閉じるのも前のまま。
 // 使い方: window.IPPATSU_OPENING = { name, ver, logo, girl, movie?, poster? } を決めてから読む。logo・girl は画像のURL(data: でもよい)。
 // make_apps.py が menu(index.html)の <head> に入れる。【ECPへ】ほかのアプリでも、このファイルを <head> で読むだけで使える。
 (function () {
@@ -329,6 +333,7 @@
   // v2.13.0:Android のアプリ(WebView)では、全面の絵を拡大・フェードで動かさない(しおりちゃんの実機で、ひそかに調べ太郎の絵と本体が
   //   入れ替わり続け、絵の切れ端が残った。描き直しの重い全面の動きをやめて、出す → 消すだけにする)
   var LITE = !!window.KurukuruAndroid;
+  var AND = LITE;   // v2.72.5:Android のアプリでは 🔊 をいつも出す(保険)
   var T1 = C.nologo ? 0 : quick ? 900 : 2300;   // ロゴを見せる時間
   var MOV = !!(C.movie && !quick);
   var T2 = quick ? 1600 : MOV ? 10500 : 3400;  // 女の子(動画)を見せる時間。動画は終わったら閉じる(これは止まったとき用)
@@ -410,16 +415,19 @@
     el.classList.add('out'); document.removeEventListener('touchstart', docTap, true);
     setTimeout(function () { try { if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); } if (vurl) URL.revokeObjectURL(vurl); } catch (e) { } el.remove(); st.remove(); }, 450);   // v2.13.0:動画のメモリも放す。v2.22.0:0.45 秒は覆いを残す(同じタップのクリックを下へ通さない)
   }
-  var vid = MOV ? el.querySelector('video') : null, vurl = '';
+  var vid = MOV ? el.querySelector('video') : null, vurl = '', vblob = null, sndUsed = false;
+  function wire(v) {   // v2.72.5:動画を作り直したとき(Android の「🔊 動画を音ありで流す」)にも同じ見張りをつける
+    v.addEventListener('ended', function () { if (v === vid) close(); });
+    // v2.57.1(ゆきちゃん「スマホで、最初は早送りで次回以降は動きません」):読めない動画(error)は絵へ。速さはいつも 1 倍
+    v.addEventListener('error', function () { if (v === vid) noMovie(); });
+    try { v.defaultPlaybackRate = 1; v.playbackRate = 1; } catch (e) { }
+    v.addEventListener('canplaythrough', function () { if (v !== vid) return; ready = true; if (waitPlay) { waitPlay = false; play(); } });
+    v.addEventListener('loadeddata', function () { if (v === vid && v.readyState >= 3) ready = true; });
+  }
   if (vid) {
     // v2.12.0:動画は HTML に埋めず別のファイル(C.movie は URL)。取ってきて Blob URL にする(data: の動画は iPhone で流れないことがあり、
     // Android のアプリは .mp4 の種類を知らせないため)。取れない・遅いときは動画をやめて絵で進む
-    vid.addEventListener('ended', function () { close(); });
-    // v2.57.1(ゆきちゃん「スマホで、最初は早送りで次回以降は動きません」):読めない動画(error)は絵へ。速さはいつも 1 倍
-    vid.addEventListener('error', function () { noMovie(); });
-    try { vid.defaultPlaybackRate = 1; vid.playbackRate = 1; } catch (e) { }
-    vid.addEventListener('canplaythrough', function () { ready = true; if (waitPlay) { waitPlay = false; play(); } });
-    vid.addEventListener('loadeddata', function () { if (vid && vid.readyState >= 3) ready = true; });
+    wire(vid);
     try {
       if (/^[A-Za-z0-9+\/=]{200}/.test(C.movie)) {   // 古い形(base64)
         var bin = atob(C.movie), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -427,7 +435,8 @@
       } else fetch(C.movie).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
         if (done || !vid) return;
         if (!b || b.size < 1000 || (b.type && !/video|octet|mp4/i.test(b.type))) throw 0;   // v2.57.1:動画でない物(404 の画面など)を流さない
-        vurl = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); vid.src = vurl; try { vid.load(); } catch (x) { }
+        vblob = new Blob([b], { type: 'video/mp4' });   // v2.72.5:Android で絵に替わったあと、押したら読み直せるように持っておく
+        vurl = URL.createObjectURL(vblob); vid.src = vurl; try { vid.load(); } catch (x) { }
         if (el.classList.contains('two')) startWhenReady();
       }).catch(function () { noMovie(); });
     } catch (e) { noMovie(); }
@@ -441,9 +450,30 @@
     if (vurl) { try { URL.revokeObjectURL(vurl); } catch (e) { } vurl = ''; }
     var d = document.createElement('div'); d.className = 'pic'; d.style.backgroundImage = "url('" + (C.girl || C.poster || '') + "')";
     if (old.parentNode) old.parentNode.replaceChild(d, old);
-    var s = el.querySelector('.snd'); if (s) s.remove();
+    var s = el.querySelector('.snd');
+    // v2.72.5:Android では「🔊 動画を音ありで流す」を残す(押すと動画を読み直して音ありで流す)。押す間があるよう、閉じるまで 6 秒
+    if (s && AND && (vblob || C.movie) && !sndUsed) { s.textContent = '🔊 動画を音ありで流す'; s.classList.add('on'); s.dataset.re = '1'; }
+    else if (s) s.remove();
     var bg = el.querySelector('.s2 .bg'); if (bg) bg.remove();
-    if (el.classList.contains('two')) { clearTimeout(t2); t2 = setTimeout(close, 3400); }
+    if (el.classList.contains('two')) { clearTimeout(t2); t2 = setTimeout(close, s && s.dataset.re ? 6000 : 3400); }
+  }
+  // v2.72.5:絵に替わったあと(Android)、押した処理の中で動画を作り直して音ありで流す
+  function reMovie(btn) {
+    var pic = el.querySelector('.s2 div.pic'); if (!pic) return;
+    var v = document.createElement('video');
+    v.className = 'pic'; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.setAttribute('disablepictureinpicture', ''); v.setAttribute('controlslist', 'nofullscreen nodownload noremoteplayback');
+    if (C.poster) v.poster = C.poster;
+    pic.parentNode.replaceChild(v, pic);
+    vid = v; wire(v); ready = false; retried = true;   // もう一度止まったら絵に戻す(くり返さない)
+    vurl = vblob ? URL.createObjectURL(vblob) : C.movie; v.src = vurl; try { v.load(); } catch (e) { }
+    btn.classList.remove('on'); delete btn.dataset.re;
+    play();
+    longer();
+  }
+  // v2.72.5:流し直したら、閉じるまでの時間と「16 秒で消える」見張りを、そこから動画の長さに合わせる
+  function longer() {
+    clearTimeout(t2); t2 = setTimeout(close, T2);
+    try { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'ipxGone .3s linear ' + ((T2 + 5500) / 1000) + 's forwards'; } catch (e) { }
   }
   // v2.57.1:十分に読めてから(canplaythrough。最大 1.5 秒待つ)0 秒から流す。読み切る前に流すと、遅い携帯ではコマが音や時計に追いつこうとまとめて飛ぶ(早送りに見える)
   function startWhenReady() {
@@ -458,9 +488,11 @@
     var mute = function () { try { if (!vid) return; vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () { }); if (snd) snd.classList.add('on'); } catch (e) { } };
     // v2.60.1(ゆきちゃん「グラン君の声(スマホ)が出ないです」):音なしに替えるのは、端末に音つきの自動再生を止められた(NotAllowedError)ときだけ。
     // 読み直しで止めたとき(AbortError)などは音ありのまま(前はどの失敗でも音なしになり、やり直しのあとも音が出なかった)。音ありで流れたら 🔊 を隠す
+    // v2.72.5:Android では、音ありで流せても 🔊 を出しておく(端末の側で音が聞こえないときに押せるように。1 回押したら出さない)
+    if (AND && snd && !sndUsed) { snd.textContent = '🔊 音を出す'; snd.classList.add('on'); }
     try {
-      vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; var pp = vid.play();
-      if (pp && pp.then) pp.then(function () { if (vid && !vid.muted && snd) snd.classList.remove('on'); }, function (err) { if (err && err.name === 'NotAllowedError') mute(); });
+      vid.defaultPlaybackRate = 1; vid.playbackRate = 1; vid.currentTime = 0; vid.muted = false; try { vid.volume = 1; } catch (y) { } var pp = vid.play();
+      if (pp && pp.then) pp.then(function () { if (vid && !vid.muted && snd && !AND) snd.classList.remove('on'); }, function (err) { if (err && err.name === 'NotAllowedError') mute(); });
     } catch (e) { mute(); }
     // 流れ始めたかを currentTime の進みで見張る。1.2 秒進まなければ 1 回だけ読み直して流し直し、それでもだめなら絵に替えて短く閉じる(止まった待ち絵を 10 秒見せない)
     clearInterval(watch); started = false;
@@ -497,7 +529,7 @@
     if (e.cancelable) e.preventDefault(); e.stopPropagation();
     if (done) return;
     var tg = e.target;
-    if (vid && tg && tg.classList && tg.classList.contains('snd')) return;   // 🔊 は音を出すだけ(スキップにならない)。音を出すのは指を離したとき(下の sndUp)
+    if (tg && tg.classList && tg.classList.contains('snd') && tg.classList.contains('on') && (vid || tg.dataset.re)) return;   // 🔊 は音を出すだけ(スキップにならない)。音を出すのは指を離したとき(下の sndUp)。v2.72.5:絵に替わったあとの「動画を音ありで流す」も
     close();
   }
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { el.addEventListener(n, tap, { capture: true, passive: false }); });
@@ -505,7 +537,13 @@
   // 音ありで流せなければ音なしに戻して 🔊 を残す
   function sndUp(e) {
     var tg = e.target;
-    if (done || !vid || !tg || !tg.classList || !tg.classList.contains('snd') || !tg.classList.contains('on')) return;
+    if (done || !tg || !tg.classList || !tg.classList.contains('snd') || !tg.classList.contains('on')) return;
+    if (AND) {   // v2.72.5:Android は、押した処理の中で 音あり・音量いっぱい・最初から 流し直す(絵に替わっていたら動画を作り直す)
+      sndUsed = true;
+      if (!vid) { if (tg.dataset.re) reMovie(tg); return; }
+      tg.classList.remove('on'); play(); longer(); return;
+    }
+    if (!vid) return;
     vid.muted = false; tg.classList.remove('on');
     try { var p3 = vid.play(); if (p3 && p3.catch) p3.catch(function () { if (vid) { vid.muted = true; try { vid.play(); } catch (y) { } tg.classList.add('on'); } }); } catch (x) { }
   }
